@@ -1,0 +1,378 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { v4 as uuidv4 } from 'uuid';
+import {
+  ISpyfallRole,
+  ISpyfallScore,
+  SpyfallPhase,
+} from '@spyfall/shared';
+import { PlayerService } from '../../../auth/player/player.service';
+import { SpyfallGame } from '../entities/spyfall-game.entity';
+import { SpyfallRound } from '../entities/spyfall-round.entity';
+import { SpyfallRole } from '../entities/spyfall-role.entity';
+import { SpyfallVote } from '../entities/spyfall-vote.entity';
+import { SpyfallScore } from '../entities/spyfall-score.entity';
+import { SPYFALL_LOCATIONS } from '../data/spyfall-locations';
+import { DISCUSSION_DURATION_MS, MIN_PLAYERS } from './spyfall.constants';
+import {
+  assignRoles,
+  pickRandom,
+  resolveBonusGuess,
+  resolveVote,
+} from './spyfall-game.logic';
+
+// Résultat renvoyé par `resolveVotes` (consommé par la gateway à l'étape 5).
+export interface VoteResolvedResult {
+  accusedPlayerId: string | null;
+  wasImposter: boolean;
+  scores: ISpyfallScore[];
+}
+
+// Résultat renvoyé par `submitBonusGuess`.
+export interface BonusGuessResult {
+  correct: boolean;
+  guessedLocation: string;
+  actualLocation: string;
+  scores: ISpyfallScore[];
+}
+
+// Récapitulatif complet d'une manche (tout révélé), pour l'écran de résultats.
+export interface RoundResult {
+  round: SpyfallRound;
+  roles: SpyfallRole[];
+  scores: ISpyfallScore[];
+}
+
+/**
+ * Logique de jeu Spyfall côté serveur (hors WebSocket).
+ *
+ * Les décisions de règles (distribution des rôles, scoring) sont déléguées aux
+ * fonctions pures de `spyfall-game.logic.ts` ; ce service gère la persistance.
+ */
+@Injectable()
+export class SpyfallGameService {
+  constructor(
+    @InjectRepository(SpyfallGame)
+    private readonly gameRepository: Repository<SpyfallGame>,
+    @InjectRepository(SpyfallRound)
+    private readonly roundRepository: Repository<SpyfallRound>,
+    @InjectRepository(SpyfallRole)
+    private readonly roleRepository: Repository<SpyfallRole>,
+    @InjectRepository(SpyfallVote)
+    private readonly voteRepository: Repository<SpyfallVote>,
+    @InjectRepository(SpyfallScore)
+    private readonly scoreRepository: Repository<SpyfallScore>,
+    private readonly playerService: PlayerService,
+  ) {}
+
+  /** Crée la partie Spyfall d'une session si elle n'existe pas encore. */
+  async getOrCreateGame(sessionId: string): Promise<SpyfallGame> {
+    const existing = await this.gameRepository.findOne({ where: { sessionId } });
+    if (existing) {
+      return existing;
+    }
+    const game = this.gameRepository.create({
+      id: uuidv4(),
+      sessionId,
+      currentRoundNumber: 0,
+      status: SpyfallPhase.LOBBY,
+    });
+    return this.gameRepository.save(game);
+  }
+
+  /**
+   * Démarre une nouvelle manche : tire un lieu, un imposteur, distribue des
+   * activités uniques aux innocents et crée les `SpyfallRole` correspondants.
+   */
+  async startRound(gameId: string): Promise<SpyfallRound> {
+    const game = await this.gameRepository.findOne({ where: { id: gameId } });
+    if (!game) {
+      throw new NotFoundException('SpyfallGame not found');
+    }
+
+    const players = await this.playerService.findBySessionId(game.sessionId);
+    if (players.length < MIN_PLAYERS) {
+      throw new BadRequestException(
+        `Au moins ${MIN_PLAYERS} joueurs sont requis pour démarrer une manche`,
+      );
+    }
+
+    const location = pickRandom(SPYFALL_LOCATIONS);
+    const assignments = assignRoles(
+      players.map((p) => p.id),
+      location,
+    );
+
+    const roundNumber = game.currentRoundNumber + 1;
+    const round = await this.roundRepository.save(
+      this.roundRepository.create({
+        id: uuidv4(),
+        gameId,
+        roundNumber,
+        phase: SpyfallPhase.ROLE_REVEAL,
+        location: location.name,
+        phaseEndsAt: null,
+        guessedLocation: null,
+        accusedPlayerId: null,
+      }),
+    );
+
+    await this.roleRepository.save(
+      assignments.map((a) =>
+        this.roleRepository.create({
+          id: uuidv4(),
+          roundId: round.id,
+          playerId: a.playerId,
+          isImposter: a.isImposter,
+          activity: a.activity,
+        }),
+      ),
+    );
+
+    await this.gameRepository.update(gameId, {
+      currentRoundNumber: roundNumber,
+      status: SpyfallPhase.ROLE_REVEAL,
+    });
+
+    return round;
+  }
+
+  /**
+   * Renvoie le rôle **filtré** d'un joueur : l'imposteur ne reçoit jamais le
+   * lieu ni l'activité (aucune fuite, même dans le payload réseau).
+   */
+  async getRoleForPlayer(roundId: string, playerId: string): Promise<ISpyfallRole> {
+    const role = await this.roleRepository.findOne({ where: { roundId, playerId } });
+    if (!role) {
+      throw new NotFoundException('SpyfallRole not found');
+    }
+    const round = await this.roundRepository.findOne({ where: { id: roundId } });
+    if (!round) {
+      throw new NotFoundException('SpyfallRound not found');
+    }
+
+    return {
+      playerId: role.playerId,
+      isImposter: role.isImposter,
+      activity: role.isImposter ? null : role.activity,
+      location: role.isImposter ? null : round.location,
+    };
+  }
+
+  /** Passe la manche en phase DISCUSSION et fixe l'échéance serveur du timer. */
+  async startDiscussion(roundId: string): Promise<SpyfallRound> {
+    const round = await this.getRoundOrThrow(roundId);
+    const phaseEndsAt = new Date(Date.now() + DISCUSSION_DURATION_MS);
+
+    await this.roundRepository.update(roundId, {
+      phase: SpyfallPhase.DISCUSSION,
+      phaseEndsAt,
+    });
+    await this.gameRepository.update(round.gameId, {
+      status: SpyfallPhase.DISCUSSION,
+    });
+
+    return this.getRoundOrThrow(roundId);
+  }
+
+  /** Passe la manche en phase VOTE (typiquement à l'expiration du timer). */
+  async startVote(roundId: string): Promise<SpyfallRound> {
+    const round = await this.getRoundOrThrow(roundId);
+    await this.roundRepository.update(roundId, {
+      phase: SpyfallPhase.VOTE,
+      phaseEndsAt: null,
+    });
+    await this.gameRepository.update(round.gameId, { status: SpyfallPhase.VOTE });
+    return this.getRoundOrThrow(roundId);
+  }
+
+  /** Enregistre (ou écrase) le vote d'un joueur pour la manche. */
+  async castVote(
+    roundId: string,
+    voterId: string,
+    votedPlayerId: string,
+  ): Promise<SpyfallVote> {
+    const existing = await this.voteRepository.findOne({
+      where: { roundId, voterId },
+    });
+    if (existing) {
+      existing.votedPlayerId = votedPlayerId;
+      return this.voteRepository.save(existing);
+    }
+    return this.voteRepository.save(
+      this.voteRepository.create({
+        id: uuidv4(),
+        roundId,
+        voterId,
+        votedPlayerId,
+      }),
+    );
+  }
+
+  /** Liste les votes enregistrés pour la manche (progression sans révéler les choix). */
+  findVotes(roundId: string): Promise<SpyfallVote[]> {
+    return this.voteRepository.find({ where: { roundId } });
+  }
+
+  /**
+   * Résout le vote : détermine l'accusé (majorité stricte), applique le scoring,
+   * puis passe en phase BONUS_GUESS.
+   */
+  async resolveVotes(roundId: string): Promise<VoteResolvedResult> {
+    const round = await this.getRoundOrThrow(roundId);
+    const [roles, votes, game] = await Promise.all([
+      this.roleRepository.find({ where: { roundId } }),
+      this.voteRepository.find({ where: { roundId } }),
+      this.gameRepository.findOne({ where: { id: round.gameId } }),
+    ]);
+    if (!game) {
+      throw new NotFoundException('SpyfallGame not found');
+    }
+
+    const resolution = resolveVote(votes, roles);
+    for (const { playerId, delta } of resolution.scoreDeltas) {
+      await this.addPoints(game.sessionId, playerId, delta);
+    }
+
+    await this.roundRepository.update(roundId, {
+      accusedPlayerId: resolution.accusedPlayerId,
+      phase: SpyfallPhase.BONUS_GUESS,
+    });
+    await this.gameRepository.update(game.id, {
+      status: SpyfallPhase.BONUS_GUESS,
+    });
+
+    return {
+      accusedPlayerId: resolution.accusedPlayerId,
+      wasImposter: resolution.accusedIsImposter,
+      scores: await this.getScores(game.sessionId),
+    };
+  }
+
+  /**
+   * Traite la devinette bonus de l'imposteur : +1 par imposteur si correct,
+   * puis passe la manche en ROUND_RESULTS.
+   */
+  async submitBonusGuess(
+    roundId: string,
+    guessedLocation: string,
+  ): Promise<BonusGuessResult> {
+    const round = await this.getRoundOrThrow(roundId);
+    const [roles, game] = await Promise.all([
+      this.roleRepository.find({ where: { roundId } }),
+      this.gameRepository.findOne({ where: { id: round.gameId } }),
+    ]);
+    if (!game) {
+      throw new NotFoundException('SpyfallGame not found');
+    }
+
+    const { correct, scoreDeltas } = resolveBonusGuess(
+      guessedLocation,
+      round.location,
+      roles,
+    );
+    for (const { playerId, delta } of scoreDeltas) {
+      await this.addPoints(game.sessionId, playerId, delta);
+    }
+
+    await this.roundRepository.update(roundId, {
+      guessedLocation,
+      phase: SpyfallPhase.ROUND_RESULTS,
+    });
+    await this.gameRepository.update(game.id, {
+      status: SpyfallPhase.ROUND_RESULTS,
+    });
+
+    return {
+      correct,
+      guessedLocation,
+      actualLocation: round.location,
+      scores: await this.getScores(game.sessionId),
+    };
+  }
+
+  /**
+   * Manche active d'une session (celle dont le numéro correspond au compteur du
+   * jeu). `null` si aucune partie/manche n'a encore été lancée. Sert à resynchroniser
+   * un client qui (re)rejoint en cours de partie et à gérer les déconnexions.
+   */
+  async getActiveRound(sessionId: string): Promise<SpyfallRound | null> {
+    const game = await this.gameRepository.findOne({ where: { sessionId } });
+    if (!game || game.currentRoundNumber === 0) {
+      return null;
+    }
+    return this.roundRepository.findOne({
+      where: { gameId: game.id, roundNumber: game.currentRoundNumber },
+    });
+  }
+
+  /** Rôles bruts (non filtrés) d'une manche — usage interne gateway. */
+  findRoles(roundId: string): Promise<SpyfallRole[]> {
+    return this.roleRepository.find({ where: { roundId } });
+  }
+
+  /**
+   * Termine la phase bonus sans devinette (imposteur déconnecté) : passe en
+   * ROUND_RESULTS sans attribuer de point bonus. Voir GAME_RULES.md §Phase 3.
+   */
+  async skipBonusGuess(roundId: string): Promise<void> {
+    const round = await this.getRoundOrThrow(roundId);
+    await this.roundRepository.update(roundId, { phase: SpyfallPhase.ROUND_RESULTS });
+    await this.gameRepository.update(round.gameId, {
+      status: SpyfallPhase.ROUND_RESULTS,
+    });
+  }
+
+  /** Récapitulatif complet d'une manche révélée (lieu, rôles, scores). */
+  async getRoundResult(roundId: string): Promise<RoundResult> {
+    const round = await this.getRoundOrThrow(roundId);
+    const [roles, game] = await Promise.all([
+      this.roleRepository.find({ where: { roundId } }),
+      this.gameRepository.findOne({ where: { id: round.gameId } }),
+    ]);
+    if (!game) {
+      throw new NotFoundException('SpyfallGame not found');
+    }
+    return { round, roles, scores: await this.getScores(game.sessionId) };
+  }
+
+  /** Scores cumulés de la session, triés par points décroissants. */
+  async getScores(sessionId: string): Promise<ISpyfallScore[]> {
+    const scores = await this.scoreRepository.find({ where: { sessionId } });
+    return scores
+      .map((s) => ({ playerId: s.playerId, points: s.points }))
+      .sort((a, b) => b.points - a.points);
+  }
+
+  /** Upsert du score cumulé d'un joueur pour la session. */
+  async addPoints(sessionId: string, playerId: string, n: number): Promise<void> {
+    if (n === 0) {
+      return;
+    }
+    const existing = await this.scoreRepository.findOne({
+      where: { sessionId, playerId },
+    });
+    if (existing) {
+      existing.points += n;
+      await this.scoreRepository.save(existing);
+      return;
+    }
+    await this.scoreRepository.save(
+      this.scoreRepository.create({
+        id: uuidv4(),
+        sessionId,
+        playerId,
+        points: n,
+      }),
+    );
+  }
+
+  private async getRoundOrThrow(roundId: string): Promise<SpyfallRound> {
+    const round = await this.roundRepository.findOne({ where: { id: roundId } });
+    if (!round) {
+      throw new NotFoundException('SpyfallRound not found');
+    }
+    return round;
+  }
+}

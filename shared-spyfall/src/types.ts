@@ -1,0 +1,95 @@
+// Types partagés entre le frontend et le backend Spyfall.
+//
+// Règle d'or : tous les types spécifiques au jeu sont préfixés `Spyfall` / `ISpyfall`
+// pour éviter les collisions avec les futurs jeux lors de l'intégration plateforme.
+// `IPlayer` et `ISession` restent communs à tous les jeux.
+
+// ---------------------------------------------------------------------------
+// Types communs (partagés entre tous les jeux de la plateforme)
+// ---------------------------------------------------------------------------
+
+export interface IPlayer {
+  id: string;
+  pseudo: string;
+  avatar: string;
+  sessionId: string;
+  socketId?: string | null;
+  isHost: boolean;
+}
+
+export interface ISession {
+  id: string; // 8 chars ex: "A3BF92C1"
+  createdAt: string;
+  hostPlayerId: string | null; // null si l'hôte s'est déconnecté sans remplaçant
+  // NB: aucune colonne de config spécifique Spyfall ici — Session est partagée.
+}
+
+// ---------------------------------------------------------------------------
+// Machine à états d'une manche Spyfall
+// ---------------------------------------------------------------------------
+
+export enum SpyfallPhase {
+  LOBBY = 'LOBBY',
+  ROLE_REVEAL = 'ROLE_REVEAL',
+  DISCUSSION = 'DISCUSSION',
+  VOTE = 'VOTE',
+  BONUS_GUESS = 'BONUS_GUESS',
+  ROUND_RESULTS = 'ROUND_RESULTS',
+}
+
+// ---------------------------------------------------------------------------
+// Types spécifiques Spyfall
+// ---------------------------------------------------------------------------
+
+/** État global d'une partie (une par session). */
+export interface ISpyfallGame {
+  id: string;
+  sessionId: string;
+  currentRoundNumber: number;
+  status: SpyfallPhase;
+}
+
+/**
+ * Une manche. Envoyée au client, `location` est `null` tant que la manche n'est
+ * pas révélée (fin de manche) afin de ne rien divulguer pendant la partie.
+ */
+export interface ISpyfallRound {
+  id: string;
+  gameId: string;
+  roundNumber: number;
+  phase: SpyfallPhase;
+  location: string | null; // null tant que masqué au client
+  phaseEndsAt: string | null; // ISO string (autorité serveur) ou null
+  guessedLocation: string | null;
+  accusedPlayerId: string | null;
+}
+
+/**
+ * Rôle personnel d'un joueur pour une manche.
+ * Filtré par le serveur pour chaque joueur : l'imposteur ne reçoit ni `location`
+ * ni `activity`.
+ */
+export interface ISpyfallRole {
+  playerId: string;
+  isImposter: boolean;
+  activity: string | null; // null si imposteur
+  location: string | null; // null si imposteur
+}
+
+/** Vote d'un joueur pour une manche. */
+export interface ISpyfallVote {
+  voterId: string;
+  votedPlayerId: string;
+}
+
+/** Score cumulé d'un joueur sur la session. */
+export interface ISpyfallScore {
+  playerId: string;
+  points: number;
+}
+
+/** Lieu du seed statique, avec ses activités possibles. */
+export interface ISpyfallLocation {
+  name: string;
+  activities: string[];
+}

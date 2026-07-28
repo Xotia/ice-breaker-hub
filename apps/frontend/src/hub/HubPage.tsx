@@ -22,6 +22,14 @@ const GAMES: GameEntry[] = [
     available: true,
   },
   {
+    id: "spyfall",
+    title: "Spyfall",
+    description: "Trouvez l'espion avant qu'il ne découvre le lieu secret",
+    emoji: "🕵️",
+    path: "/spyfall",
+    available: true,
+  },
+  {
     id: "coming-soon",
     title: "Prochain jeu",
     description: "Un nouveau jeu ice-breaker arrive bientôt…",

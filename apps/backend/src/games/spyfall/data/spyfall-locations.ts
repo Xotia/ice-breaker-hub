@@ -1,0 +1,163 @@
+import { ISpyfallLocation } from '@spyfall/shared';
+
+// Seed statique des lieux Spyfall (v1 : pas de table en base).
+// Chaque lieu propose au moins 8 activités distinctes afin de pouvoir distribuer
+// une activité unique par joueur, y compris pour les grandes parties.
+export const SPYFALL_LOCATIONS: ISpyfallLocation[] = [
+  {
+    name: 'Centre commercial',
+    activities: [
+      'Caissier',
+      'Client pressé',
+      'Vigile',
+      'Patron de magasin',
+      'Agent de nettoyage',
+      'Livreur',
+      'Vendeur en boutique',
+      'Démonstrateur produit',
+    ],
+  },
+  {
+    name: 'Avion de ligne',
+    activities: [
+      'Pilote',
+      'Copilote',
+      'Steward',
+      'Passager en classe affaires',
+      'Passager clandestin',
+      "Chef de cabine",
+      'Enfant turbulent',
+      'Touriste bavard',
+    ],
+  },
+  {
+    name: 'Hôpital',
+    activities: [
+      'Chirurgien',
+      'Infirmier',
+      'Patient anxieux',
+      'Interne débordé',
+      'Aide-soignant',
+      "Ambulancier",
+      "Agent d'accueil",
+      'Visiteur inquiet',
+    ],
+  },
+  {
+    name: 'École',
+    activities: [
+      'Professeur',
+      'Élève dissipé',
+      'Directeur',
+      'Surveillant',
+      'Cuisinier de la cantine',
+      "Agent d'entretien",
+      'Parent en réunion',
+      'Bibliothécaire',
+    ],
+  },
+  {
+    name: 'Restaurant',
+    activities: [
+      'Chef cuisinier',
+      'Serveur',
+      'Plongeur',
+      'Client difficile',
+      'Sommelier',
+      "Maître d'hôtel",
+      'Critique gastronomique',
+      'Commis de cuisine',
+    ],
+  },
+  {
+    name: 'Banque',
+    activities: [
+      'Guichetier',
+      'Directeur d’agence',
+      'Client venu déposer',
+      'Agent de sécurité',
+      'Conseiller financier',
+      'Braqueur',
+      'Convoyeur de fonds',
+      'Stagiaire perdu',
+    ],
+  },
+  {
+    name: 'Plage',
+    activities: [
+      'Maître-nageur',
+      'Vendeur de glaces',
+      'Touriste bronzant',
+      'Surfeur',
+      'Pêcheur',
+      'Enfant qui creuse',
+      'Photographe',
+      'Loueur de transats',
+    ],
+  },
+  {
+    name: 'Station spatiale',
+    activities: [
+      'Commandant de bord',
+      'Ingénieur système',
+      'Astronaute en sortie',
+      'Scientifique',
+      'Médecin de bord',
+      'Technicien radio',
+      'Cosmonaute stagiaire',
+      'Spécialiste des cultures',
+    ],
+  },
+  {
+    name: 'Cinéma',
+    activities: [
+      'Projectionniste',
+      'Ouvreur',
+      'Spectateur',
+      'Vendeur de pop-corn',
+      'Caissier de billetterie',
+      'Réalisateur en repérage',
+      "Agent de sécurité",
+      'Critique de cinéma',
+    ],
+  },
+  {
+    name: 'Musée',
+    activities: [
+      'Guide',
+      'Gardien de salle',
+      'Restaurateur d’œuvres',
+      'Visiteur curieux',
+      'Conservateur',
+      'Étudiant en art',
+      'Photographe autorisé',
+      'Voleur de tableau',
+    ],
+  },
+  {
+    name: 'Train de nuit',
+    activities: [
+      'Contrôleur',
+      'Conducteur',
+      'Passager endormi',
+      'Vendeur ambulant',
+      'Voyageur sans billet',
+      'Agent de bord',
+      'Touriste avec valises',
+      'Mécanicien',
+    ],
+  },
+  {
+    name: 'Studio de télévision',
+    activities: [
+      'Présentateur',
+      'Cameraman',
+      'Régisseur',
+      'Invité vedette',
+      'Maquilleur',
+      'Technicien son',
+      'Public en plateau',
+      'Producteur',
+    ],
+  },
+];

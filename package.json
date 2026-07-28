@@ -5,7 +5,8 @@
   "workspaces": [
     "apps/frontend",
     "apps/backend",
-    "shared"
+    "shared",
+    "shared-spyfall"
   ],
   "scripts": {
     "dev:frontend": "npm run dev --workspace=apps/frontend",

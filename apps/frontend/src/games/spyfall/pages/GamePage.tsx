@@ -1,0 +1,168 @@
+// Page de jeu Spyfall : révélation du rôle, discussion et compte à rebours.
+//
+// Machine à états (phases pilotées par le serveur) :
+//   ROLE_REVEAL → chaque joueur découvre son rôle ; l'hôte lance la discussion.
+//   DISCUSSION  → compte à rebours 5 min (dérivé de `phaseEndsAt`) + rôle rappelé.
+//   VOTE        → grille de vote ; résolution auto (tous ont voté) ou par l'hôte.
+//   BONUS_GUESS → résultat du vote + tentative de lieu par l'imposteur.
+//   ROUND_RESULTS → révélation de manche (écran dédié à l'étape 10).
+//
+// Le socket et la room sont normalement déjà actifs (connexion établie au lobby et
+// non fermée). On les rétablit défensivement au cas où la page serait chargée
+// directement (deep-link / rechargement).
+
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { SpyfallEvents, SpyfallPhase } from '@spyfall/shared';
+import { useAuth } from '../../../hub/AuthContext';
+import { socket } from '../services/socket';
+import { getLocations } from '../services/api';
+import { useGameStore } from '../store/gameStore';
+import { useSocketEvents } from '../hooks/useSocketEvents';
+import PlayerList from '../components/PlayerList';
+import RoleCard from '../components/RoleCard';
+import Timer from '../components/Timer';
+import VotePanel from '../components/VotePanel';
+import VoteResult from '../components/VoteResult';
+import BonusGuessPanel from '../components/BonusGuessPanel';
+import RoundReveal from '../components/RoundReveal';
+import Scoreboard from '../components/Scoreboard';
+
+export default function GamePage() {
+  const { id: sessionId } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { playerId } = useAuth();
+
+  const round = useGameStore((s) => s.round);
+  const myRole = useGameStore((s) => s.myRole);
+  const players = useGameStore((s) => s.players);
+  const isHost = useGameStore((s) => s.isHost);
+  const voteState = useGameStore((s) => s.voteState);
+  const voteResult = useGameStore((s) => s.voteResult);
+  const revealedRoles = useGameStore((s) => s.revealedRoles);
+  const scores = useGameStore((s) => s.scores);
+
+  const [locations, setLocations] = useState<string[]>([]);
+
+  // Branche tous les listeners WebSocket (met à jour le store).
+  useSocketEvents();
+
+  // L'imposteur a besoin de la liste des lieux pour sa devinette bonus : on la
+  // charge à l'entrée en phase BONUS_GUESS (une seule fois).
+  const phase = round?.phase;
+  const isImposter = myRole?.isImposter ?? false;
+  useEffect(() => {
+    if (phase === SpyfallPhase.BONUS_GUESS && isImposter && locations.length === 0) {
+      getLocations()
+        .then(setLocations)
+        .catch(() => setLocations([]));
+    }
+  }, [phase, isImposter, locations.length]);
+
+  // Sans identité, retour à l'accueil. Sinon, rétablit la connexion si besoin.
+  useEffect(() => {
+    if (!playerId || !sessionId) {
+      navigate('/spyfall');
+      return;
+    }
+    if (!socket.connected) {
+      socket.connect();
+      socket.emit(SpyfallEvents.JOIN_SESSION, { playerId, sessionId });
+    }
+  }, [playerId, sessionId, navigate]);
+
+  function handleStartDiscussion() {
+    if (!round) return;
+    socket.emit(SpyfallEvents.START_DISCUSSION, { roundId: round.id });
+  }
+
+  function handleNextRound() {
+    if (!sessionId) return;
+    socket.emit(SpyfallEvents.NEXT_ROUND, { sessionId });
+  }
+
+  // Manche non encore reçue (ex : rechargement direct de la page).
+  if (!round || !myRole || !playerId) {
+    return (
+      <main className="app-shell">
+        <h1>Partie en cours</h1>
+        <p className="hint">Chargement de votre rôle…</p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="app-shell">
+      <div className="game-header">
+        <h1>Manche {round.roundNumber}</h1>
+        {phase === SpyfallPhase.DISCUSSION && <Timer phaseEndsAt={round.phaseEndsAt} />}
+      </div>
+
+      <RoleCard role={myRole} />
+
+      {phase === SpyfallPhase.ROLE_REVEAL && (
+        <section className="card">
+          {isHost ? (
+            <button className="btn btn-primary" onClick={handleStartDiscussion}>
+              Démarrer la discussion
+            </button>
+          ) : (
+            <p className="hint">En attente que l'hôte lance la discussion…</p>
+          )}
+        </section>
+      )}
+
+      {phase === SpyfallPhase.DISCUSSION && (
+        <section className="card">
+          <span className="field-label">Joueurs ({players.length})</span>
+          <PlayerList players={players} currentPlayerId={playerId} />
+          <p className="hint">
+            Discutez pour démasquer l'imposteur. Le vote démarre à la fin du chrono.
+          </p>
+        </section>
+      )}
+
+      {phase === SpyfallPhase.VOTE && (
+        <VotePanel
+          players={players}
+          currentPlayerId={playerId}
+          roundId={round.id}
+          isHost={isHost}
+          voteState={voteState}
+        />
+      )}
+
+      {phase === SpyfallPhase.BONUS_GUESS && (
+        <>
+          {voteResult && <VoteResult result={voteResult} players={players} />}
+          <BonusGuessPanel
+            isImposter={isImposter}
+            roundId={round.id}
+            locations={locations}
+          />
+        </>
+      )}
+
+      {phase === SpyfallPhase.ROUND_RESULTS && (
+        <>
+          <RoundReveal
+            round={round}
+            roles={revealedRoles}
+            players={players}
+            voteResult={voteResult}
+          />
+          <Scoreboard scores={scores} players={players} currentPlayerId={playerId} />
+          <section className="card">
+            {isHost ? (
+              <button className="btn btn-primary" onClick={handleNextRound}>
+                Manche suivante
+              </button>
+            ) : (
+              <p className="hint">En attente que l'hôte lance la manche suivante…</p>
+            )}
+          </section>
+        </>
+      )}
+    </main>
+  );
+}
