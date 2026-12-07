@@ -1,0 +1,245 @@
+// Règles pures du jeu Undercover — aucune dépendance NestJS / TypeORM.
+//
+// Tout ce qui est ici est déterministe (à source d'aléa près, injectable via `rng`)
+// et sans effet de bord, afin d'être testable unitairement sans base de données.
+// Le `UndercoverGameService` orchestre la persistance et délègue les décisions ici.
+
+import type { UndercoverRoleName, UndercoverWinner } from '@undercover/shared';
+
+/** Source d'aléa injectable (compatible `Math.random`). */
+export type RandomFn = () => number;
+
+/** Paire de mots tirée pour une manche. */
+export interface WordPair {
+  civilian: string;
+  undercover: string;
+}
+
+/** Attribution de rôle calculée pour un joueur d'une manche. */
+export interface RoleAssignment {
+  playerId: string;
+  role: UndercoverRoleName;
+  word: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Helpers d'aléa (mêmes helpers que spyfall-game.logic.ts)
+// ---------------------------------------------------------------------------
+
+/** Retourne un élément au hasard du tableau. */
+export function pickRandom<T>(
+  items: readonly T[],
+  rng: RandomFn = Math.random,
+): T {
+  if (items.length === 0) {
+    throw new Error('pickRandom: tableau vide');
+  }
+  return items[Math.floor(rng() * items.length)];
+}
+
+/** Mélange (copie) le tableau — Fisher-Yates. */
+export function shuffle<T>(
+  items: readonly T[],
+  rng: RandomFn = Math.random,
+): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// ---------------------------------------------------------------------------
+// Distribution des rôles
+// ---------------------------------------------------------------------------
+
+/**
+ * Distribue les rôles d'une manche : `undercoverCount` UNDERCOVER (mot B), au
+ * plus 1 MRWHITE (aucun mot) si `mrWhiteEnabled`, le reste CIVILIAN (mot A).
+ * Le nombre d'infiltrés (undercover + mr. white) est configuré manuellement par
+ * l'hôte — aucun scaling automatique par nombre de joueurs.
+ *
+ * Renvoie, en plus des attributions par joueur, `civilianWord`/`undercoverWord`
+ * (après application éventuelle du swap de polarité) : l'appelant doit
+ * persister CES valeurs (et non `wordPair.civilian`/`wordPair.undercover`
+ * directement), sous peine de désynchronisation entre le mot annoncé par
+ * manche et le mot réellement distribué aux joueurs.
+ *
+ * @throws si la config ne laisse pas au moins 1 civil.
+ */
+export function assignRoles(
+  playerIds: readonly string[],
+  undercoverCount: number,
+  mrWhiteEnabled: boolean,
+  wordPair: WordPair,
+  rng: RandomFn = Math.random,
+): {
+  assignments: RoleAssignment[];
+  civilianWord: string;
+  undercoverWord: string;
+} {
+  const mrWhiteSlots = mrWhiteEnabled ? 1 : 0;
+  const infiltratorCount = undercoverCount + mrWhiteSlots;
+  if (infiltratorCount >= playerIds.length) {
+    throw new Error(
+      `assignRoles: la config (${undercoverCount} undercover${
+        mrWhiteEnabled ? ' + 1 Mr. White' : ''
+      }) ne laisse aucun civil pour ${playerIds.length} joueurs`,
+    );
+  }
+
+  // Tirage aléatoire de la polarité : évite que le mot "civilian" de la paire
+  // soit systématiquement celui des innocents, ce qui permettrait à un joueur
+  // de mémoriser quelle moitié de la paire correspond à quel camp.
+  const swapped = rng() < 0.5;
+  const civilianWord = swapped ? wordPair.undercover : wordPair.civilian;
+  const undercoverWord = swapped ? wordPair.civilian : wordPair.undercover;
+
+  const shuffled = shuffle(playerIds, rng);
+  const assignments = shuffled.map((playerId, index) => {
+    if (index < undercoverCount) {
+      return {
+        playerId,
+        role: 'UNDERCOVER' as UndercoverRoleName,
+        word: undercoverWord,
+      };
+    }
+    if (mrWhiteEnabled && index < undercoverCount + mrWhiteSlots) {
+      return { playerId, role: 'MRWHITE' as UndercoverRoleName, word: null };
+    }
+    return {
+      playerId,
+      role: 'CIVILIAN' as UndercoverRoleName,
+      word: civilianWord,
+    };
+  });
+
+  return { assignments, civilianWord, undercoverWord };
+}
+
+// ---------------------------------------------------------------------------
+// Tour de description
+// ---------------------------------------------------------------------------
+
+/**
+ * Détermine le describer courant : le premier joueur de `turnOrder` qui n'est
+ * ni éliminé, ni déjà passé ce tour. `null` si tout le monde a décrit (le
+ * tour doit alors basculer en VOTE).
+ */
+export function getCurrentDescriber(
+  turnOrder: readonly string[],
+  eliminatedPlayerIds: ReadonlySet<string>,
+  describedThisTurn: ReadonlySet<string>,
+): string | null {
+  for (const playerId of turnOrder) {
+    if (
+      !eliminatedPlayerIds.has(playerId) &&
+      !describedThisTurn.has(playerId)
+    ) {
+      return playerId;
+    }
+  }
+  return null;
+}
+
+/**
+ * Garantit que Mr. White ne décrit jamais en premier : il n'a aucun mot, donc
+ * rien à décrire avant d'avoir entendu au moins une description des autres
+ * joueurs (sinon il n'a aucune base pour bluffer). S'il tombe en première
+ * position de `turnOrder`, on le permute avec un autre joueur tiré au hasard
+ * (jamais lui-même). Ne modifie pas `turnOrder` en place.
+ */
+export function ensureMrWhiteNotFirst(
+  turnOrder: readonly string[],
+  mrWhitePlayerId: string | null,
+  rng: RandomFn = Math.random,
+): string[] {
+  if (mrWhitePlayerId === null || turnOrder[0] !== mrWhitePlayerId) {
+    return [...turnOrder];
+  }
+  const swapIndex = 1 + Math.floor(rng() * (turnOrder.length - 1));
+  const copy = [...turnOrder];
+  [copy[0], copy[swapIndex]] = [copy[swapIndex], copy[0]];
+  return copy;
+}
+
+// ---------------------------------------------------------------------------
+// Vote
+// ---------------------------------------------------------------------------
+
+/**
+ * Détermine l'éliminé à partir des votes : le joueur ayant la majorité
+ * **stricte** (plus de votes que tout autre, sans égalité au sommet). En cas
+ * d'égalité au sommet ou d'absence de votes, aucune élimination (`null`) — la
+ * manche revient en DESCRIPTION pour un nouveau tour (choix de simplicité du
+ * porteur de projet, pas de sous-phase de bris d'égalité).
+ */
+export function tallyVotes(
+  votes: readonly { voterId: string; votedPlayerId: string }[],
+): { eliminatedPlayerId: string | null } {
+  const counts: Record<string, number> = {};
+  for (const vote of votes) {
+    counts[vote.votedPlayerId] = (counts[vote.votedPlayerId] ?? 0) + 1;
+  }
+
+  let eliminatedPlayerId: string | null = null;
+  let bestCount = 0;
+  let tie = false;
+  for (const [playerId, count] of Object.entries(counts)) {
+    if (count > bestCount) {
+      bestCount = count;
+      eliminatedPlayerId = playerId;
+      tie = false;
+    } else if (count === bestCount) {
+      tie = true;
+    }
+  }
+
+  return { eliminatedPlayerId: tie ? null : eliminatedPlayerId };
+}
+
+// ---------------------------------------------------------------------------
+// Condition de victoire
+// ---------------------------------------------------------------------------
+
+/**
+ * Détermine si une faction a gagné à l'état courant des rôles :
+ * - plus aucun infiltré (undercover + mr. white) vivant → CIVILIANS ;
+ * - les infiltrés vivants sont au moins aussi nombreux que les civils vivants
+ *   → INFILTRATORS ;
+ * - sinon la partie continue (`null`).
+ */
+export function checkWinner(
+  roles: readonly { role: UndercoverRoleName; eliminated: boolean }[],
+): UndercoverWinner | null {
+  const alive = roles.filter((r) => !r.eliminated);
+  const aliveCivilians = alive.filter((r) => r.role === 'CIVILIAN').length;
+  const aliveUndercover = alive.filter((r) => r.role === 'UNDERCOVER').length;
+  const aliveMrWhite = alive.filter((r) => r.role === 'MRWHITE').length;
+
+  if (aliveUndercover === 0 && aliveMrWhite === 0) {
+    return 'CIVILIANS';
+  }
+  if (aliveUndercover + aliveMrWhite >= aliveCivilians) {
+    return 'INFILTRATORS';
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Devinette Mr. White
+// ---------------------------------------------------------------------------
+
+/** Normalise un mot pour une comparaison tolérante (casse / espaces). */
+function normalizeWord(word: string): string {
+  return word.trim().toLocaleLowerCase();
+}
+
+/** Compare la devinette de Mr. White au mot civil réel (casse/espaces tolérés). */
+export function resolveMrWhiteGuess(
+  guess: string,
+  civilianWord: string,
+): boolean {
+  return normalizeWord(guess) === normalizeWord(civilianWord);
+}

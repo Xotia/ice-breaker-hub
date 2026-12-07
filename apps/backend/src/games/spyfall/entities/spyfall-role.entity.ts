@@ -1,10 +1,4 @@
-import {
-  Column,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  PrimaryColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { SpyfallRound } from './spyfall-round.entity';
 
 // Rôle d'un joueur pour une manche (une ligne par joueur). Table `spyfall_role`.

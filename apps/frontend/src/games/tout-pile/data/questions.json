@@ -1,0 +1,152 @@
+[
+  {
+    "id": "q1",
+    "text": "Combien de marches compte la Tour Eiffel, du sol au sommet ?",
+    "answer": 1665,
+    "tolerance": 20,
+    "category": "monuments",
+    "source": "https://fr.wikipedia.org/wiki/Tour_Eiffel"
+  },
+  {
+    "id": "q2",
+    "text": "Quelle est la population de Paris intra-muros (en habitants) ?",
+    "answer": 2145000,
+    "tolerance": 50000,
+    "category": "geographie",
+    "source": "https://fr.wikipedia.org/wiki/Paris"
+  },
+  {
+    "id": "q3",
+    "text": "Quelle est la population de la France en 2024 (en habitants) ?",
+    "answer": 68000000,
+    "tolerance": 500000,
+    "category": "geographie",
+    "source": "https://fr.wikipedia.org/wiki/D%C3%A9mographie_de_la_France"
+  },
+  {
+    "id": "q4",
+    "text": "En quelle année la Révolution française a-t-elle débuté ?",
+    "answer": 1789,
+    "tolerance": 0,
+    "category": "histoire",
+    "source": "https://fr.wikipedia.org/wiki/R%C3%A9volution_fran%C3%A7aise"
+  },
+  {
+    "id": "q5",
+    "text": "Combien de dents a un adulte humain, en comptant les dents de sagesse ?",
+    "answer": 32,
+    "tolerance": 0,
+    "category": "sciences",
+    "source": "https://fr.wikipedia.org/wiki/Dent_(anatomie)"
+  },
+  {
+    "id": "q6",
+    "text": "Quelle est la distance moyenne Terre-Lune, en kilomètres ?",
+    "answer": 384400,
+    "tolerance": 10000,
+    "category": "sciences",
+    "source": "https://fr.wikipedia.org/wiki/Lune"
+  },
+  {
+    "id": "q7",
+    "text": "Combien de pays sont actuellement membres de l'ONU ?",
+    "answer": 193,
+    "tolerance": 2,
+    "category": "geopolitique",
+    "source": "https://fr.wikipedia.org/wiki/%C3%89tats_membres_de_l%27Organisation_des_Nations_unies"
+  },
+  {
+    "id": "q8",
+    "text": "Quel est le nombre d'habitants de la ville de Tokyo (agglomération, en millions) ?",
+    "answer": 37000000,
+    "tolerance": 2000000,
+    "category": "geographie",
+    "source": "https://fr.wikipedia.org/wiki/Aire_urbaine_de_Tokyo"
+  },
+  {
+    "id": "q9",
+    "text": "En quelle année le premier homme a-t-il marché sur la Lune ?",
+    "answer": 1969,
+    "tolerance": 0,
+    "category": "histoire",
+    "source": "https://fr.wikipedia.org/wiki/Apollo_11"
+  },
+  {
+    "id": "q10",
+    "text": "Combien de km² fait la superficie de la France métropolitaine ?",
+    "answer": 551695,
+    "tolerance": 5000,
+    "category": "geographie",
+    "source": "https://fr.wikipedia.org/wiki/France"
+  },
+  {
+    "id": "q11",
+    "text": "Combien d'os compte le corps humain adulte ?",
+    "answer": 206,
+    "tolerance": 2,
+    "category": "sciences",
+    "source": "https://fr.wikipedia.org/wiki/Squelette_humain"
+  },
+  {
+    "id": "q12",
+    "text": "Quel est le nombre de spectateurs record dans un stade de football (un seul match) ?",
+    "answer": 199854,
+    "tolerance": 5000,
+    "category": "sport",
+    "source": "https://fr.wikipedia.org/wiki/Maracan%C3%A3"
+  },
+  {
+    "id": "q13",
+    "type": "Taille",
+    "sujet": "de la Dune du Pilat, en mètres",
+    "answer": 110,
+    "tolerance": 15,
+    "category": "geographie",
+    "source": "https://fr.wikipedia.org/wiki/Dune_du_Pilat"
+  },
+  {
+    "id": "q14",
+    "type": "Poids",
+    "sujet": "d'un iPhone 15, en grammes",
+    "answer": 171,
+    "tolerance": 10,
+    "category": "technologie",
+    "source": "https://fr.wikipedia.org/wiki/IPhone_15"
+  },
+  {
+    "id": "q15",
+    "type": "Montant",
+    "sujet": "le prix d'adjudication du tableau le plus cher jamais vendu aux enchères, en dollars",
+    "answer": 450300000,
+    "tolerance": 5000000,
+    "category": "art",
+    "source": "https://fr.wikipedia.org/wiki/Salvator_Mundi_(L%C3%A9onard_de_Vinci)"
+  },
+  {
+    "id": "q16",
+    "type": "Année",
+    "sujet": "de début de construction du château de Versailles sous Louis XIV",
+    "answer": 1661,
+    "tolerance": 5,
+    "category": "histoire",
+    "source": "https://fr.wikipedia.org/wiki/Ch%C3%A2teau_de_Versailles"
+  },
+  {
+    "id": "q17",
+    "type": "Distance",
+    "sujet": "moyenne entre la Terre et le Soleil, en kilomètres",
+    "answer": 149600000,
+    "tolerance": 2000000,
+    "category": "sciences",
+    "source": "https://fr.wikipedia.org/wiki/Unit%C3%A9_astronomique"
+  },
+  {
+    "id": "q18",
+    "type": "Temps",
+    "sujet": "que met la lumière du Soleil pour atteindre la Terre, en minutes",
+    "answer": 8,
+    "tolerance": 1,
+    "category": "sciences",
+    "source": "https://fr.wikipedia.org/wiki/Unit%C3%A9_astronomique"
+  }
+]

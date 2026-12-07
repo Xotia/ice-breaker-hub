@@ -1,8 +1,31 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Session } from '../entities/session.entity';
-import { v4 as uuidv4 } from 'uuid';
+
+/** Alphabet alphanumérique excluant les caractères visuellement ambigus (0/O, 1/I/L). */
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const CODE_LENGTH = 5;
+const MAX_CREATE_ATTEMPTS = 5;
+
+/** Génère un code de session lisible (5 caractères, alphabet sans ambiguïté). */
+function generateSessionCode(): string {
+  let code = '';
+  for (let i = 0; i < CODE_LENGTH; i++) {
+    code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+/** Détecte une violation de contrainte d'unicité/clé primaire (collision de code). */
+function isUniqueConstraintViolation(error: unknown): boolean {
+  const code = (error as { code?: string })?.code;
+  if (code === 'SQLITE_CONSTRAINT_PRIMARYKEY' || code === 'SQLITE_CONSTRAINT') {
+    return true;
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  return /UNIQUE constraint failed|SQLITE_CONSTRAINT/i.test(message);
+}
 
 @Injectable()
 export class SessionService {
@@ -12,10 +35,30 @@ export class SessionService {
   ) {}
 
   async create(): Promise<Session> {
-    const session = this.sessionRepository.create({
-      id: uuidv4().substring(0, 8).toUpperCase(),
-    });
-    return this.sessionRepository.save(session);
+    for (let attempt = 1; attempt <= MAX_CREATE_ATTEMPTS; attempt++) {
+      const session = this.sessionRepository.create({
+        id: generateSessionCode(),
+      });
+      try {
+        return await this.sessionRepository.save(session);
+      } catch (error) {
+        if (
+          !isUniqueConstraintViolation(error) ||
+          attempt === MAX_CREATE_ATTEMPTS
+        ) {
+          if (isUniqueConstraintViolation(error)) {
+            throw new InternalServerErrorException(
+              'Impossible de générer un code de session unique.',
+            );
+          }
+          throw error;
+        }
+        // Collision de code : on retente avec un nouveau code généré.
+      }
+    }
+    throw new InternalServerErrorException(
+      'Impossible de générer un code de session unique.',
+    );
   }
 
   findOne(id: string): Promise<Session | null> {

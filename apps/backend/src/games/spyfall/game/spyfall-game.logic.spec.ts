@@ -36,7 +36,7 @@ describe('assignRoles', () => {
     expect(roles.filter((r) => r.isImposter)).toHaveLength(1);
   });
 
-  it("ne distribue jamais deux fois la même activité (unicité par manche)", () => {
+  it('ne distribue jamais deux fois la même activité (unicité par manche)', () => {
     const roles = assignRoles(players, LOCATION);
     const activities = roles
       .filter((r) => !r.isImposter)
@@ -161,6 +161,8 @@ describe('resolveBonusGuess', () => {
   });
 
   it('comparaison tolérante à la casse et aux espaces', () => {
-    expect(resolveBonusGuess('  restaurant ', 'Restaurant', roles).correct).toBe(true);
+    expect(
+      resolveBonusGuess('  restaurant ', 'Restaurant', roles).correct,
+    ).toBe(true);
   });
 });

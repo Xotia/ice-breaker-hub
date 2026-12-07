@@ -18,6 +18,7 @@ import {
 import { PlayerService } from '../../../auth/player/player.service';
 import { SessionService } from '../../../auth/session/session.service';
 import { Player } from '../../../auth/entities/player.entity';
+import { getAllowedOrigins } from '../../../common/cors';
 import { SpyfallRound } from '../entities/spyfall-round.entity';
 import { SpyfallRole } from '../entities/spyfall-role.entity';
 import { SpyfallGameService } from './spyfall-game.service';
@@ -38,7 +39,7 @@ interface SocketContext {
  */
 @WebSocketGateway({
   namespace: 'spyfall',
-  cors: { origin: /^http:\/\/localhost:\d+$/ },
+  cors: { origin: getAllowedOrigins() },
 })
 export class SpyfallGateway implements OnGatewayDisconnect {
   @WebSocketServer()
@@ -78,10 +79,6 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       sessionId: data.sessionId,
     });
 
-    if (!session.hostPlayerId) {
-      await this.sessionService.setHost(data.sessionId, data.playerId);
-    }
-
     const updatedSession = await this.sessionService.findOne(data.sessionId);
     const hostPlayerId = updatedSession?.hostPlayerId ?? null;
     const players = await this.getPlayers(data.sessionId, hostPlayerId);
@@ -118,9 +115,9 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     const session = await this.sessionService.findOne(sessionId);
     const hostLeft = session?.hostPlayerId === player.id;
     if (hostLeft) {
-      const remaining = (await this.playerService.findBySessionId(sessionId)).filter(
-        (p) => p.socketId,
-      );
+      const remaining = (
+        await this.playerService.findBySessionId(sessionId)
+      ).filter((p) => p.socketId);
       await this.sessionService.setHost(sessionId, remaining[0]?.id ?? null);
     }
 
@@ -173,7 +170,11 @@ export class SpyfallGateway implements OnGatewayDisconnect {
         phase: round.phase,
         phaseEndsAt: round.phaseEndsAt?.toISOString() ?? null,
       });
-      this.scheduleDiscussionTimer(data.roundId, ctx.sessionId, round.phaseEndsAt);
+      this.scheduleDiscussionTimer(
+        data.roundId,
+        ctx.sessionId,
+        round.phaseEndsAt,
+      );
     } catch (error) {
       this.emitError(client, error);
     }
@@ -194,7 +195,11 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       return;
     }
     try {
-      await this.gameService.castVote(data.roundId, ctx.playerId, data.votedPlayerId);
+      await this.gameService.castVote(
+        data.roundId,
+        ctx.playerId,
+        data.votedPlayerId,
+      );
 
       const votes = await this.gameService.findVotes(data.roundId);
       const hasVoted = votes.map((v) => v.voterId);
@@ -249,7 +254,10 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     }
     try {
       // Seul l'imposteur peut soumettre la devinette bonus.
-      const role = await this.gameService.getRoleForPlayer(data.roundId, ctx.playerId);
+      const role = await this.gameService.getRoleForPlayer(
+        data.roundId,
+        ctx.playerId,
+      );
       if (!role.isImposter) {
         client.emit(SpyfallEvents.ERROR, {
           message: "Seul l'imposteur peut deviner le lieu",
@@ -257,7 +265,10 @@ export class SpyfallGateway implements OnGatewayDisconnect {
         return;
       }
 
-      await this.gameService.submitBonusGuess(data.roundId, data.guessedLocation);
+      await this.gameService.submitBonusGuess(
+        data.roundId,
+        data.guessedLocation,
+      );
       await this.endRound(data.roundId, ctx.sessionId);
     } catch (error) {
       this.emitError(client, error);
@@ -278,7 +289,10 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       const game = await this.gameService.getOrCreateGame(sessionId);
       const round = await this.gameService.startRound(game.id);
       const session = await this.sessionService.findOne(sessionId);
-      const players = await this.getPlayers(sessionId, session?.hostPlayerId ?? null);
+      const players = await this.getPlayers(
+        sessionId,
+        session?.hostPlayerId ?? null,
+      );
 
       this.server.to(sessionId).emit(SpyfallEvents.ROUND_STARTED, {
         round: this.toClientRound(round, false),
@@ -292,7 +306,10 @@ export class SpyfallGateway implements OnGatewayDisconnect {
   }
 
   /** Résout le vote et diffuse le résultat (appelé par l'hôte ou en auto). */
-  private async doResolveVotes(roundId: string, sessionId: string): Promise<void> {
+  private async doResolveVotes(
+    roundId: string,
+    sessionId: string,
+  ): Promise<void> {
     this.clearDiscussionTimer(roundId);
     const result = await this.gameService.resolveVotes(roundId);
     this.server.to(sessionId).emit(SpyfallEvents.VOTE_RESOLVED, result);
@@ -302,7 +319,10 @@ export class SpyfallGateway implements OnGatewayDisconnect {
   private async endRound(roundId: string, sessionId: string): Promise<void> {
     this.server
       .to(sessionId)
-      .emit(SpyfallEvents.ROUND_ENDED, await this.buildRoundEndedPayload(roundId));
+      .emit(
+        SpyfallEvents.ROUND_ENDED,
+        await this.buildRoundEndedPayload(roundId),
+      );
   }
 
   /** Construit le payload `round-ended` (manche entièrement révélée). */
@@ -311,7 +331,8 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     roles: ISpyfallRole[];
     scores: ISpyfallScore[];
   }> {
-    const { round, roles, scores } = await this.gameService.getRoundResult(roundId);
+    const { round, roles, scores } =
+      await this.gameService.getRoundResult(roundId);
     return {
       round: this.toClientRound(round, true),
       roles: roles.map((r) => this.toRevealedRole(r, round.location)),
@@ -334,7 +355,10 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       return;
     }
     const session = await this.sessionService.findOne(sessionId);
-    const players = await this.getPlayers(sessionId, session?.hostPlayerId ?? null);
+    const players = await this.getPlayers(
+      sessionId,
+      session?.hostPlayerId ?? null,
+    );
     const revealed = round.phase === SpyfallPhase.ROUND_RESULTS;
 
     // État de la manche (le client posera `round` — phase/timer inclus — et
@@ -411,7 +435,9 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       return;
     }
     const roles = await this.gameService.findRoles(round.id);
-    const wasImposter = roles.some((r) => r.playerId === playerId && r.isImposter);
+    const wasImposter = roles.some(
+      (r) => r.playerId === playerId && r.isImposter,
+    );
     if (!wasImposter) {
       return;
     }
@@ -458,7 +484,10 @@ export class SpyfallGateway implements OnGatewayDisconnect {
   }
 
   /** Fin du timer de discussion : bascule en phase VOTE et notifie les clients. */
-  private async onDiscussionEnded(roundId: string, sessionId: string): Promise<void> {
+  private async onDiscussionEnded(
+    roundId: string,
+    sessionId: string,
+  ): Promise<void> {
     try {
       const round = await this.gameService.startVote(roundId);
       this.server.to(sessionId).emit(SpyfallEvents.TIMER_ENDED, { roundId });
@@ -472,7 +501,10 @@ export class SpyfallGateway implements OnGatewayDisconnect {
   }
 
   /** Vérifie que le demandeur est l'hôte de la session ; sinon émet une erreur. */
-  private async assertHost(client: Socket, sessionId: string): Promise<boolean> {
+  private async assertHost(
+    client: Socket,
+    sessionId: string,
+  ): Promise<boolean> {
     const ctx = this.contexts.get(client.id);
     const session = await this.sessionService.findOne(sessionId);
     if (!ctx || !session || session.hostPlayerId !== ctx.playerId) {
@@ -508,7 +540,10 @@ export class SpyfallGateway implements OnGatewayDisconnect {
    * Projette une manche pour le client. `location` reste masqué (`null`) tant que
    * la manche n'est pas révélée (fin de manche).
    */
-  private toClientRound(round: SpyfallRound, revealLocation: boolean): ISpyfallRound {
+  private toClientRound(
+    round: SpyfallRound,
+    revealLocation: boolean,
+  ): ISpyfallRound {
     return {
       id: round.id,
       gameId: round.gameId,

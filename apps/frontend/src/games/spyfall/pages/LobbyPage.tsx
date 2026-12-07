@@ -74,7 +74,7 @@ export default function LobbyPage() {
   const enoughPlayers = players.length >= MIN_PLAYERS;
 
   return (
-    <main className="app-shell">
+    <main className="page">
       <h1>Salle d'attente</h1>
 
       <section className="card">
@@ -110,13 +110,16 @@ export default function LobbyPage() {
             </p>
           )}
         </section>
-      ) : (
-        <p className="hint">En attente que l'hôte lance la partie…</p>
-      )}
+      ) : null}
 
-      <button className="btn btn-ghost" onClick={handleLeave}>
-        Quitter la partie
-      </button>
+      <div className="lobby-footer">
+        {!isHost && (
+          <p className="hint">En attente que l'hôte lance la partie…</p>
+        )}
+        <button className="btn btn-ghost" onClick={handleLeave}>
+          Quitter la partie
+        </button>
+      </div>
     </main>
   );
 }

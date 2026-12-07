@@ -10,6 +10,7 @@ import { Server, Socket } from 'socket.io';
 import { GameService } from './game.service';
 import { PlayerService } from '../../../auth/player/player.service';
 import { SessionService } from '../../../auth/session/session.service';
+import { getAllowedOrigins } from '../../../common/cors';
 
 const TIMER_SECONDS = 30;
 const ANSWER_SECONDS = 15;
@@ -28,7 +29,7 @@ interface ActiveTimer {
 
 @WebSocketGateway({
   namespace: 'fauxculte',
-  cors: { origin: /^http:\/\/localhost:\d+$/ },
+  cors: { origin: getAllowedOrigins() },
 })
 export class GameGateway implements OnGatewayDisconnect {
   @WebSocketServer() server: Server;

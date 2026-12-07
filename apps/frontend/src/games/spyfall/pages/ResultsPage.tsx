@@ -28,7 +28,7 @@ export default function ResultsPage() {
 
   if (!hasResults || !round) {
     return (
-      <main className="app-shell">
+      <main className="page">
         <h1>Résultats</h1>
         <p className="hint">Aucune manche terminée à afficher pour l'instant.</p>
         <button
@@ -42,7 +42,7 @@ export default function ResultsPage() {
   }
 
   return (
-    <main className="app-shell">
+    <main className="page">
       <h1>Résultats</h1>
       <RoundReveal
         round={round}

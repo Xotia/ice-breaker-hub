@@ -1,7 +1,15 @@
-import { Entity, PrimaryColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryColumn,
+  Column,
+  ManyToOne,
+  JoinColumn,
+  Unique,
+} from 'typeorm';
 import { Session } from './session.entity';
 
 @Entity()
+@Unique(['sessionId', 'pseudo'])
 export class Player {
   @PrimaryColumn()
   id: string;

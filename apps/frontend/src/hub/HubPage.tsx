@@ -30,6 +30,24 @@ const GAMES: GameEntry[] = [
     available: true,
   },
   {
+    id: "undercover",
+    title: "Undercover",
+    description:
+      "Qui est l'infiltré ? Démasque les Undercover et Mr. White avant qu'ils ne devinent le mot des civils.",
+    emoji: "🎭",
+    path: "/undercover",
+    available: true,
+  },
+  {
+    id: "tout-pile",
+    title: "Tout Pile",
+    description:
+      "Devine si la vraie réponse est plus, moins, ou pile — en équipe, sur un seul écran.",
+    emoji: "🎯",
+    path: "/tout-pile",
+    available: true,
+  },
+  {
     id: "coming-soon",
     title: "Prochain jeu",
     description: "Un nouveau jeu ice-breaker arrive bientôt…",

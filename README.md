@@ -1,0 +1,73 @@
+# Fauxculte React
+
+Hub de jeux icebreaker multijoueurs en temps réel, pensé pour des groupes qui
+jouent ensemble sur leurs téléphones ou ordinateurs portables : un hôte crée
+une session, les autres joueurs la rejoignent avec un code.
+
+## Jeux disponibles
+
+- **Faux-Culte** — quiz buzzer sur les répliques et films cultes.
+- **Spyfall** — jeu de déduction sociale : retrouvez l'espion parmi vous.
+- **Undercover** — jeu de déduction sociale par les mots. Règles complètes :
+  [docs/UNDERCOVER_RULES.md](docs/UNDERCOVER_RULES.md).
+
+## Stack technique
+
+Monorepo npm workspaces :
+
+- **`apps/backend`** — NestJS, Socket.IO (WebSockets), TypeORM + better-sqlite3
+- **`apps/frontend`** — React 19, Vite, React Router, Zustand, socket.io-client
+- **`shared`**, **`shared-spyfall`**, **`shared-undercover`** — packages de
+  types et évènements Socket.IO partagés entre frontend et backend, un par jeu
+  (ex. `@undercover/shared`)
+
+## Prérequis
+
+- Node.js
+- npm
+
+## Installation
+
+```bash
+npm install
+```
+
+## Démarrage en développement
+
+Lance en parallèle le backend et le frontend :
+
+```bash
+npm run dev
+```
+
+Ou individuellement :
+
+```bash
+npm run dev:backend
+npm run dev:frontend
+```
+
+> Si tu modifies les types partagés d'un jeu (`shared-spyfall` ou
+> `shared-undercover`), lance leur build en mode watch dans un terminal à
+> part : `npm run dev --workspace=shared-spyfall` (ou `shared-undercover`).
+> Le package `shared` (Faux-Culte) est consommé directement depuis ses
+> sources TypeScript et n'a pas besoin d'être buildé.
+
+## Structure du projet
+
+```
+apps/
+  backend/            # API NestJS + WebSockets (un module par jeu)
+  frontend/            # Application React (un dossier par jeu sous src/games/)
+shared/                # Types partagés Faux-Culte (@fauxculte/shared)
+shared-spyfall/        # Types partagés Spyfall (@spyfall/shared)
+shared-undercover/     # Types partagés Undercover (@undercover/shared)
+docs/                  # Documentation du projet
+```
+
+## Documentation
+
+- [docs/NOUVEAU_JEU.md](docs/NOUVEAU_JEU.md) — comment ajouter un nouveau jeu
+  au hub
+- [docs/UNDERCOVER_RULES.md](docs/UNDERCOVER_RULES.md) — règles du jeu
+  Undercover

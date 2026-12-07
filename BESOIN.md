@@ -1,0 +1,101 @@
+---
+slug: ice-breaker
+titre: Ice-Breaker — jeux de soirée
+phase: controle
+valide: oui
+cree: 2026-12-07
+maj: 2026-12-07
+---
+
+# Ice-Breaker — besoin
+
+> Les règles sont dans `REGLES.md` du dossier de suivi : en cas d'écart, c'est
+> lui qui fait foi.
+
+## Problème
+
+Les jeux de soirée sont éparpillés : quatre dans ce hub, un dans une appli
+séparée, les autres pas encore développés. Kévin veut les regrouper dans une
+seule application, prête pour la soirée du Nouvel An (31 décembre 2026).
+
+## Public visé
+
+Les invités de la soirée, sur leur téléphone : 8 joueurs au maximum, chez
+Kévin, sur son Wi-Fi.
+
+## Exigences
+
+- **E1** — Tous les jeux se lancent depuis une seule page d'accueil.
+- **E2** — Un invité rejoint une partie depuis son téléphone, sans rien
+  installer et sans compte.
+- **E3** — Un téléphone verrouillé puis rallumé retrouve sa partie sans
+  recharger la page.
+- **E4** — Undercover se joue du lobby aux résultats.
+- **E5** — Spyfall se joue du lobby aux résultats.
+- **E6** — Faux-Culte se joue du lobby aux résultats.
+- **E7** — Tout Pile se joue du début aux résultats.
+- **E8** — When I Dream se lance depuis l'accueil et se joue jusqu'aux scores.
+- **E9** — Time's Up : trois manches avec les mêmes cartes (description libre,
+  un seul mot, mime), minuteur, score par équipe.
+- **E10** — Rank King : le Roi classe les joueurs selon un thème secret, les
+  autres devinent le thème.
+- **E11** — Qui suis-je ? : un téléphone sur le front affiche le personnage,
+  minuteur, trouvé ou passé.
+- **E12** — Blind Test : buzzer et scores dans l'appli, musique lancée par
+  l'animateur depuis son propre lecteur.
+- **E13** — Une famille en or : deux équipes, un écran d'animateur qui révèle
+  les réponses, trois fautes, vol des points.
+
+## Hors périmètre
+
+- Traître à bord : Kévin a le jeu physique.
+- Among Us IRL, Murder Party, Moteur d'enquête.
+- Pokémon Quizz et TFT Quizz avant le 31 décembre.
+- Comptes, statistiques, historique entre les soirées.
+
+## Définition de « terminé »
+
+- [ ] Les 10 jeux sont opérationnels (E4 à E13).
+- [ ] À la soirée du 31 décembre, au moins 4 jeux ont été joués sans que Kévin
+  ait à dépanner.
+
+## Décisions de démarrage
+
+| Question | Réponse | Statut |
+|---|---|---|
+| Q1 Périmètre | 10 jeux, pour le 31 décembre 2026 | décidé |
+| Q2 Transport | `github`, dépôt à créer | décidé |
+| Q3 Stack | Celle du hub : React, NestJS, Socket.IO, SQLite | décidé |
+| Q4 Hébergement | NAS en Docker, joint par le Wi-Fi de la maison, sans Funnel ; le PC (`launch.bat`) en secours | décidé |
+| Q5 Accès | Invités avec code de partie et pseudo | décidé |
+| Q6 Secrets | Aucun à ce jour | décidé |
+| Q7 Configuration | Variables d'environnement (`CORS_ORIGINS`, `VITE_API_URL` existent) | décidé |
+| Q8 Socle du dépôt | Privé | décidé |
+| Q9 Données et sauvegarde | Parties jetables ; questions et cartes versionnées | décidé |
+| Q10 Langue | Français seulement | décidé |
+| Q11 Usage | Le 31 au soir, les invités ouvrent la page sur leur téléphone et enchaînent les jeux | décidé |
+| Q12 Modèle de menace | Protéger le NAS ; pas de protection contre un invité qui triche | décidé |
+
+## Données personnelles
+
+Pseudo et avatar, le temps d'une partie.
+
+## Exceptions aux règles
+
+| Règle | Exception | Raison |
+|---|---|---|
+| R1 | Du code existe avant ce besoin | Reprise d'un hub existant |
+| R4 | L'étape 1 est la revue des jeux, le déploiement vient à l'étape 2 | Demande de Kévin, l'appli tourne déjà en local |
+| R6 | Habillage actuel gardé jusqu'au 31 décembre | Délai |
+| R11 | Pas de compte pour les invités | Seuls un pseudo et un avatar sont stockés |
+
+## Clarifications
+
+### 2026-12-07
+- Définition de « terminé » donnée par Kévin.
+- La soirée a lieu chez Kévin, avec 8 joueurs au maximum.
+- Plan validé par Kévin. Besoin validé ensuite, avec les choix proposés
+  par Claude (accès, hébergement, habillage, formats de jeu, hors périmètre).
+- Tous les jeux candidats sont retenus, sauf Traître à bord.
+- Ordre voulu par Kévin : revue des jeux déjà développés (fonctionnels ou non,
+  reste à faire), puis développement et intégration des autres.

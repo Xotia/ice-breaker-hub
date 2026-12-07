@@ -12,7 +12,7 @@ export interface JoinResult {
   sessionId: string;
 }
 
-/** Crée une session vide et renvoie son code (8 caractères). */
+/** Crée une session vide et renvoie son code (5 caractères). */
 export async function createSession(): Promise<string> {
   const res = await fetch(`${BASE_URL}/sessions`, { method: 'POST' });
   if (!res.ok) {
@@ -49,7 +49,8 @@ export async function joinSession(
     body: JSON.stringify({ pseudo, avatar }),
   });
   if (!res.ok) {
-    throw new Error('Impossible de rejoindre la partie. Réessayez.');
+    const body: { message?: string } | null = await res.json().catch(() => null);
+    throw new Error(body?.message ?? 'Impossible de rejoindre la partie. Réessayez.');
   }
   // Le endpoint partagé /sessions/:id/players (auth/, commun à tous les jeux)
   // renvoie l'entité Player brute ({ id, pseudo, avatar, sessionId, ... }),

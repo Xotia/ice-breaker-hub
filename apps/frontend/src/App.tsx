@@ -9,6 +9,14 @@ import SpyfallHomePage from "./games/spyfall/pages/HomePage";
 import SpyfallLobbyPage from "./games/spyfall/pages/LobbyPage";
 import SpyfallGamePage from "./games/spyfall/pages/GamePage";
 import SpyfallResultsPage from "./games/spyfall/pages/ResultsPage";
+import UndercoverHomePage from "./games/undercover/pages/HomePage";
+import UndercoverLobbyPage from "./games/undercover/pages/LobbyPage";
+import UndercoverGamePage from "./games/undercover/pages/GamePage";
+import UndercoverResultsPage from "./games/undercover/pages/ResultsPage";
+import ToutPileHomePage from "./games/tout-pile/pages/HomePage";
+import ToutPileGamePage from "./games/tout-pile/pages/GamePage";
+import ToutPileResultsPage from "./games/tout-pile/pages/ResultsPage";
+import ToutPileFlagsPage from "./games/tout-pile/pages/FlagsPage";
 import "./index.css";
 
 export default function App() {
@@ -37,6 +45,23 @@ export default function App() {
           path="/spyfall/session/:id/results"
           element={<SpyfallResultsPage />}
         />
+        <Route path="/undercover" element={<UndercoverHomePage />} />
+        <Route
+          path="/undercover/session/:id/lobby"
+          element={<UndercoverLobbyPage />}
+        />
+        <Route
+          path="/undercover/session/:id/game"
+          element={<UndercoverGamePage />}
+        />
+        <Route
+          path="/undercover/session/:id/results"
+          element={<UndercoverResultsPage />}
+        />
+        <Route path="/tout-pile" element={<ToutPileHomePage />} />
+        <Route path="/tout-pile/game" element={<ToutPileGamePage />} />
+        <Route path="/tout-pile/results" element={<ToutPileResultsPage />} />
+        <Route path="/tout-pile/flags" element={<ToutPileFlagsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

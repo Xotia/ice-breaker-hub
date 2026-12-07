@@ -38,7 +38,10 @@ export interface VoteResolution {
 // ---------------------------------------------------------------------------
 
 /** Retourne un élément au hasard du tableau. */
-export function pickRandom<T>(items: readonly T[], rng: RandomFn = Math.random): T {
+export function pickRandom<T>(
+  items: readonly T[],
+  rng: RandomFn = Math.random,
+): T {
   if (items.length === 0) {
     throw new Error('pickRandom: tableau vide');
   }
@@ -46,7 +49,10 @@ export function pickRandom<T>(items: readonly T[], rng: RandomFn = Math.random):
 }
 
 /** Mélange (copie) le tableau — Fisher-Yates. */
-export function shuffle<T>(items: readonly T[], rng: RandomFn = Math.random): T[] {
+export function shuffle<T>(
+  items: readonly T[],
+  rng: RandomFn = Math.random,
+): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -72,7 +78,9 @@ export function assignRoles(
   rng: RandomFn = Math.random,
 ): RoleAssignment[] {
   if (playerIds.length < 2) {
-    throw new Error('assignRoles: au moins 2 joueurs requis (1 imposteur + 1 innocent)');
+    throw new Error(
+      'assignRoles: au moins 2 joueurs requis (1 imposteur + 1 innocent)',
+    );
   }
 
   const innocentCount = playerIds.length - 1;
@@ -106,9 +114,10 @@ export function assignRoles(
  * Détermine l'accusé à partir des votes : le joueur ayant la majorité **stricte**.
  * En cas d'égalité au sommet ou d'absence de votes, aucun accusé (`null`).
  */
-export function tallyVotes(
-  votes: readonly { votedPlayerId: string }[],
-): { accusedPlayerId: string | null; counts: Record<string, number> } {
+export function tallyVotes(votes: readonly { votedPlayerId: string }[]): {
+  accusedPlayerId: string | null;
+  counts: Record<string, number>;
+} {
   const counts: Record<string, number> = {};
   for (const vote of votes) {
     counts[vote.votedPlayerId] = (counts[vote.votedPlayerId] ?? 0) + 1;
@@ -175,9 +184,12 @@ export function resolveBonusGuess(
   actualLocation: string,
   roles: readonly { playerId: string; isImposter: boolean }[],
 ): { correct: boolean; scoreDeltas: ScoreDelta[] } {
-  const correct = normalizeLocation(guessedLocation) === normalizeLocation(actualLocation);
+  const correct =
+    normalizeLocation(guessedLocation) === normalizeLocation(actualLocation);
   const scoreDeltas = correct
-    ? roles.filter((r) => r.isImposter).map((r) => ({ playerId: r.playerId, delta: 1 }))
+    ? roles
+        .filter((r) => r.isImposter)
+        .map((r) => ({ playerId: r.playerId, delta: 1 }))
     : [];
   return { correct, scoreDeltas };
 }

@@ -4,7 +4,7 @@ let socket: Socket | null = null;
 
 export function getSocket(): Socket {
   if (!socket) {
-    socket = io("http://localhost:3000/fauxculte", { autoConnect: false });
+    socket = io(`http://${window.location.hostname}:3000/fauxculte`, { autoConnect: false });
   }
   return socket;
 }

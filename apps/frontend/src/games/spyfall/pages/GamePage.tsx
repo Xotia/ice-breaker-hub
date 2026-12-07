@@ -84,7 +84,7 @@ export default function GamePage() {
   // Manche non encore reçue (ex : rechargement direct de la page).
   if (!round || !myRole || !playerId) {
     return (
-      <main className="app-shell">
+      <main className="page">
         <h1>Partie en cours</h1>
         <p className="hint">Chargement de votre rôle…</p>
       </main>
@@ -92,7 +92,7 @@ export default function GamePage() {
   }
 
   return (
-    <main className="app-shell">
+    <main className="page">
       <div className="game-header">
         <h1>Manche {round.roundNumber}</h1>
         {phase === SpyfallPhase.DISCUSSION && <Timer phaseEndsAt={round.phaseEndsAt} />}

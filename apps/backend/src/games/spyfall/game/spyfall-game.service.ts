@@ -1,12 +1,12 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
-import {
-  ISpyfallRole,
-  ISpyfallScore,
-  SpyfallPhase,
-} from '@spyfall/shared';
+import { ISpyfallRole, ISpyfallScore, SpyfallPhase } from '@spyfall/shared';
 import { PlayerService } from '../../../auth/player/player.service';
 import { SpyfallGame } from '../entities/spyfall-game.entity';
 import { SpyfallRound } from '../entities/spyfall-round.entity';
@@ -68,7 +68,9 @@ export class SpyfallGameService {
 
   /** Crée la partie Spyfall d'une session si elle n'existe pas encore. */
   async getOrCreateGame(sessionId: string): Promise<SpyfallGame> {
-    const existing = await this.gameRepository.findOne({ where: { sessionId } });
+    const existing = await this.gameRepository.findOne({
+      where: { sessionId },
+    });
     if (existing) {
       return existing;
     }
@@ -142,12 +144,19 @@ export class SpyfallGameService {
    * Renvoie le rôle **filtré** d'un joueur : l'imposteur ne reçoit jamais le
    * lieu ni l'activité (aucune fuite, même dans le payload réseau).
    */
-  async getRoleForPlayer(roundId: string, playerId: string): Promise<ISpyfallRole> {
-    const role = await this.roleRepository.findOne({ where: { roundId, playerId } });
+  async getRoleForPlayer(
+    roundId: string,
+    playerId: string,
+  ): Promise<ISpyfallRole> {
+    const role = await this.roleRepository.findOne({
+      where: { roundId, playerId },
+    });
     if (!role) {
       throw new NotFoundException('SpyfallRole not found');
     }
-    const round = await this.roundRepository.findOne({ where: { id: roundId } });
+    const round = await this.roundRepository.findOne({
+      where: { id: roundId },
+    });
     if (!round) {
       throw new NotFoundException('SpyfallRound not found');
     }
@@ -183,7 +192,9 @@ export class SpyfallGameService {
       phase: SpyfallPhase.VOTE,
       phaseEndsAt: null,
     });
-    await this.gameRepository.update(round.gameId, { status: SpyfallPhase.VOTE });
+    await this.gameRepository.update(round.gameId, {
+      status: SpyfallPhase.VOTE,
+    });
     return this.getRoundOrThrow(roundId);
   }
 
@@ -318,7 +329,9 @@ export class SpyfallGameService {
    */
   async skipBonusGuess(roundId: string): Promise<void> {
     const round = await this.getRoundOrThrow(roundId);
-    await this.roundRepository.update(roundId, { phase: SpyfallPhase.ROUND_RESULTS });
+    await this.roundRepository.update(roundId, {
+      phase: SpyfallPhase.ROUND_RESULTS,
+    });
     await this.gameRepository.update(round.gameId, {
       status: SpyfallPhase.ROUND_RESULTS,
     });
@@ -346,7 +359,11 @@ export class SpyfallGameService {
   }
 
   /** Upsert du score cumulé d'un joueur pour la session. */
-  async addPoints(sessionId: string, playerId: string, n: number): Promise<void> {
+  async addPoints(
+    sessionId: string,
+    playerId: string,
+    n: number,
+  ): Promise<void> {
     if (n === 0) {
       return;
     }
@@ -369,7 +386,9 @@ export class SpyfallGameService {
   }
 
   private async getRoundOrThrow(roundId: string): Promise<SpyfallRound> {
-    const round = await this.roundRepository.findOne({ where: { id: roundId } });
+    const round = await this.roundRepository.findOne({
+      where: { id: roundId },
+    });
     if (!round) {
       throw new NotFoundException('SpyfallRound not found');
     }

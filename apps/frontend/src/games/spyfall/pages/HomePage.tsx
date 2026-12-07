@@ -12,14 +12,14 @@ import { createSession, joinSession, sessionExists } from '../services/api';
 
 const PSEUDO_MIN = 2;
 const PSEUDO_MAX = 20;
-const CODE_LENGTH = 8;
+const CODE_LENGTH = 5;
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { setIdentity } = useAuth();
+  const { setIdentity, pseudo: savedPseudo, avatar: savedAvatar } = useAuth();
 
-  const [pseudo, setPseudo] = useState('');
-  const [avatar, setAvatar] = useState(AVATARS[0]);
+  const [pseudo, setPseudo] = useState(savedPseudo);
+  const [avatar, setAvatar] = useState(savedAvatar || AVATARS[0]);
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -84,7 +84,7 @@ export default function HomePage() {
   }
 
   return (
-    <main className="app-shell">
+    <main className="page">
       <h1>🕵️ Spyfall</h1>
       <p className="tagline">Démasquez l'imposteur… ou passez inaperçu.</p>
 
@@ -122,7 +122,7 @@ export default function HomePage() {
             type="text"
             value={joinCode}
             maxLength={CODE_LENGTH}
-            placeholder="Code à 8 caractères"
+            placeholder="Code à 5 caractères"
             onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
             disabled={busy}
           />
