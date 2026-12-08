@@ -5,11 +5,12 @@
 // L'identité (playerId, sessionId, pseudo, avatar) est persistée via AuthContext.
 
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../hub/AuthContext';
 import AvatarPicker from '../components/AvatarPicker';
 import { AVATARS } from '../lib/avatars';
-import { createSession, joinSession, sessionExists } from '../services/api';
+import { createSession, joinSession, sessionExists } from '../../../hub/sessionApi';
+import { useGameStore } from '../store/gameStore';
 
 const PSEUDO_MIN = 2;
 const PSEUDO_MAX = 20;
@@ -21,7 +22,10 @@ export default function HomePage() {
 
   const [pseudo, setPseudo] = useState(savedPseudo);
   const [avatar, setAvatar] = useState(savedAvatar || AVATARS[0]);
-  const [joinCode, setJoinCode] = useState('');
+  // Code présent dans l'adresse : le joueur arrive par le QR code d'une partie.
+  const [searchParams] = useSearchParams();
+  const invitedCode = searchParams.get('code')?.toUpperCase() ?? '';
+  const [joinCode, setJoinCode] = useState(invitedCode);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -37,6 +41,8 @@ export default function HomePage() {
 
   /** Enregistre l'identité et redirige vers le lobby de la session. */
   function enterLobby(playerId: string, sessionId: string, cleanPseudo: string) {
+    // Efface une éventuelle partie précédente, sinon le lobby y renverrait.
+    useGameStore.getState().reset();
     setIdentity(playerId, sessionId, cleanPseudo, avatar);
     navigate(`/undercover/session/${sessionId}/lobby`);
   }
@@ -115,11 +121,15 @@ export default function HomePage() {
       {error && <p className="error" role="alert">{error}</p>}
 
       <section className="card">
-        <button className="btn btn-primary" onClick={handleCreate} disabled={busy}>
-          Créer une partie
-        </button>
+        {!invitedCode && (
+          <>
+            <button className="btn btn-primary" onClick={handleCreate} disabled={busy}>
+              Créer une partie
+            </button>
 
-        <div className="divider">ou</div>
+            <div className="divider">ou</div>
+          </>
+        )}
 
         <label className="field">
           <span>Rejoindre avec un code</span>
@@ -132,7 +142,7 @@ export default function HomePage() {
             disabled={busy}
           />
         </label>
-        <button className="btn" onClick={handleJoin} disabled={busy}>
+        <button className={invitedCode ? 'btn btn-primary' : 'btn'} onClick={handleJoin} disabled={busy}>
           Rejoindre
         </button>
       </section>

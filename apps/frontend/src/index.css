@@ -848,3 +848,27 @@ input[type="range"] {
   font-weight: 600;
   text-align: center;
 }
+
+/* ===== INVITATION ET CONNEXION ===== */
+.invite-qr {
+  display: block;
+  margin: 12px auto;
+  border-radius: 8px;
+}
+.connection-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  font-size: 1.2rem;
+  text-align: center;
+  background: rgba(15, 17, 23, 0.88);
+  animation: connection-overlay-in 0.2s 0.8s both;
+}
+@keyframes connection-overlay-in {
+  from {
+    opacity: 0;
+  }
+}

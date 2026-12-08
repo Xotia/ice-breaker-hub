@@ -15,7 +15,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { SpyfallEvents, SpyfallPhase } from '@spyfall/shared';
 import { useAuth } from '../../../hub/AuthContext';
-import { socket } from '../services/socket';
+import { connection, socket } from '../services/socket';
+import ConnectionOverlay from '../../../hub/ConnectionOverlay';
 import { getLocations } from '../services/api';
 import { useGameStore } from '../store/gameStore';
 import { useSocketEvents } from '../hooks/useSocketEvents';
@@ -65,10 +66,7 @@ export default function GamePage() {
       navigate('/spyfall');
       return;
     }
-    if (!socket.connected) {
-      socket.connect();
-      socket.emit(SpyfallEvents.JOIN_SESSION, { playerId, sessionId });
-    }
+    connection.enter(playerId, sessionId);
   }, [playerId, sessionId, navigate]);
 
   function handleStartDiscussion() {
@@ -85,6 +83,7 @@ export default function GamePage() {
   if (!round || !myRole || !playerId) {
     return (
       <main className="page">
+        <ConnectionOverlay connection={connection} />
         <h1>Partie en cours</h1>
         <p className="hint">Chargement de votre rôle…</p>
       </main>
@@ -93,6 +92,7 @@ export default function GamePage() {
 
   return (
     <main className="page">
+      <ConnectionOverlay connection={connection} />
       <div className="game-header">
         <h1>Manche {round.roundNumber}</h1>
         {phase === SpyfallPhase.DISCUSSION && <Timer phaseEndsAt={round.phaseEndsAt} />}

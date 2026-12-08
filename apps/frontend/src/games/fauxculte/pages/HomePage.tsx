@@ -1,6 +1,12 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../../hub/AuthContext";
+import {
+  createSession,
+  joinSession,
+  sessionExists,
+} from "../../../hub/sessionApi";
+import { useGameStore } from "../store/gameStore";
 
 const AVATARS = [
   "🎬",
@@ -37,80 +43,45 @@ export default function HomePage() {
 
   const [pseudo, setPseudo] = useState(savedPseudo);
   const [avatar, setAvatar] = useState(savedAvatar || "🎬");
-  const [joinId, setJoinId] = useState("");
-  const [mode, setMode] = useState<"choose" | "join">("choose");
+  // Code présent dans l'adresse : le joueur arrive par le QR code d'une partie.
+  const [searchParams] = useSearchParams();
+  const invitedCode = searchParams.get("code")?.toUpperCase() ?? "";
+  const [joinId, setJoinId] = useState(invitedCode);
+  const [mode, setMode] = useState<"choose" | "join">(
+    invitedCode ? "join" : "choose",
+  );
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function createSession() {
+  /** Crée le joueur dans la partie et l'emmène au lobby. */
+  async function enterSession(sessionId: string) {
+    const { playerId } = await joinSession(sessionId, pseudo.trim(), avatar);
+    useGameStore.getState().reset();
+    setIdentity(playerId, sessionId, pseudo.trim(), avatar);
+    navigate(`/fauxculte/session/${sessionId}/lobby`);
+  }
+
+  async function submit(findSession: () => Promise<string>) {
     if (!pseudo.trim()) {
       setError("Choisis un pseudo");
       return;
     }
     setLoading(true);
+    setError("");
     try {
-      const sessionRes = await fetch("http://localhost:3000/sessions", {
-        method: "POST",
-      });
-      const session = await sessionRes.json();
-
-      const playerRes = await fetch(
-        `http://localhost:3000/sessions/${session.id}/players`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pseudo: pseudo.trim(), avatar }),
-        },
-      );
-      const player = await playerRes.json();
-
-      setIdentity(player.id, session.id, pseudo.trim(), avatar);
-      navigate(`/fauxculte/session/${session.id}/lobby`);
-    } catch {
-      setError("Erreur lors de la création de la session");
+      await enterSession(await findSession());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erreur inattendue.");
     } finally {
       setLoading(false);
     }
   }
 
-  async function joinSession() {
-    if (!pseudo.trim()) {
-      setError("Choisis un pseudo");
-      return;
-    }
-    if (!joinId.trim()) {
-      setError("Saisis un code de session");
-      return;
-    }
-    setLoading(true);
-    try {
-      const sessionRes = await fetch(
-        `http://localhost:3000/sessions/${joinId.trim().toUpperCase()}`,
-      );
-      if (!sessionRes.ok) {
-        setError("Session introuvable");
-        setLoading(false);
-        return;
-      }
-      const session = await sessionRes.json();
-
-      const playerRes = await fetch(
-        `http://localhost:3000/sessions/${session.id}/players`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pseudo: pseudo.trim(), avatar }),
-        },
-      );
-      const player = await playerRes.json();
-
-      setIdentity(player.id, session.id, pseudo.trim(), avatar);
-      navigate(`/fauxculte/session/${session.id}/lobby`);
-    } catch {
-      setError("Erreur lors de la connexion à la session");
-    } finally {
-      setLoading(false);
-    }
+  async function findExistingSession(): Promise<string> {
+    const code = joinId.trim().toUpperCase();
+    if (!code) throw new Error("Saisis un code de session");
+    if (!(await sessionExists(code))) throw new Error("Session introuvable");
+    return code;
   }
 
   return (
@@ -160,7 +131,7 @@ export default function HomePage() {
           <div className="btn-group">
             <button
               className="btn btn-primary"
-              onClick={createSession}
+              onClick={() => submit(createSession)}
               disabled={loading}
             >
               {loading ? "Création…" : "🆕 Créer une session"}
@@ -182,15 +153,15 @@ export default function HomePage() {
             <label>Code de session</label>
             <input
               type="text"
-              placeholder="Ex: A1B2C3D4"
+              placeholder="Code à 5 caractères"
               value={joinId}
               onChange={(e) => setJoinId(e.target.value.toUpperCase())}
-              maxLength={8}
+              maxLength={5}
             />
             <div className="btn-group">
               <button
                 className="btn btn-primary"
-                onClick={joinSession}
+                onClick={() => submit(findExistingSession)}
                 disabled={loading}
               >
                 {loading ? "Connexion…" : "✅ Rejoindre"}

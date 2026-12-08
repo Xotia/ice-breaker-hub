@@ -2,13 +2,15 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "../../../hub/AuthContext";
 import { useGameStore } from "../store/gameStore";
 import { useSocketEvents } from "../hooks/useSocketEvents";
-import { getSocket } from "../services/socket";
+import { connection, socket } from "../services/socket";
+import ConnectionOverlay from "../../../hub/ConnectionOverlay";
+import InvitePanel from "../../../hub/InvitePanel";
 import PlayerAvatar from "../../../components/shared/PlayerAvatar";
 
 export default function LobbyPage() {
   const { id: sessionId } = useParams<{ id: string }>();
   const { isHost, playerId } = useAuth();
-  const { players, nbCards, session } = useGameStore();
+  const { players, nbCards } = useGameStore();
   const { setNbCards } = useGameStore();
 
   useSocketEvents(sessionId ?? null);
@@ -16,29 +18,19 @@ export default function LobbyPage() {
   function updateConfig(n: number) {
     if (!isHost || !sessionId || !playerId) return;
     setNbCards(n);
-    getSocket().emit("update-config", { sessionId, playerId, nbCards: n });
+    socket.emit("update-config", { sessionId, playerId, nbCards: n });
   }
 
   function startGame() {
     if (!isHost || !sessionId || !playerId) return;
-    getSocket().emit("game-start", { sessionId, playerId });
+    socket.emit("game-start", { sessionId, playerId });
   }
 
   return (
     <div className="page lobby-page">
+      <ConnectionOverlay connection={connection} />
       <h1>🎬 Fausse Culte</h1>
-      {session && (
-        <div className="session-id-badge">
-          Code : <strong>{session.id}</strong>
-          <button
-            className="icon-btn"
-            onClick={() => navigator.clipboard.writeText(session.id)}
-            title="Copier"
-          >
-            📋
-          </button>
-        </div>
-      )}
+      {sessionId && <InvitePanel gamePath="/fauxculte" code={sessionId} />}
 
       <div className="card">
         <h2>Joueurs connectés ({players.length})</h2>

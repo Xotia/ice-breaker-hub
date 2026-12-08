@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../hub/AuthContext";
-import { getSocket, connect } from "../services/socket";
+import { connection, socket } from "../services/socket";
 import { useGameStore, type Game, type Player, type Score, type Session, type Turn } from "../store/gameStore";
 
 export function useSocketEvents(sessionId: string | null) {
@@ -10,24 +10,18 @@ export function useSocketEvents(sessionId: string | null) {
 
   useEffect(() => {
     if (!sessionId) return;
-    const socket = getSocket();
-    connect();
 
-    socket.on("connect", () => {
-      if (playerId && sessionId) {
-        socket.emit("join-session", { playerId, sessionId });
-      }
-    });
-
-    socket.on(
-      "game-state-sync",
-      (data: { session: Session; players: Player[]; isHost: boolean }) => {
-        const { setSession, setPlayers } = useGameStore.getState();
-        setSession(data.session);
-        setPlayers(data.players);
-        setIsHost(data.isHost);
-      },
-    );
+    const onGameStateSync = (data: {
+      session: Session;
+      players: Player[];
+      isHost: boolean;
+    }) => {
+      const { setSession, setPlayers } = useGameStore.getState();
+      setSession(data.session);
+      setPlayers(data.players);
+      setIsHost(data.isHost);
+    };
+    socket.on("game-state-sync", onGameStateSync);
 
     socket.on("player-joined", (data: { players: Player[] }) => {
       useGameStore.getState().setPlayers(data.players);
@@ -171,9 +165,10 @@ export function useSocketEvents(sessionId: string | null) {
       console.error("Socket error:", data.message);
     });
 
+    if (playerId) connection.enter(playerId, sessionId);
+
     return () => {
-      socket.off("connect");
-      socket.off("game-state-sync");
+      socket.off("game-state-sync", onGameStateSync);
       socket.off("player-joined");
       socket.off("player-left");
       socket.off("config-updated");
@@ -182,7 +177,10 @@ export function useSocketEvents(sessionId: string | null) {
       socket.off("timer-tick");
       socket.off("timer-expired");
       socket.off("player-buzzed");
+      socket.off("player-buzzed");
       socket.off("answer-tick");
+      socket.off("answer-correct");
+      socket.off("answer-wrong");
       socket.off("turn-ended");
       socket.off("game-ended");
       socket.off("error");

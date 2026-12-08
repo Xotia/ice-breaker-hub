@@ -12,9 +12,16 @@
   "scripts": {
     "dev:frontend": "npm run dev --workspace=apps/frontend",
     "dev:backend": "npm run start:dev --workspace=apps/backend",
-    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\""
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "build:shared": "npm run build --workspace=shared-spyfall --workspace=shared-undercover",
+    "build": "npm run build:shared && npm run build --workspace=apps/backend --workspace=apps/frontend",
+    "start": "npm run start:prod --workspace=apps/backend",
+    "test:unit": "npm run test --workspace=apps/backend",
+    "test:e2e": "playwright test",
+    "test": "npm run build && npm run test:unit && npm run test:e2e"
   },
   "devDependencies": {
+    "@playwright/test": "^1.62.1",
     "concurrently": "^8.2.2"
   }
 }

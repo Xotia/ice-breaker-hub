@@ -16,7 +16,7 @@ export default function HistoryPage() {
 
   useEffect(() => {
     if (!sessionId) return;
-    fetch(`http://localhost:3000/sessions/${sessionId}`)
+    fetch(`/sessions/${sessionId}`)
       .then((r) => r.json())
       .then((session) => {
         setGames(

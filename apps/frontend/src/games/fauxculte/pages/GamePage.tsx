@@ -3,7 +3,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../hub/AuthContext";
 import { useGameStore } from "../store/gameStore";
 import { useSocketEvents } from "../hooks/useSocketEvents";
-import { getSocket } from "../services/socket";
+import { connection, socket } from "../services/socket";
+import ConnectionOverlay from "../../../hub/ConnectionOverlay";
 import Timer from "../components/Timer";
 import Buzzer from "../components/Buzzer";
 import PlayerAvatar from "../../../components/shared/PlayerAvatar";
@@ -32,14 +33,14 @@ export default function GamePage() {
 
   function revealCard() {
     if (!isHost || !sessionId || !playerId || !game) return;
-    getSocket().emit("reveal-card", { sessionId, playerId, gameId: game.id });
+    socket.emit("reveal-card", { sessionId, playerId, gameId: game.id });
   }
 
   function handleBuzz() {
     if (!sessionId || !playerId || !game || !currentTurn) return;
     if (hasPlayerBuzzed || buzzedPlayerId) return;
     setHasPlayerBuzzed(true);
-    getSocket().emit("buzz", {
+    socket.emit("buzz", {
       sessionId,
       playerId,
       gameId: game.id,
@@ -56,7 +57,7 @@ export default function GamePage() {
       !answerInput.trim()
     )
       return;
-    getSocket().emit("submit-answer", {
+    socket.emit("submit-answer", {
       sessionId,
       playerId,
       gameId: game.id,
@@ -67,12 +68,13 @@ export default function GamePage() {
   }
 
   function leaveGame() {
-    getSocket().disconnect();
+    connection.leave();
     navigate("/fauxculte");
   }
 
   return (
     <div className="page game-page">
+      <ConnectionOverlay connection={connection} />
       <div className="game-header">
         <span className="turn-indicator">
           Tour {(game?.currentTurnIndex ?? 0) + 1} / {game?.nbCards}

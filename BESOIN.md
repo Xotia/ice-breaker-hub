@@ -4,7 +4,7 @@ titre: Ice-Breaker — jeux de soirée
 phase: controle
 valide: oui
 cree: 2026-12-07
-maj: 2026-12-07
+maj: 2026-12-08
 ---
 
 # Ice-Breaker — besoin
@@ -30,7 +30,9 @@ Kévin, sur son Wi-Fi.
   installer et sans compte.
 - **E3** — Un téléphone verrouillé puis rallumé retrouve sa partie sans
   recharger la page.
-- **E4** — Undercover se joue du lobby aux résultats.
+- **E4** — Undercover se joue du lobby aux résultats, en présentiel : les
+  indices se donnent à l'oral, sans saisie. L'appli distribue les rôles et les
+  mots, gère les votes et révèle le rôle des éliminés.
 - **E5** — Spyfall se joue du lobby aux résultats.
 - **E6** — Faux-Culte se joue du lobby aux résultats.
 - **E7** — Tout Pile se joue du début aux résultats.
@@ -45,6 +47,9 @@ Kévin, sur son Wi-Fi.
   l'animateur depuis son propre lecteur.
 - **E13** — Une famille en or : deux équipes, un écran d'animateur qui révèle
   les réponses, trois fautes, vol des points.
+- **E17** — Dans Undercover, Spyfall et Faux-Culte, l'hôte peut mettre « Fin de
+  la partie » et chaque joueur peut « Quitter la partie ». Si l'hôte quitte, le
+  joueur suivant devient hôte et la partie continue.
 
 ## Hors périmètre
 
@@ -52,6 +57,18 @@ Kévin, sur son Wi-Fi.
 - Among Us IRL, Murder Party, Moteur d'enquête.
 - Pokémon Quizz et TFT Quizz avant le 31 décembre.
 - Comptes, statistiques, historique entre les soirées.
+- Undercover à distance, avec indices écrits (voir E16).
+
+## Après le 31 décembre
+
+- **E14** — Undercover, mode « rôle caché » : option de l'hôte dans le lobby.
+  Civils et Undercover ne voient que leur mot, sans leur camp ; Mr. White sait
+  qu'il n'a pas de mot. Le mode actuel, rôle visible, reste le mode par défaut.
+- **E15** — Undercover, mode « élimination secrète » : option de l'hôte dans le
+  lobby, décochée par défaut. Le rôle d'un éliminé n'est révélé qu'à la fin de
+  la manche. Exception proposée : Mr. White éliminé se dévoile, puisqu'il tente
+  de deviner le mot.
+- **E16** — Éventuel, non planifié : Undercover à distance, avec indices écrits.
 
 ## Définition de « terminé »
 
@@ -88,10 +105,37 @@ Pseudo et avatar, le temps d'une partie.
 | R4 | L'étape 1 est la revue des jeux, le déploiement vient à l'étape 2 | Demande de Kévin, l'appli tourne déjà en local |
 | R6 | Habillage actuel gardé jusqu'au 31 décembre | Délai |
 | R11 | Pas de compte pour les invités | Seuls un pseudo et un avatar sont stockés |
+| R11 | `http` au lieu de `https` (confirmé par Kévin le 2026-12-08) | Wi-Fi de la maison seulement, rien d'exposé sur Internet, aucun mot de passe |
+
+## Couverture de la grille (R14)
+
+| Catégorie | Statut |
+|---|---|
+| G1 Périmètre | clair |
+| G2 Données | clair, parties jetables |
+| G3 Parcours | clair pour les jeux existants, partiel pour les cinq nouveaux : précisé au début de leur étape |
+| G4 Qualités | clair, secours sur le PC si le NAS tombe |
+| G5 Intégrations | sans objet |
+| G6 Cas limites | clair : coupure, rechargement, départ, hôte (E3, E17) |
+| G7 Contraintes | clair |
+| G8 Vocabulaire | clair ; « hôte » inclut le maître de jeu de Faux-Culte |
+| G9 Signaux de fin | clair |
+| G10 Restes | barème de Tout Pile, provisoire |
 
 ## Clarifications
 
+### 2026-12-08
+- Boutons « Fin de la partie » (hôte) et « Quitter la partie » (tous), avec
+  passage de l'hôte au joueur suivant (E17). Demandés pendant l'essai
+  d'Undercover, étendus par Claude à Spyfall et Faux-Culte.
+- Undercover se joue à l'oral : la saisie des indices est retirée (E4). Le jeu à
+  distance viendra peut-être plus tard (E16).
+- Ne pas révéler le rôle d'un éliminé sera un mode alternatif (E15), placé
+  après le 31 avec le mode « rôle caché ».
+
 ### 2026-12-07
+- Undercover garde le rôle visible. Un mode « rôle caché » est prévu pour plus
+  tard (E14), hors définition de « terminé ».
 - Définition de « terminé » donnée par Kévin.
 - La soirée a lieu chez Kévin, avec 8 joueurs au maximum.
 - Plan validé par Kévin. Besoin validé ensuite, avec les choix proposés

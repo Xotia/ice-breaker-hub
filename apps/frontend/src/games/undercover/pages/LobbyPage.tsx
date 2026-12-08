@@ -6,11 +6,13 @@
 // - Tous les joueurs sont redirigés vers la page de jeu dès que la manche
 //   démarre (`round-started`).
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { UndercoverEvents } from '@undercover/shared';
 import { useAuth } from '../../../hub/AuthContext';
-import { socket } from '../services/socket';
+import { connection, socket } from '../services/socket';
+import ConnectionOverlay from '../../../hub/ConnectionOverlay';
+import InvitePanel from '../../../hub/InvitePanel';
 import { useGameStore } from '../store/gameStore';
 import { useSocketEvents } from '../hooks/useSocketEvents';
 import PlayerList from '../components/PlayerList';
@@ -28,8 +30,6 @@ export default function LobbyPage() {
   const round = useGameStore((s) => s.round);
   const config = useGameStore((s) => s.config);
 
-  const [copied, setCopied] = useState(false);
-
   // Branche tous les listeners WebSocket (met à jour le store).
   useSocketEvents();
 
@@ -39,8 +39,7 @@ export default function LobbyPage() {
       navigate('/undercover');
       return;
     }
-    socket.connect();
-    socket.emit(UndercoverEvents.JOIN_SESSION, { playerId, sessionId });
+    connection.enter(playerId, sessionId);
     // Pas de déconnexion au démontage : la connexion doit persister jusqu'à la
     // page de jeu. Elle est fermée explicitement via « Quitter ».
   }, [playerId, sessionId, navigate]);
@@ -52,24 +51,13 @@ export default function LobbyPage() {
     }
   }, [round, sessionId, navigate]);
 
-  async function handleCopyCode() {
-    if (!sessionId) return;
-    try {
-      await navigator.clipboard.writeText(sessionId);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Presse-papier indisponible (contexte non sécurisé) : on ignore.
-    }
-  }
-
   function handleStart() {
     if (!sessionId) return;
     socket.emit(UndercoverEvents.START_GAME, { sessionId });
   }
 
   function handleLeave() {
-    socket.disconnect();
+    connection.leave();
     useGameStore.getState().reset();
     navigate('/undercover');
   }
@@ -78,19 +66,11 @@ export default function LobbyPage() {
 
   return (
     <main className="page">
+      <ConnectionOverlay connection={connection} />
       <ErrorBanner />
       <h1>Salle d'attente</h1>
 
-      <section className="card">
-        <span className="field-label">Code de la partie</span>
-        <div className="code-row">
-          <code className="session-code">{sessionId}</code>
-          <button className="btn btn-small" onClick={handleCopyCode}>
-            {copied ? '✓ Copié !' : 'Copier'}
-          </button>
-        </div>
-        <p className="hint">Partagez ce code pour inviter d'autres joueurs.</p>
-      </section>
+      {sessionId && <InvitePanel gamePath="/undercover" code={sessionId} />}
 
       <section className="card">
         <span className="field-label">Joueurs ({players.length})</span>

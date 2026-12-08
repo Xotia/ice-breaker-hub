@@ -155,33 +155,20 @@ modules dans ton module de feature (voir §5).
 
 ### Côté frontend — le service socket
 
-Dans `services/socket.ts`, connecte-toi au namespace du jeu (voir
-[`socket.ts`](../apps/frontend/src/games/fauxculte/services/socket.ts)) :
+Dans `services/socket.ts`, utilise la connexion commune, qui gère la
+reconnexion (voir [`gameConnection.ts`](../apps/frontend/src/hub/gameConnection.ts)) :
 
 ```typescript
-import { io, Socket } from "socket.io-client";
+import { createGameConnection } from "../../../hub/gameConnection";
 
-let socket: Socket | null = null;
-
-export function getSocket(): Socket {
-  if (!socket) {
-    socket = io("http://localhost:3000/mon-jeu", { autoConnect: false });
-  }
-  return socket;
-}
-
-export function connect(): void {
-  getSocket().connect();
-}
-
-export function disconnect(): void {
-  socket?.disconnect();
-  socket = null;
-}
+export const connection = createGameConnection("/mon-jeu");
+export const socket = connection.socket;
 ```
 
-> La seule différence avec un autre jeu est le suffixe d'URL (`/mon-jeu`). Le
-> reste du fichier est identique.
+Le lobby et la page de jeu appellent `connection.enter(playerId, sessionId)` et
+affichent `<ConnectionOverlay connection={connection} />`. Le lobby affiche aussi
+`<InvitePanel gamePath="/mon-jeu" code={sessionId} />` (code et QR code). Côté
+serveur, `join-session` doit répondre `game-state-sync`.
 
 ---
 
@@ -340,7 +327,7 @@ export class AppModule {}
 | Dossiers backend               | `apps/backend/src/games/mon-jeu/`                   | Créer entities + module(s) + gateway          |
 | Identité joueur                | `useAuth()` depuis `hub/AuthContext`                | Consommer (ne rien wrapper)                   |
 | Namespace WebSocket (back)     | `mon-jeu.gateway.ts`                                | `@WebSocketGateway({ namespace: 'mon-jeu' })` |
-| Namespace WebSocket (front)    | `services/socket.ts`                                | `io("http://localhost:3000/mon-jeu")`         |
+| Namespace WebSocket (front)    | `services/socket.ts`                                | `createGameConnection("/mon-jeu")`            |
 | Carte sur le hub               | `hub/HubPage.tsx`                                   | Ajouter une entrée dans `GAMES`               |
 | Routes                         | `App.tsx`                                           | Ajouter les routes préfixées `/mon-jeu`       |
 | Câblage backend                | `app.module.ts`                                     | Ajouter entités + `MonJeuModule`              |

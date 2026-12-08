@@ -22,13 +22,12 @@ import { FauxculteModule } from './games/fauxculte/fauxculte.module';
 import { SpyfallModule } from './games/spyfall/spyfall.module';
 import { UndercoverModule } from './games/undercover/undercover.module';
 import { AppController } from './app.controller';
-import { AppService } from './app.service';
 
 @Module({
   imports: [
     TypeOrmModule.forRoot({
       type: 'better-sqlite3',
-      database: 'data.sqlite',
+      database: process.env.DATABASE_PATH || 'data.sqlite',
       entities: [
         Session,
         Player,
@@ -56,6 +55,5 @@ import { AppService } from './app.service';
     UndercoverModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}

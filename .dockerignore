@@ -1,0 +1,11 @@
+.git
+.claude
+**/node_modules
+**/dist
+**/*.sqlite
+**/*.log
+**/*.tsbuildinfo
+docs
+e2e
+test-results
+playwright-report

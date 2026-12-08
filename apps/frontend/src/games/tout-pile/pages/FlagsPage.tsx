@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { copyText } from "../../../hub/copyText";
 import { clearFlags, getFlags, removeFlag, type QuestionFlag } from "../lib/flags";
 
 function formatFlag(flag: QuestionFlag): string {
@@ -30,23 +31,15 @@ export default function FlagsPage() {
   async function handleCopy(index: number) {
     const flag = flags[index];
     if (!flag) return;
-    try {
-      await navigator.clipboard.writeText(formatFlag(flag));
-      setCopiedIndex(index);
-      setTimeout(() => setCopiedIndex(null), 1500);
-    } catch {
-      // Presse-papier indisponible (permissions navigateur) : on ignore silencieusement.
-    }
+    if (!(await copyText(formatFlag(flag)))) return;
+    setCopiedIndex(index);
+    setTimeout(() => setCopiedIndex(null), 1500);
   }
 
   async function handleCopyAll() {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(flags, null, 2));
-      setCopiedAll(true);
-      setTimeout(() => setCopiedAll(false), 1500);
-    } catch {
-      // Presse-papier indisponible.
-    }
+    if (!(await copyText(JSON.stringify(flags, null, 2)))) return;
+    setCopiedAll(true);
+    setTimeout(() => setCopiedAll(false), 1500);
   }
 
   function handleRemove(index: number) {

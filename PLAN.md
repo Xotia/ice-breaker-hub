@@ -1,9 +1,9 @@
 ---
 slug: ice-breaker
-commande_test: "npm test"   # à créer à la racine à l'étape 2
-commande_deploiement: "à définir à l'étape 2"
+commande_test: "npm test"
+commande_deploiement: "git pull && sudo docker compose up -d --build"
 valide: oui
-maj: 2026-12-07
+maj: 2026-12-08
 ---
 
 # Ice-Breaker — plan
@@ -11,14 +11,14 @@ maj: 2026-12-07
 > Statuts possibles : `à faire`, `en cours`, `validée`, `échouée`.
 > Une session neuve par étape, qui lit `BESOIN.md`, l'étape et ses fichiers.
 >
-> **Scène d'usage (Q11) vraie dès l'étape 3**, avec quatre jeux.
+> **Scène d'usage (Q11) vraie dès l'étape 3 bis**, avec quatre jeux.
 > **Retard** : on retire d'abord Une famille en or, puis Blind Test, puis
 > Qui suis-je. Aucun nouveau jeu après le 27 décembre. Un jeu retiré est reporté
 > après la soirée : le projet n'est terminé qu'avec les 10 jeux opérationnels.
 
 ## Étape 1 — Revue des cinq jeux existants
 
-- **Statut** : à faire
+- **Statut** : validée (2026-12-08)
 - **Échéance** : 9 décembre
 - **Exigences** : E4, E5, E6, E7, E8 (constat, aucune correction)
 - **Prérequis** : code sauvegardé. Undercover, Tout Pile et presque tout
@@ -34,7 +34,8 @@ maj: 2026-12-07
   l'identité est dans `localStorage`, deux onglets la partagent. Dans chaque
   partie en réseau : couper puis rétablir la connexion d'un joueur, recharger
   la page d'un autre, faire partir l'hôte. Tests existants des deux dépôts.
-  Manuel (Kévin) : une partie d'Undercover avec de vrais téléphones.
+  Manuel (Kévin) : une partie d'Undercover avec de vrais téléphones
+  (fait le 2026-12-08, tout a fonctionné).
 - **Points déjà relevés dans le code, à confirmer en jeu** :
   - Spyfall et Undercover écoutent `reconnect` sur le socket. Avec
     socket.io-client 4, cet événement n'est émis que par le Manager : le
@@ -47,40 +48,104 @@ maj: 2026-12-07
 
 ## Étape 2 — Socle : une adresse, déployée
 
-- **Statut** : à faire
+- **Statut** : en cours (développée, reste le déploiement sur le NAS)
 - **Échéance** : 12 décembre
 - **Exigences** : E1, E2, E3
 - **Prérequis** : étape 1 validée ; plan ajusté selon la revue, puis
-  contrôle de cohérence R15 sans écart bloquant
+  contrôle de cohérence R15 sans écart bloquant ; dépôt GitHub privé créé et
+  poussé par Kévin
 - **Livrable** : le backend sert aussi le front, sur un seul port ; `/health` ;
   déploiement en une commande à l'emplacement cible ; reconnexion commune à
-  tous les jeux (rejoindre à chaque `connect`) ; QR code pour rejoindre ;
-  `npm test` à la racine.
+  tous les jeux (rejoindre à chaque `connect`) ; QR code pour rejoindre, qui
+  ouvre la partie avec le code déjà rempli ; bouton « Copier » du code qui
+  marche en `http` (le presse-papiers du navigateur exige `https`), avec un
+  message si la copie échoue ; `npm test` à la racine. Plus aucune adresse
+  `localhost` en dur dans Faux-Culte (`HomePage.tsx`, `HistoryPage.tsx`).
+  S'inspirer de When I Dream pour la reconnexion (`useSocketConnection.ts`).
+- **Sur le NAS** : nouveau dossier `/volume1/projects/ice-breaker-hub`, sans
+  toucher à l'ancien `ice-breaker`. Le port 3000 est réservé à
+  taches-menageres : en prendre un autre, vérifié libre.
+- **Décisions à consigner** (R9, `docs/decisions/`) : stack, adresse unique,
+  place du serveur de When I Dream.
 - **Tests** : `/health` répond à l'emplacement cible ; e2e : un joueur coupé
-  30 s retrouve sa partie sans recharger. Manuel (Kévin) : rejoindre par le
+  30 s retrouve sa partie sans recharger, dans Undercover et Spyfall ; créer et
+  rejoindre une partie de Faux-Culte sans accès à `localhost`. Manuel (Kévin) : rejoindre par le
   Wi-Fi de la maison, verrouiller le téléphone 2 minutes, reprendre.
 - **Fichiers** : `apps/backend/src/main.ts`, `apps/backend/src/common/cors.ts`,
   `apps/frontend/vite.config.ts`, `apps/frontend/src/games/*/services/`,
   `package.json`, `Dockerfile`, `compose.yml`
 
-## Étape 3 — Corrections des quatre jeux du hub
+## Étape 3 — Undercover, fin de partie et départs
 
 - **Statut** : à faire
 - **Échéance** : 14 décembre
-- **Exigences** : E4, E5, E6, E7
+- **Exigences** : E4, E17 (Undercover)
 - **Prérequis** : étape 2 validée
-- **Livrable** : tous les points bloquants de la revue corrigés pour
-  Undercover, Spyfall, Faux-Culte et Tout Pile ; Tout Pile à 60 questions
-  sourcées au moins.
-- **Tests** : un e2e de partie complète par jeu. Manuel (Kévin) : relire les
-  questions ajoutées.
-- **Fichiers** : le rapport de revue, `apps/*/src/games/`,
+- **Livrable** : Undercover à l'oral, avec 80 paires de mots ; « Fin de la
+  partie » et « Quitter la partie » dans Undercover, avec un mécanisme commun
+  que les autres jeux en réseau du hub réutilisent.
+- **Undercover à l'oral** (à faire en premier) :
+  - retirer le champ de saisie, les textes d'indices et la case « Mode En
+    Ligne » ; garder l'ordre de parole et « Passer au vote » ;
+  - retirer aussi le mode écrit du serveur et du contrat partagé (l'ancien code
+    reste dans le commit `d51c50d`). Cela supprime le blocage de la revue
+    quand un joueur part en mode écrit ;
+  - garder « Passer au vote » chez l'hôte éliminé : aujourd'hui le bouton
+    disparaît et, dès 4 joueurs, la manche peut rester bloquée ;
+  - garder la révélation du rôle à l'élimination et la devinette de Mr. White,
+    seule saisie de la manche ;
+  - mettre à jour `docs/UNDERCOVER_RULES.md`.
+- **Fin de la partie et Quitter** (règles communes, appliquées ici à
+  Undercover) :
+  - « Fin de la partie », hôte seulement, à tout moment de la partie, avec
+    confirmation : tout le monde voit le classement final, puis revient à
+    l'accueil. Une manche en cours est annulée, sans points ;
+  - « Quitter la partie », pour tous, avec confirmation : le joueur est retiré
+    de la partie. Aujourd'hui, quitter le lobby d'Undercover ne fait que
+    couper la connexion : le joueur reste inscrit et reçoit un rôle ;
+  - un départ en pleine manche d'Undercover compte comme une élimination : la
+    victoire est recalculée, et le vote se termine si on n'attendait que lui.
+    Mr. White parti ne devine pas ;
+  - à moins de 3 joueurs dans Undercover et Spyfall, 2 dans Faux-Culte : fin
+    de la partie ;
+  - l'hôte qui quitte passe la main au joueur suivant, dans l'ordre d'arrivée,
+    parmi les connectés. Le nouvel hôte en est averti ;
+  - une simple coupure (écran verrouillé) ne retire pas le joueur. L'hôte
+    garde son rôle 60 s avant de le céder ; aujourd'hui il le perd aussitôt.
+- **Tests** : e2e d'une partie complète ; l'hôte quitte en pleine partie, le
+  suivant prend la main et la partie continue ; l'hôte coupé moins de 60 s
+  reste hôte ; un joueur quitte et n'est plus dans la manche suivante ; « Fin de
+  la partie » mène tout le monde au classement ; aucun champ de saisie pendant
+  les indices ; à 5 joueurs, l'hôte est éliminé au premier tour et la manche va
+  jusqu'aux résultats. Manuel (Kévin) : relire les mots ajoutés, une manche à
+  l'oral.
+- **Fichiers** : le rapport de revue, `apps/*/src/games/undercover/`,
+  `apps/backend/src/auth/`, `shared-undercover/src/`, `docs/UNDERCOVER_RULES.md`
+
+## Étape 3 bis — Spyfall, Faux-Culte et Tout Pile
+
+- **Statut** : à faire
+- **Échéance** : 16 décembre
+- **Exigences** : E5, E6, E7, E17 (Spyfall, Faux-Culte)
+- **Prérequis** : étape 3 validée
+- **Livrable** : « Fin de la partie » et « Quitter la partie » selon les règles
+  de l'étape 3 ; Spyfall à 25 lieux ; Faux-Culte : partie retrouvée après un
+  rechargement, départ du maître de jeu géré, réponses acceptées sans tenir
+  compte des accents, de la ponctuation, des articles et des petites fautes ;
+  Tout Pile à 60 questions sourcées au moins.
+- **Tests** : un e2e de partie complète par jeu ; pour Spyfall et Faux-Culte,
+  l'hôte quitte et la partie continue, « Fin de la partie » mène au
+  classement ; Faux-Culte : « truman show » accepté pour « The Truman Show »,
+  rechargement en pleine partie. Manuel (Kévin) : relire les lieux et les
+  questions ajoutés.
+- **Fichiers** : le rapport de revue, `apps/*/src/games/spyfall/`,
+  `apps/*/src/games/fauxculte/`, `shared/src/`, `shared-spyfall/src/`,
   `apps/frontend/src/games/tout-pile/data/README.md`
 
 ## Étape 4 — When I Dream dans le hub
 
 - **Statut** : à faire
-- **Échéance** : 16 décembre
+- **Échéance** : 17 décembre
 - **Exigences** : E1, E8
 - **Prérequis** : étape 2 validée
 - **Livrable** : When I Dream accessible depuis l'accueil. Son serveur est
@@ -133,7 +198,7 @@ maj: 2026-12-07
 - **Statut** : à faire
 - **Échéance** : 23 décembre
 - **Exigences** : E12
-- **Prérequis** : étape 3 validée
+- **Prérequis** : étape 3 bis validée
 - **Livrable** : buzzer sur chaque téléphone, l'animateur valide ou refuse,
   scores ; réutilise le buzzer de Faux-Culte. Aucune musique dans l'appli.
 - **Tests** : deux buzz presque simultanés donnent un seul gagnant ; e2e à
@@ -156,12 +221,37 @@ maj: 2026-12-07
 
 - **Statut** : à faire
 - **Échéance** : 28 décembre
-- **Exigences** : E1 à E13, pour les jeux livrés
-- **Prérequis** : étapes 3 et 4 validées ; les jeux non finis au 27 décembre
+- **Exigences** : E1 à E13 et E17, pour les jeux livrés
+- **Prérequis** : étapes 3, 3 bis et 4 validées ; les jeux non finis au 27 décembre
   sont masqués de l'accueil
 - **Livrable** : défauts de la répétition corrigés, règle en une phrase pour
   chaque jeu, lancement de secours sur le PC si le NAS tombe, essayé. Ensuite, corrections
   bloquantes seulement.
-- **Tests** : `npm test`. Manuel (Kévin) : une partie de chaque jeu avec de
+- **Tests** : `npm test`, avec un audit d'accessibilité des écrans principaux
+  en 375 px (R8). Manuel (Kévin) : une partie de chaque jeu avec de
   vrais téléphones, à l'emplacement et sur le réseau prévus si possible.
 - **Fichiers** : `apps/frontend/src/hub/HubPage.tsx`, `docs/rapports/`
+
+## Étape 11 — Undercover, modes « rôle caché » et « élimination secrète »
+
+- **Statut** : à faire
+- **Échéance** : après le 31 décembre
+- **Exigences** : E14, E15
+- **Prérequis** : étape 10 validée
+- **Livrable** : deux cases indépendantes dans la configuration de l'hôte,
+  décochées par défaut. Règles mises à jour.
+  - « Rôle caché » : le serveur n'envoie plus leur camp aux Civils ni aux
+    Undercover avant leur élimination ou la fin de la manche, et la carte a le
+    même aspect pour les deux.
+  - « Élimination secrète » : la bannière annonce l'éliminé sans son rôle, que
+    le serveur n'envoie à personne avant la fin de la manche. Mr. White éliminé
+    se dévoile pour deviner.
+  - Les deux cochées : un éliminé n'apprend son camp qu'à la fin de la manche.
+- **Tests** : en mode caché, les données reçues par un Civil et par un
+  Undercover ne diffèrent que par le mot, y compris après un rechargement ; en
+  mode normal, rien ne change ; en élimination secrète, aucun message ne
+  contient le rôle de l'éliminé avant la fin, y compris après un rechargement ;
+  e2e d'une manche dans chaque mode et avec les deux.
+- **Fichiers** : `shared-undercover/src/`, `apps/backend/src/games/undercover/`,
+  `apps/frontend/src/games/undercover/components/` (`ConfigForm.tsx`,
+  `RoleCard.tsx`, `VoteResolvedBanner.tsx`), `docs/UNDERCOVER_RULES.md`

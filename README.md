@@ -53,6 +53,36 @@ npm run dev:frontend
 > Le package `shared` (Faux-Culte) est consommé directement depuis ses
 > sources TypeScript et n'a pas besoin d'être buildé.
 
+## Tests
+
+```bash
+npm test
+```
+
+Compile, puis lance les tests du serveur et les parties simulées (Playwright).
+La première fois : `npx playwright install chromium`.
+
+## Déploiement
+
+Sur le NAS, dans `/volume1/projects/ice-breaker-hub` :
+
+```bash
+git pull && sudo docker compose up -d --build
+```
+
+L'appli répond sur `http://<adresse du NAS>:3080`, santé sur `/health`. Elle
+reste sur le Wi-Fi de la maison : ne pas l'exposer sur Internet.
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `HUB_PORT` | 3080 | Port sur le NAS (`compose.yml`) |
+| `PORT` | 3000 | Port du serveur |
+| `DATABASE_PATH` | `data.sqlite` | Fichier SQLite |
+| `CORS_ORIGINS` | réseau local | Origines autorisées, séparées par des virgules |
+
+Secours sur un PC, sans Docker : `npm run build`, puis `npm start`, et
+`http://<adresse du PC>:3000`.
+
 ## Structure du projet
 
 ```

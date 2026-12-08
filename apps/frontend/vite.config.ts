@@ -26,11 +26,12 @@ export default defineConfig({
   server: {
     host: true,
     port: process.env.PORT ? Number(process.env.PORT) : 5173,
-    // Spyfall (services/api.ts) appelle des chemins relatifs (`/sessions`, `/api/...`)
-    // en s'appuyant sur ce proxy dev vers le backend NestJS (port 3000).
+    // Le front n'appelle que des chemins relatifs : en production le backend
+    // sert tout sur un seul port, en développement ce proxy fait le relais.
     proxy: {
       '/sessions': 'http://localhost:3000',
       '/api': 'http://localhost:3000',
+      '/socket.io': { target: 'http://localhost:3000', ws: true },
     },
   },
 })

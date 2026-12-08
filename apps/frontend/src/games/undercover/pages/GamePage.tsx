@@ -23,7 +23,8 @@ import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { UndercoverEvents, UndercoverPhase } from '@undercover/shared';
 import { useAuth } from '../../../hub/AuthContext';
-import { socket } from '../services/socket';
+import { connection, socket } from '../services/socket';
+import ConnectionOverlay from '../../../hub/ConnectionOverlay';
 import { useGameStore } from '../store/gameStore';
 import { useSocketEvents } from '../hooks/useSocketEvents';
 import ErrorBanner from '../components/ErrorBanner';
@@ -62,10 +63,7 @@ export default function GamePage() {
       navigate('/undercover');
       return;
     }
-    if (!socket.connected) {
-      socket.connect();
-      socket.emit(UndercoverEvents.JOIN_SESSION, { playerId, sessionId });
-    }
+    connection.enter(playerId, sessionId);
   }, [playerId, sessionId, navigate]);
 
   function handleNextRound() {
@@ -78,6 +76,7 @@ export default function GamePage() {
   if (!round || !myRole || !playerId) {
     return (
       <main className="page">
+        <ConnectionOverlay connection={connection} />
         <h1>Partie en cours</h1>
         <p className="hint">Chargement de votre rôle…</p>
       </main>
@@ -88,6 +87,7 @@ export default function GamePage() {
 
   return (
     <main className="page">
+      <ConnectionOverlay connection={connection} />
       <ErrorBanner />
       <div className="game-header">
         <h1>Manche {round.roundNumber}</h1>

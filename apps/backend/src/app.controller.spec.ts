@@ -1,22 +1,19 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { DataSource } from 'typeorm';
 import { AppController } from './app.controller';
-import { AppService } from './app.service';
 
 describe('AppController', () => {
-  let appController: AppController;
+  const controllerWith = (query: jest.Mock) =>
+    new AppController({ query } as unknown as DataSource);
 
-  beforeEach(async () => {
-    const app: TestingModule = await Test.createTestingModule({
-      controllers: [AppController],
-      providers: [AppService],
-    }).compile();
-
-    appController = app.get<AppController>(AppController);
+  it('répond ok quand la base répond', async () => {
+    const controller = controllerWith(jest.fn().mockResolvedValue([]));
+    await expect(controller.health()).resolves.toEqual({ status: 'ok' });
   });
 
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
-    });
+  it('échoue quand la base ne répond pas', async () => {
+    const controller = controllerWith(
+      jest.fn().mockRejectedValue(new Error('base fermée')),
+    );
+    await expect(controller.health()).rejects.toThrow('base fermée');
   });
 });

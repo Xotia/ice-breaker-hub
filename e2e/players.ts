@@ -1,0 +1,41 @@
+import { expect, type Browser, type Page } from "@playwright/test";
+
+/**
+ * Ouvre un joueur dans son propre contexte : l'identité est dans
+ * `localStorage`. `localhost` est coupé, comme depuis un vrai téléphone.
+ */
+export async function openPhone(browser: Browser, path: string): Promise<Page> {
+  const context = await browser.newContext();
+  await context.route(/^https?:\/\/localhost/, (route) => route.abort());
+  const page = await context.newPage();
+  await page.goto(path);
+  return page;
+}
+
+/** Lobby d'Undercover ou de Spyfall : le premier joueur crée, les autres rejoignent. */
+export async function openLobby(
+  browser: Browser,
+  game: "undercover" | "spyfall",
+  pseudos: string[],
+): Promise<Page[]> {
+  const host = await openPhone(browser, `/${game}`);
+  await host.getByLabel("Votre pseudo").fill(pseudos[0]);
+  await host.getByRole("button", { name: "Créer une partie" }).click();
+  const code = await host.locator(".session-code").innerText();
+
+  const pages = [host];
+  for (const pseudo of pseudos.slice(1)) {
+    const page = await openPhone(browser, `/${game}?code=${code}`);
+    await page.getByLabel("Votre pseudo").fill(pseudo);
+    await page.getByRole("button", { name: "Rejoindre", exact: true }).click();
+    pages.push(page);
+  }
+  await expect(host.getByText(`Joueurs (${pseudos.length})`)).toBeVisible();
+  return pages;
+}
+
+export async function cutNetwork(page: Page, ms: number): Promise<void> {
+  await page.context().setOffline(true);
+  await page.waitForTimeout(ms);
+  await page.context().setOffline(false);
+}
