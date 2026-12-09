@@ -50,7 +50,7 @@ maj: 2026-12-09
 
 ## Étape 2 — Socle : une adresse, déployée
 
-- **Statut** : en cours (développée, reste le déploiement sur le NAS)
+- **Statut** : validée (2026-12-09)
 - **Échéance** : 12 décembre
 - **Exigences** : E1, E2, E3
 - **Prérequis** : étape 1 validée ; plan ajusté selon la revue, puis
