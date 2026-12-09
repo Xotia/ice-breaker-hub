@@ -4,7 +4,7 @@ titre: Ice-Breaker — jeux de soirée
 phase: controle
 valide: oui
 cree: 2026-12-07
-maj: 2026-12-08
+maj: 2026-12-09
 ---
 
 # Ice-Breaker — besoin
@@ -34,7 +34,6 @@ Kévin, sur son Wi-Fi.
   indices se donnent à l'oral, sans saisie. L'appli distribue les rôles et les
   mots, gère les votes et révèle le rôle des éliminés.
 - **E5** — Spyfall se joue du lobby aux résultats.
-- **E6** — Faux-Culte se joue du lobby aux résultats.
 - **E7** — Tout Pile se joue du début aux résultats.
 - **E8** — When I Dream se lance depuis l'accueil et se joue jusqu'aux scores.
 - **E9** — Time's Up : trois manches avec les mêmes cartes (description libre,
@@ -47,8 +46,8 @@ Kévin, sur son Wi-Fi.
   l'animateur depuis son propre lecteur.
 - **E13** — Une famille en or : deux équipes, un écran d'animateur qui révèle
   les réponses, trois fautes, vol des points.
-- **E17** — Dans Undercover, Spyfall et Faux-Culte, l'hôte peut mettre « Fin de
-  la partie » et chaque joueur peut « Quitter la partie ». Si l'hôte quitte, le
+- **E17** — Dans Undercover et Spyfall, puis Faux-Culte à sa reprise, l'hôte
+  peut mettre « Fin de la partie » et chaque joueur peut « Quitter la partie ». Si l'hôte quitte, le
   joueur suivant devient hôte et la partie continue.
 
 ## Hors périmètre
@@ -61,6 +60,11 @@ Kévin, sur son Wi-Fi.
 
 ## Après le 31 décembre
 
+- **E6** — Faux-Culte se joue du lobby aux résultats. En standby depuis le
+  9 décembre : chaque carte doit être drôle, ce qui demande de valider les
+  cartes à la main ; une génération par IA ne donnerait pas un humour de
+  qualité suffisante. Reprise quand Kévin aura validé assez de cartes, sans
+  étape planifiée d'ici là.
 - **E14** — Undercover, mode « rôle caché » : option de l'hôte dans le lobby.
   Civils et Undercover ne voient que leur mot, sans leur camp ; Mr. White sait
   qu'il n'a pas de mot. Le mode actuel, rôle visible, reste le mode par défaut.
@@ -123,6 +127,13 @@ Pseudo et avatar, le temps d'une partie.
 | G10 Restes | barème de Tout Pile, provisoire |
 
 ## Clarifications
+
+### 2026-12-09
+- Faux-Culte passe en standby, à la demande de Kévin (E6, voir « Après le 31
+  décembre »). Il reste dans la définition de « terminé », comme un jeu
+  reporté après la soirée.
+- Partage du lien de la partie : boutons « Copier le lien », WhatsApp et SMS,
+  à côté du bouton « Copier » du code. Demandé pendant l'essai sur le NAS.
 
 ### 2026-12-08
 - Boutons « Fin de la partie » (hôte) et « Quitter la partie » (tous), avec

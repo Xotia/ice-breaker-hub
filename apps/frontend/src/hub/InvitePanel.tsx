@@ -17,10 +17,31 @@ export default function InvitePanel({ gamePath, code }: Props) {
   );
   const inviteUrl = `${window.location.origin}${gamePath}?code=${code}`;
   const isLocal = LOCAL_HOSTS.includes(window.location.hostname);
+  const shareText = `Rejoins ma partie (code ${code}) : ${inviteUrl}`;
+  // Le partage natif n'existe qu'en https : en http sur le Wi-Fi, on passe
+  // par des liens vers WhatsApp et les SMS.
+  const canShare = typeof navigator.share === "function";
+
+  async function handleShare() {
+    try {
+      await navigator.share({ title: "Ice Breaker", text: shareText });
+    } catch {
+      // Partage annulé par le joueur : rien à faire.
+    }
+  }
+
+  const [linkState, setLinkState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
 
   async function handleCopy() {
     setCopyState((await copyText(code)) ? "copied" : "failed");
     setTimeout(() => setCopyState("idle"), 2500);
+  }
+
+  async function handleCopyLink() {
+    setLinkState((await copyText(inviteUrl)) ? "copied" : "failed");
+    setTimeout(() => setLinkState("idle"), 2500);
   }
 
   return (
@@ -55,6 +76,38 @@ export default function InvitePanel({ gamePath, code }: Props) {
             Scannez avec l'appareil photo, sur le même Wi-Fi, ou saisissez le
             code.
           </p>
+          <div className="share-row">
+            <button className="btn btn-small" onClick={handleCopyLink}>
+              {linkState === "copied" ? "✓ Lien copié !" : "Copier le lien"}
+            </button>
+            {canShare ? (
+              <button className="btn btn-small" onClick={handleShare}>
+                Partager
+              </button>
+            ) : (
+              <>
+                <a
+                  className="btn btn-small"
+                  href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  WhatsApp
+                </a>
+                <a
+                  className="btn btn-small"
+                  href={`sms:?&body=${encodeURIComponent(shareText)}`}
+                >
+                  SMS
+                </a>
+              </>
+            )}
+          </div>
+          {linkState === "failed" && (
+            <p className="error" role="alert">
+              Copie du lien impossible : faites scanner le QR code.
+            </p>
+          )}
         </>
       )}
     </section>

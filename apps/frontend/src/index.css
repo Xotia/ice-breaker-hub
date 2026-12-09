@@ -855,6 +855,16 @@ input[type="range"] {
   margin: 12px auto;
   border-radius: 8px;
 }
+.share-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.share-row a.btn {
+  text-decoration: none;
+}
 .connection-overlay {
   position: fixed;
   inset: 0;

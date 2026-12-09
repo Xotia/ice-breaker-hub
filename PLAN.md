@@ -3,7 +3,7 @@ slug: ice-breaker
 commande_test: "npm test"
 commande_deploiement: "git pull && sudo docker compose up -d --build"
 valide: oui
-maj: 2026-12-08
+maj: 2026-12-09
 ---
 
 # Ice-Breaker — plan
@@ -11,7 +11,9 @@ maj: 2026-12-08
 > Statuts possibles : `à faire`, `en cours`, `validée`, `échouée`.
 > Une session neuve par étape, qui lit `BESOIN.md`, l'étape et ses fichiers.
 >
-> **Scène d'usage (Q11) vraie dès l'étape 3 bis**, avec quatre jeux.
+> **Scène d'usage (Q11) vraie dès l'étape 4**, avec quatre jeux.
+> **Faux-Culte en standby** depuis le 9 décembre (E6, voir `BESOIN.md`) :
+> retiré de l'étape 3 bis, sans étape planifiée.
 > **Retard** : on retire d'abord Une famille en or, puis Blind Test, puis
 > Qui suis-je. Aucun nouveau jeu après le 27 décembre. Un jeu retiré est reporté
 > après la soirée : le projet n'est terminé qu'avec les 10 jeux opérationnels.
@@ -59,7 +61,9 @@ maj: 2026-12-08
   tous les jeux (rejoindre à chaque `connect`) ; QR code pour rejoindre, qui
   ouvre la partie avec le code déjà rempli ; bouton « Copier » du code qui
   marche en `http` (le presse-papiers du navigateur exige `https`), avec un
-  message si la copie échoue ; `npm test` à la racine. Plus aucune adresse
+  message si la copie échoue ; partage du lien de la partie (partage natif
+  du téléphone en `https`, liens WhatsApp et SMS en `http`), ajouté le
+  09/12 à la demande de Kévin ; `npm test` à la racine. Plus aucune adresse
   `localhost` en dur dans Faux-Culte (`HomePage.tsx`, `HistoryPage.tsx`).
   S'inspirer de When I Dream pour la reconnexion (`useSocketConnection.ts`).
 - **Sur le NAS** : nouveau dossier `/volume1/projects/ice-breaker-hub`, sans
@@ -70,7 +74,8 @@ maj: 2026-12-08
 - **Tests** : `/health` répond à l'emplacement cible ; e2e : un joueur coupé
   30 s retrouve sa partie sans recharger, dans Undercover et Spyfall ; créer et
   rejoindre une partie de Faux-Culte sans accès à `localhost`. Manuel (Kévin) : rejoindre par le
-  Wi-Fi de la maison, verrouiller le téléphone 2 minutes, reprendre.
+  Wi-Fi de la maison, verrouiller le téléphone 2 minutes, reprendre. Faux-Culte
+  n'est plus essayé sur téléphone (standby).
 - **Fichiers** : `apps/backend/src/main.ts`, `apps/backend/src/common/cors.ts`,
   `apps/frontend/vite.config.ts`, `apps/frontend/src/games/*/services/`,
   `package.json`, `Dockerfile`, `compose.yml`
@@ -106,8 +111,7 @@ maj: 2026-12-08
   - un départ en pleine manche d'Undercover compte comme une élimination : la
     victoire est recalculée, et le vote se termine si on n'attendait que lui.
     Mr. White parti ne devine pas ;
-  - à moins de 3 joueurs dans Undercover et Spyfall, 2 dans Faux-Culte : fin
-    de la partie ;
+  - à moins de 3 joueurs dans Undercover et Spyfall : fin de la partie ;
   - l'hôte qui quitte passe la main au joueur suivant, dans l'ordre d'arrivée,
     parmi les connectés. Le nouvel hôte en est averti ;
   - une simple coupure (écran verrouillé) ne retire pas le joueur. L'hôte
@@ -122,24 +126,23 @@ maj: 2026-12-08
 - **Fichiers** : le rapport de revue, `apps/*/src/games/undercover/`,
   `apps/backend/src/auth/`, `shared-undercover/src/`, `docs/UNDERCOVER_RULES.md`
 
-## Étape 3 bis — Spyfall, Faux-Culte et Tout Pile
+## Étape 3 bis — Spyfall et Tout Pile
 
 - **Statut** : à faire
 - **Échéance** : 16 décembre
-- **Exigences** : E5, E6, E7, E17 (Spyfall, Faux-Culte)
+- **Exigences** : E5, E7, E17 (Spyfall)
 - **Prérequis** : étape 3 validée
 - **Livrable** : « Fin de la partie » et « Quitter la partie » selon les règles
-  de l'étape 3 ; Spyfall à 25 lieux ; Faux-Culte : partie retrouvée après un
-  rechargement, départ du maître de jeu géré, réponses acceptées sans tenir
-  compte des accents, de la ponctuation, des articles et des petites fautes ;
-  Tout Pile à 60 questions sourcées au moins.
-- **Tests** : un e2e de partie complète par jeu ; pour Spyfall et Faux-Culte,
-  l'hôte quitte et la partie continue, « Fin de la partie » mène au
-  classement ; Faux-Culte : « truman show » accepté pour « The Truman Show »,
-  rechargement en pleine partie. Manuel (Kévin) : relire les lieux et les
-  questions ajoutés.
+  de l'étape 3 pour Spyfall ; Spyfall à 25 lieux ; Tout Pile à 60 questions
+  sourcées au moins. Faux-Culte en est retiré (standby) ; à sa reprise, il
+  faudra : partie retrouvée après un rechargement, départ du maître de jeu
+  géré, réponses acceptées sans tenir compte des accents, de la ponctuation,
+  des articles et des petites fautes, fin et départs selon l'étape 3.
+- **Tests** : un e2e de partie complète par jeu ; pour Spyfall, l'hôte quitte
+  et la partie continue, « Fin de la partie » mène au classement. Manuel
+  (Kévin) : relire les lieux et les questions ajoutés.
 - **Fichiers** : le rapport de revue, `apps/*/src/games/spyfall/`,
-  `apps/*/src/games/fauxculte/`, `shared/src/`, `shared-spyfall/src/`,
+  `shared-spyfall/src/`,
   `apps/frontend/src/games/tout-pile/data/README.md`
 
 ## Étape 4 — When I Dream dans le hub
@@ -221,9 +224,9 @@ maj: 2026-12-08
 
 - **Statut** : à faire
 - **Échéance** : 28 décembre
-- **Exigences** : E1 à E13 et E17, pour les jeux livrés
+- **Exigences** : E1 à E13 et E17, pour les jeux livrés (sans E6)
 - **Prérequis** : étapes 3, 3 bis et 4 validées ; les jeux non finis au 27 décembre
-  sont masqués de l'accueil
+  sont masqués de l'accueil, Faux-Culte aussi
 - **Livrable** : défauts de la répétition corrigés, règle en une phrase pour
   chaque jeu, lancement de secours sur le PC si le NAS tombe, essayé. Ensuite, corrections
   bloquantes seulement.
