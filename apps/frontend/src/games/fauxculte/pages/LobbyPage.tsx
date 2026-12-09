@@ -29,7 +29,7 @@ export default function LobbyPage() {
   return (
     <div className="page lobby-page">
       <ConnectionOverlay connection={connection} />
-      <h1>🎬 Fausse Culte</h1>
+      <h1>🎬 Faux-Culte</h1>
       {sessionId && <InvitePanel gamePath="/fauxculte" code={sessionId} />}
 
       <div className="card">

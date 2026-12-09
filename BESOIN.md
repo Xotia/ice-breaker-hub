@@ -73,6 +73,12 @@ Kévin, sur son Wi-Fi.
   la manche. Exception proposée : Mr. White éliminé se dévoile, puisqu'il tente
   de deviner le mot.
 - **E16** — Éventuel, non planifié : Undercover à distance, avec indices écrits.
+- **E18** — Éventuel, non planifié : passer en `https` sur le Wi-Fi, ce qui lève
+  l'exception R11. Gain : le bouton « Partager » natif du téléphone, affiché
+  automatiquement, sans changer le code. Coût : un nom de domaine, un
+  certificat renouvelé automatiquement, une box qui accepte un domaine
+  pointant vers le réseau local. Un certificat auto-signé est exclu : écran
+  d'alerte chez chaque invité.
 
 ## Définition de « terminé »
 
@@ -134,6 +140,8 @@ Pseudo et avatar, le temps d'une partie.
   reporté après la soirée.
 - Partage du lien de la partie : boutons « Copier le lien », WhatsApp et SMS,
   à côté du bouton « Copier » du code. Demandé pendant l'essai sur le NAS.
+- Le passage en `https` est noté comme idée non planifiée, après le 31 (E18).
+  On reste en `http` d'ici là, sur recommandation de Claude.
 
 ### 2026-12-08
 - Boutons « Fin de la partie » (hôte) et « Quitter la partie » (tous), avec

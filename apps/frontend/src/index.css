@@ -855,15 +855,37 @@ input[type="range"] {
   margin: 12px auto;
   border-radius: 8px;
 }
-.share-row {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
+.btn-small {
+  padding: 8px 16px;
+  font-size: 0.9rem;
 }
-.share-row a.btn {
+.share-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.share-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px;
+  font-size: 0.9rem;
+  text-align: center;
   text-decoration: none;
+  white-space: nowrap;
+}
+.share-copy {
+  background: var(--bg3);
+  color: var(--text);
+}
+.share-whatsapp {
+  background: #25d366;
+  color: #0b2e17;
+}
+.share-sms {
+  background: var(--accent2);
+  color: white;
 }
 .connection-overlay {
   position: fixed;

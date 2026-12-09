@@ -89,7 +89,7 @@ export default function HomePage() {
       <button className="btn btn-ghost btn-back-hub" onClick={() => navigate("/")}>
         ← Hub
       </button>
-      <h1>🎬 Fausse Culte</h1>
+      <h1>🎬 Faux-Culte</h1>
       <p className="subtitle">Le quiz des critiques de films cultes</p>
 
       <div className="card">

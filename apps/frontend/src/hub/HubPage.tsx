@@ -10,17 +10,10 @@ interface GameEntry {
   emoji: string;
   path: string;
   available: boolean;
+  badge?: string;
 }
 
 const GAMES: GameEntry[] = [
-  {
-    id: "fauxculte",
-    title: "Faux-Culte",
-    description: "Le quiz buzz des critiques de films cultes",
-    emoji: "🎬",
-    path: "/fauxculte",
-    available: true,
-  },
   {
     id: "spyfall",
     title: "Spyfall",
@@ -46,6 +39,16 @@ const GAMES: GameEntry[] = [
     emoji: "🎯",
     path: "/tout-pile",
     available: true,
+  },
+  {
+    // En pause : les cartes doivent être validées à la main (BESOIN.md, E6).
+    id: "fauxculte",
+    title: "Faux-Culte",
+    description: "Le quiz buzz des critiques de films cultes",
+    emoji: "🎬",
+    path: "/fauxculte",
+    available: false,
+    badge: "En pause",
   },
   {
     id: "coming-soon",
@@ -85,6 +88,7 @@ export default function HubPage() {
             title={game.title}
             description={game.description}
             available={game.available}
+            badge={game.badge}
             onClick={() => navigate(game.path)}
           />
         ))}

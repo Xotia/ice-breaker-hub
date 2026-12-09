@@ -2,8 +2,10 @@ interface GameCardProps {
   emoji: string;
   title: string;
   description: string;
-  /** Si false, la carte est grisée, non cliquable et affiche un badge "Bientôt". */
+  /** Si false, la carte est grisée, non cliquable et affiche un badge. */
   available: boolean;
+  /** Texte du badge d'une carte indisponible. */
+  badge?: string;
   onClick?: () => void;
 }
 
@@ -16,6 +18,7 @@ export default function GameCard({
   title,
   description,
   available,
+  badge = "Bientôt",
   onClick,
 }: GameCardProps) {
   return (
@@ -27,7 +30,7 @@ export default function GameCard({
       <span className="game-card-emoji">{emoji}</span>
       <span className="game-card-title">{title}</span>
       <span className="game-card-desc">{description}</span>
-      {!available && <span className="game-card-badge">Bientôt</span>}
+      {!available && <span className="game-card-badge">{badge}</span>}
     </button>
   );
 }

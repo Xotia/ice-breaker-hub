@@ -22,6 +22,7 @@ Aucun écart bloquant.
 |---|---|---|
 | E2 | étape 2 | e2e Faux-Culte (inchangé), essai de Kévin sur le Wi-Fi du 9 décembre : création, QR code, « Copier » |
 | E6 | aucune, standby | sans objet jusqu'à la reprise |
+| E18 | aucune, idée non planifiée (ajoutée le même jour) | sans objet |
 | E17 | étapes 3 et 3 bis, Undercover et Spyfall | e2e de départ et de fin de partie |
 
 Taille : 12 étapes inchangées, pour E=3 (barème : 6 à 12).

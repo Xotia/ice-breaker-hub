@@ -49,7 +49,7 @@ export default function InvitePanel({ gamePath, code }: Props) {
       <span className="field-label">Code de la partie</span>
       <div className="code-row">
         <code className="session-code">{code}</code>
-        <button className="btn btn-small" onClick={handleCopy}>
+        <button className="btn btn-small btn-ghost" onClick={handleCopy}>
           {copyState === "copied" ? "✓ Copié !" : "Copier"}
         </button>
       </div>
@@ -77,17 +77,17 @@ export default function InvitePanel({ gamePath, code }: Props) {
             code.
           </p>
           <div className="share-row">
-            <button className="btn btn-small" onClick={handleCopyLink}>
+            <button className="btn share-btn share-copy" onClick={handleCopyLink}>
               {linkState === "copied" ? "✓ Lien copié !" : "Copier le lien"}
             </button>
             {canShare ? (
-              <button className="btn btn-small" onClick={handleShare}>
+              <button className="btn share-btn btn-primary" onClick={handleShare}>
                 Partager
               </button>
             ) : (
               <>
                 <a
-                  className="btn btn-small"
+                  className="btn share-btn share-whatsapp"
                   href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -95,7 +95,7 @@ export default function InvitePanel({ gamePath, code }: Props) {
                   WhatsApp
                 </a>
                 <a
-                  className="btn btn-small"
+                  className="btn share-btn share-sms"
                   href={`sms:?&body=${encodeURIComponent(shareText)}`}
                 >
                   SMS
