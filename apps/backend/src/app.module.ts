@@ -14,7 +14,6 @@ import { SpyfallScore } from './games/spyfall/entities/spyfall-score.entity';
 import { UndercoverGame } from './games/undercover/entities/undercover-game.entity';
 import { UndercoverRound } from './games/undercover/entities/undercover-round.entity';
 import { UndercoverRole } from './games/undercover/entities/undercover-role.entity';
-import { UndercoverDescription } from './games/undercover/entities/undercover-description.entity';
 import { UndercoverVote } from './games/undercover/entities/undercover-vote.entity';
 import { UndercoverScore } from './games/undercover/entities/undercover-score.entity';
 import { AuthModule } from './auth/auth.module';
@@ -43,7 +42,6 @@ import { AppController } from './app.controller';
         UndercoverGame,
         UndercoverRound,
         UndercoverRole,
-        UndercoverDescription,
         UndercoverVote,
         UndercoverScore,
       ],

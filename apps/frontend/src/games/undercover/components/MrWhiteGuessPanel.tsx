@@ -18,11 +18,14 @@ interface Props {
 
 export default function MrWhiteGuessPanel({ isMrWhite, roundId }: Props) {
   const [guess, setGuess] = useState('');
+  // Une seule devinette par manche : l'envoi se désactive dès la première.
+  const [submitted, setSubmitted] = useState(false);
   const result = useGameStore((s) => s.mrWhiteGuessResult);
 
   function handleSubmit() {
     const trimmed = guess.trim();
-    if (!trimmed) return;
+    if (!trimmed || submitted) return;
+    setSubmitted(true);
     socket.emit(UndercoverEvents.MRWHITE_GUESS, {
       roundId,
       guessedWord: trimmed,
@@ -48,10 +51,15 @@ export default function MrWhiteGuessPanel({ isMrWhite, roundId }: Props) {
             value={guess}
             placeholder="Votre devinette…"
             maxLength={100}
+            disabled={submitted}
             onChange={(e) => setGuess(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
           />
-          <button className="btn btn-primary" onClick={handleSubmit}>
+          <button
+            className="btn btn-primary"
+            onClick={handleSubmit}
+            disabled={submitted}
+          >
             Deviner
           </button>
         </div>

@@ -19,6 +19,10 @@ export class Session {
   @Column({ nullable: true })
   hostPlayerId: string;
 
+  /** Posé quand la partie est terminée (fin demandée par l'hôte, ou trop peu de joueurs). */
+  @Column({ type: 'datetime', nullable: true })
+  endedAt: Date | null;
+
   @Column({ default: 20 })
   nbCards: number;
 

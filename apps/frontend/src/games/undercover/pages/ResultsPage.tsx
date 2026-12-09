@@ -23,6 +23,7 @@ export default function ResultsPage() {
   const revealedRoles = useGameStore((s) => s.revealedRoles);
   const winner = useGameStore((s) => s.winner);
   const scores = useGameStore((s) => s.scores);
+  const departedPlayers = useGameStore((s) => s.departedPlayers);
 
   const hasResults =
     round?.phase === UndercoverPhase.ROUND_RESULTS &&
@@ -50,7 +51,7 @@ export default function ResultsPage() {
       <RoundReveal
         round={revealedRound}
         roles={revealedRoles}
-        players={players}
+        players={[...players, ...departedPlayers]}
         winner={winner}
       />
       <Scoreboard scores={scores} players={players} currentPlayerId={playerId} />

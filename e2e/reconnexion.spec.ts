@@ -8,8 +8,6 @@ test("Undercover : coupé 30 s, un joueur suit la partie et vote sans recharger"
 }) => {
   const pages = await openLobby(browser, "undercover", PSEUDOS);
   const [host, guest, third] = pages;
-  await host.getByLabel("Mode En Ligne").click();
-  await expect(host.getByLabel("Mode En Ligne")).not.toBeChecked();
   await host.getByRole("button", { name: "Lancer la partie" }).click();
   await expect(guest.getByText(/Tour 1/)).toBeVisible();
 

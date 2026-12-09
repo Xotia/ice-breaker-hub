@@ -68,8 +68,14 @@ export class SessionService {
     });
   }
 
-  async setHost(sessionId: string, hostPlayerId: string): Promise<void> {
-    await this.sessionRepository.update(sessionId, { hostPlayerId });
+  async setHost(sessionId: string, hostPlayerId: string | null): Promise<void> {
+    await this.sessionRepository.update(sessionId, {
+      hostPlayerId: hostPlayerId as string,
+    });
+  }
+
+  async markEnded(sessionId: string): Promise<void> {
+    await this.sessionRepository.update(sessionId, { endedAt: new Date() });
   }
 
   async updateConfig(sessionId: string, nbCards: number): Promise<void> {

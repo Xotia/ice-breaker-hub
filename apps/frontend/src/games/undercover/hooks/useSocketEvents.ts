@@ -10,11 +10,13 @@ import {
   UndercoverPhase,
   type IPlayer,
   type ISession,
+  type IUndercoverGameEnded,
   type IUndercoverRole,
   type IUndercoverRound,
   type IUndercoverScore,
   type UndercoverWinner,
 } from '@undercover/shared';
+import { useAuth } from '../../../hub/AuthContext';
 import { socket } from '../services/socket';
 import { useGameStore, type RevealedRound } from '../store/gameStore';
 
@@ -31,20 +33,20 @@ interface PlayerJoinedPayload {
 interface PlayerLeftPayload {
   playerId: string;
 }
+interface PlayersUpdatedPayload {
+  players: IPlayer[];
+}
+interface HostChangedPayload {
+  hostPlayerId: string;
+}
 interface ConfigUpdatedPayload {
   undercoverCount: number;
   mrWhiteEnabled: boolean;
-  onlineMode: boolean;
 }
 interface RoundStartedPayload {
   round: IUndercoverRound;
   players: IPlayer[];
   eliminatedPlayerIds: string[];
-}
-interface DescriptionSubmittedPayload {
-  playerId: string;
-  turnNumber: number;
-  text: string;
 }
 interface PhaseChangedPayload {
   phase: UndercoverPhase;
@@ -69,9 +71,12 @@ interface RoundEndedPayload {
   roles: IUndercoverRole[];
   winner: UndercoverWinner | null;
   scores: IUndercoverScore[];
+  departedPlayers: IPlayer[];
 }
 
 export function useSocketEvents(): void {
+  const { playerId } = useAuth();
+
   useEffect(() => {
     const store = useGameStore.getState;
 
@@ -89,16 +94,29 @@ export function useSocketEvents(): void {
       store().setPlayers(players);
     };
 
-    const onPlayerLeft = ({ playerId }: PlayerLeftPayload) => {
-      store().setPlayers(store().players.filter((p) => p.id !== playerId));
+    // Départ définitif. Une simple coupure arrive par `PLAYERS_UPDATED` : le
+    // joueur reste alors dans la liste.
+    const onPlayerLeft = ({ playerId: leftId }: PlayerLeftPayload) => {
+      store().removeDeparted(leftId);
+    };
+
+    const onPlayersUpdated = ({ players }: PlayersUpdatedPayload) => {
+      store().setPlayers(players);
+    };
+
+    const onHostChanged = ({ hostPlayerId }: HostChangedPayload) => {
+      store().applyHostChange(hostPlayerId, playerId);
+    };
+
+    const onGameEnded = (payload: IUndercoverGameEnded) => {
+      store().setGameEnded(payload);
     };
 
     const onConfigUpdated = ({
       undercoverCount,
       mrWhiteEnabled,
-      onlineMode,
     }: ConfigUpdatedPayload) => {
-      store().setConfig({ undercoverCount, mrWhiteEnabled, onlineMode });
+      store().setConfig({ undercoverCount, mrWhiteEnabled });
     };
 
     const onRoundStarted = ({
@@ -107,7 +125,7 @@ export function useSocketEvents(): void {
       eliminatedPlayerIds,
     }: RoundStartedPayload) => {
       // Nouvelle manche : purge complète des résidus de la manche précédente
-      // (rôle, descriptions, éliminations accumulées, vote, révélation) avant
+      // (rôle, éliminations accumulées, vote, révélation) avant
       // de poser la nouvelle manche.
       store().resetRound();
       store().setRound(round);
@@ -122,13 +140,6 @@ export function useSocketEvents(): void {
       store().setMyRole(role);
     };
 
-    const onDescriptionSubmitted = (payload: DescriptionSubmittedPayload) => {
-      const round = store().round;
-      if (round && payload.turnNumber === round.currentTurnNumber) {
-        store().addDescription(payload);
-      }
-    };
-
     const onPhaseChanged = ({
       phase,
       currentTurnNumber,
@@ -138,9 +149,8 @@ export function useSocketEvents(): void {
         store().setRound({ ...round, phase, currentTurnNumber });
       }
       if (phase === UndercoverPhase.DESCRIPTION) {
-        // Nouveau tour de description : purge les soumissions du tour précédent
-        // et la progression de vote (le prochain VOTE repart de zéro).
-        store().clearDescriptions();
+        // Nouveau tour d'indices : purge la progression de vote (le prochain
+        // VOTE repart de zéro).
         store().clearVoteState();
       } else if (phase !== UndercoverPhase.VOTE) {
         // MRWHITE_GUESS / ROUND_RESULTS : le vote de ce tour est clos.
@@ -179,10 +189,12 @@ export function useSocketEvents(): void {
     socket.on(UndercoverEvents.GAME_STATE_SYNC, onGameStateSync);
     socket.on(UndercoverEvents.PLAYER_JOINED, onPlayerJoined);
     socket.on(UndercoverEvents.PLAYER_LEFT, onPlayerLeft);
+    socket.on(UndercoverEvents.PLAYERS_UPDATED, onPlayersUpdated);
+    socket.on(UndercoverEvents.HOST_CHANGED, onHostChanged);
+    socket.on(UndercoverEvents.GAME_ENDED, onGameEnded);
     socket.on(UndercoverEvents.CONFIG_UPDATED, onConfigUpdated);
     socket.on(UndercoverEvents.ROUND_STARTED, onRoundStarted);
     socket.on(UndercoverEvents.YOUR_ROLE, onYourRole);
-    socket.on(UndercoverEvents.DESCRIPTION_SUBMITTED, onDescriptionSubmitted);
     socket.on(UndercoverEvents.PHASE_CHANGED, onPhaseChanged);
     socket.on(UndercoverEvents.VOTE_UPDATE, onVoteUpdate);
     socket.on(UndercoverEvents.VOTE_RESOLVED, onVoteResolved);
@@ -194,13 +206,12 @@ export function useSocketEvents(): void {
       socket.off(UndercoverEvents.GAME_STATE_SYNC, onGameStateSync);
       socket.off(UndercoverEvents.PLAYER_JOINED, onPlayerJoined);
       socket.off(UndercoverEvents.PLAYER_LEFT, onPlayerLeft);
+      socket.off(UndercoverEvents.PLAYERS_UPDATED, onPlayersUpdated);
+      socket.off(UndercoverEvents.HOST_CHANGED, onHostChanged);
+      socket.off(UndercoverEvents.GAME_ENDED, onGameEnded);
       socket.off(UndercoverEvents.CONFIG_UPDATED, onConfigUpdated);
       socket.off(UndercoverEvents.ROUND_STARTED, onRoundStarted);
       socket.off(UndercoverEvents.YOUR_ROLE, onYourRole);
-      socket.off(
-        UndercoverEvents.DESCRIPTION_SUBMITTED,
-        onDescriptionSubmitted,
-      );
       socket.off(UndercoverEvents.PHASE_CHANGED, onPhaseChanged);
       socket.off(UndercoverEvents.VOTE_UPDATE, onVoteUpdate);
       socket.off(UndercoverEvents.VOTE_RESOLVED, onVoteResolved);
@@ -208,5 +219,5 @@ export function useSocketEvents(): void {
       socket.off(UndercoverEvents.ROUND_ENDED, onRoundEnded);
       socket.off(UndercoverEvents.ERROR, onError);
     };
-  }, []);
+  }, [playerId]);
 }

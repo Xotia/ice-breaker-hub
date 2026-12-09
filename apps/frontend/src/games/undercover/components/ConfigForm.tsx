@@ -23,7 +23,6 @@ export default function ConfigForm({ sessionId, config, playerCount }: Props) {
       sessionId,
       undercoverCount: next.undercoverCount,
       mrWhiteEnabled: next.mrWhiteEnabled,
-      onlineMode: next.onlineMode,
     });
   }
 
@@ -35,10 +34,6 @@ export default function ConfigForm({ sessionId, config, playerCount }: Props) {
 
   function handleMrWhiteChange(checked: boolean) {
     emitConfig({ ...config, mrWhiteEnabled: checked });
-  }
-
-  function handleOnlineModeChange(checked: boolean) {
-    emitConfig({ ...config, onlineMode: checked });
   }
 
   const valid = isConfigValid(config, playerCount);
@@ -67,15 +62,6 @@ export default function ConfigForm({ sessionId, config, playerCount }: Props) {
           onChange={(e) => handleMrWhiteChange(e.target.checked)}
         />
         <span>Inclure Mr. White</span>
-      </label>
-
-      <label className="field field-checkbox">
-        <input
-          type="checkbox"
-          checked={config.onlineMode}
-          onChange={(e) => handleOnlineModeChange(e.target.checked)}
-        />
-        <span>Mode En Ligne</span>
       </label>
 
       {!valid && (

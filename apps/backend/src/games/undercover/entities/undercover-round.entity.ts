@@ -10,7 +10,6 @@ import { UndercoverPhase } from '@undercover/shared';
 import type { UndercoverWinner } from '@undercover/shared';
 import { UndercoverGame } from './undercover-game.entity';
 import { UndercoverRole } from './undercover-role.entity';
-import { UndercoverDescription } from './undercover-description.entity';
 import { UndercoverVote } from './undercover-vote.entity';
 
 // Une manche d'une partie Undercover. Table `undercover_round`.
@@ -58,9 +57,6 @@ export class UndercoverRound {
 
   @OneToMany(() => UndercoverRole, (role) => role.round)
   roles: UndercoverRole[];
-
-  @OneToMany(() => UndercoverDescription, (d) => d.round)
-  descriptions: UndercoverDescription[];
 
   @OneToMany(() => UndercoverVote, (v) => v.round)
   votes: UndercoverVote[];

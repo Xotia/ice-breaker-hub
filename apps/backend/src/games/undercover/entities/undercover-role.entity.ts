@@ -24,6 +24,12 @@ export class UndercoverRole {
   @Column({ default: false })
   eliminated: boolean;
 
+  // Le joueur a quitté la partie. Distinct de `eliminated` (qui, lui, sert au calcul
+  // de victoire et vaut aussi pour un parti) : un parti n'est jamais désigné
+  // comme éliminé par un vote, et ne retrouve ni rôle ni mot s'il revient.
+  @Column({ default: false })
+  departed: boolean;
+
   // Tour auquel le joueur a été éliminé (null tant que non éliminé).
   @Column({ type: 'int', nullable: true })
   eliminatedAtTurn: number | null;

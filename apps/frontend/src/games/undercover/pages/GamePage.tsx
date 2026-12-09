@@ -1,4 +1,4 @@
-// Page de jeu Undercover : révélation du rôle, tours de description, vote,
+// Page de jeu Undercover : révélation du rôle, tours d'indices (à voix haute), vote,
 // devinette Mr. White et résultats de manche.
 //
 // Machine à états (phases pilotées par le serveur, aucun timer côté serveur) :
@@ -6,8 +6,8 @@
 //                   vers DESCRIPTION dès le `PHASE_CHANGED` suivant (pas
 //                   d'action hôte, contrairement à Spyfall qui a un bouton
 //                   « démarrer la discussion »).
-//   DESCRIPTION   → feed des descriptions du tour + saisie pour le describer
-//                   courant (dérivé côté client).
+//   DESCRIPTION   → ordre de parole ; indices donnés à voix haute, l'hôte
+//                   (même éliminé) clique « Passer au vote ».
 //   VOTE          → grille de vote ; résolution 100% automatique côté serveur.
 //   MRWHITE_GUESS → Mr. White (éliminé) tente de deviner le mot civil.
 //   ROUND_RESULTS → révélation complète (mots, rôles, vainqueur) + classement
@@ -25,6 +25,8 @@ import { UndercoverEvents, UndercoverPhase } from '@undercover/shared';
 import { useAuth } from '../../../hub/AuthContext';
 import { connection, socket } from '../services/socket';
 import ConnectionOverlay from '../../../hub/ConnectionOverlay';
+import GameExitControls from '../../../hub/GameExitControls';
+import HostChangeNotice from '../../../hub/HostChangeNotice';
 import { useGameStore } from '../store/gameStore';
 import { useSocketEvents } from '../hooks/useSocketEvents';
 import ErrorBanner from '../components/ErrorBanner';
@@ -35,6 +37,7 @@ import VoteResolvedBanner from '../components/VoteResolvedBanner';
 import MrWhiteGuessPanel from '../components/MrWhiteGuessPanel';
 import RoundReveal from '../components/RoundReveal';
 import Scoreboard from '../components/Scoreboard';
+import GameEndedScreen from '../components/GameEndedScreen';
 
 export default function GamePage() {
   const { id: sessionId } = useParams<{ id: string }>();
@@ -45,14 +48,15 @@ export default function GamePage() {
   const myRole = useGameStore((s) => s.myRole);
   const players = useGameStore((s) => s.players);
   const isHost = useGameStore((s) => s.isHost);
-  const config = useGameStore((s) => s.config);
-  const descriptions = useGameStore((s) => s.descriptions);
   const eliminatedPlayerIds = useGameStore((s) => s.eliminatedPlayerIds);
   const voteState = useGameStore((s) => s.voteState);
   const revealedRound = useGameStore((s) => s.revealedRound);
   const revealedRoles = useGameStore((s) => s.revealedRoles);
   const winner = useGameStore((s) => s.winner);
   const scores = useGameStore((s) => s.scores);
+  const departedPlayers = useGameStore((s) => s.departedPlayers);
+  const gameEnded = useGameStore((s) => s.gameEnded);
+  const hostNotice = useGameStore((s) => s.hostNotice);
 
   // Branche tous les listeners WebSocket (met à jour le store).
   useSocketEvents();
@@ -71,14 +75,37 @@ export default function GamePage() {
     socket.emit(UndercoverEvents.NEXT_ROUND, { sessionId });
   }
 
+  /** Départ enregistré côté serveur : on quitte la connexion et on revient à l'accueil. */
+  function handleLeft() {
+    connection.leave();
+    useGameStore.getState().reset();
+    navigate('/undercover');
+  }
+
+  const exitControls = sessionId && (
+    <div className="lobby-footer">
+      <GameExitControls
+        connection={connection}
+        sessionId={sessionId}
+        isHost={isHost}
+        onLeft={handleLeft}
+      />
+    </div>
+  );
+
+  if (gameEnded) {
+    return <GameEndedScreen />;
+  }
+
   // Manche non encore reçue, ou rôle privé pas encore arrivé (ex : rechargement
-  // direct de la page).
+  // direct de la page, ou arrivée en cours de manche).
   if (!round || !myRole || !playerId) {
     return (
       <main className="page">
         <ConnectionOverlay connection={connection} />
         <h1>Partie en cours</h1>
         <p className="hint">Chargement de votre rôle…</p>
+        {exitControls}
       </main>
     );
   }
@@ -89,6 +116,10 @@ export default function GamePage() {
     <main className="page">
       <ConnectionOverlay connection={connection} />
       <ErrorBanner />
+      <HostChangeNotice
+        visible={hostNotice}
+        onDismiss={() => useGameStore.getState().setHostNotice(false)}
+      />
       <div className="game-header">
         <h1>Manche {round.roundNumber}</h1>
       </div>
@@ -111,14 +142,11 @@ export default function GamePage() {
       {round.phase === UndercoverPhase.DESCRIPTION && (
         <DescriptionPanel
           players={players}
-          currentPlayerId={playerId}
           roundId={round.id}
           turnNumber={round.currentTurnNumber}
           turnOrder={round.turnOrder}
-          descriptions={descriptions}
           eliminatedPlayerIds={eliminatedPlayerIds}
           isEliminated={isEliminated}
-          onlineMode={config.onlineMode}
           isHost={isHost}
         />
       )}
@@ -148,7 +176,7 @@ export default function GamePage() {
             <RoundReveal
               round={revealedRound}
               roles={revealedRoles}
-              players={players}
+              players={[...players, ...departedPlayers]}
               winner={winner}
             />
           ) : (
@@ -166,6 +194,8 @@ export default function GamePage() {
           </section>
         </>
       )}
+
+      {exitControls}
     </main>
   );
 }

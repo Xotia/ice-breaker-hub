@@ -13,29 +13,26 @@ import {
   UndercoverWinner,
 } from '@undercover/shared';
 import { PlayerService } from '../../../auth/player/player.service';
+import { SessionService } from '../../../auth/session/session.service';
 import { UndercoverGame } from '../entities/undercover-game.entity';
 import { UndercoverRound } from '../entities/undercover-round.entity';
 import { UndercoverRole } from '../entities/undercover-role.entity';
-import { UndercoverDescription } from '../entities/undercover-description.entity';
 import { UndercoverVote } from '../entities/undercover-vote.entity';
 import { UndercoverScore } from '../entities/undercover-score.entity';
 import { UNDERCOVER_WORD_PAIRS } from '../data/undercover-word-pairs';
 import { MIN_PLAYERS } from './undercover.constants';
 import {
+  allVotersHaveVoted,
   assignRoles,
+  checkVoteAllowed,
   checkWinner,
   ensureMrWhiteNotFirst,
-  getCurrentDescriber,
   pickRandom,
+  resolveDeparture,
   resolveMrWhiteGuess,
   shuffle,
   tallyVotes,
 } from './undercover-game.logic';
-
-/** Résultat renvoyé par `submitDescription` (consommé par la gateway). */
-export interface SubmitDescriptionResult {
-  turnComplete: boolean;
-}
 
 /** Résultat renvoyé par `resolveVotes` (consommé par la gateway). */
 export interface VoteResolvedResult {
@@ -56,6 +53,16 @@ export interface MrWhiteGuessResult {
   nextPhase: UndercoverPhase;
   currentTurnNumber: number;
   scores: IUndercoverScore[];
+}
+
+/** Suite d'un départ en pleine manche (consommée par la gateway). */
+export interface DepartureResult {
+  roundId: string | null;
+  /** Phase de la manche après le départ ; `null` sans manche active. */
+  phase: UndercoverPhase | null;
+  currentTurnNumber: number;
+  phaseChanged: boolean;
+  winner: UndercoverWinner | null;
 }
 
 /** Récapitulatif complet d'une manche (tout révélé), pour l'écran de résultats. */
@@ -82,13 +89,12 @@ export class UndercoverGameService {
     private readonly roundRepository: Repository<UndercoverRound>,
     @InjectRepository(UndercoverRole)
     private readonly roleRepository: Repository<UndercoverRole>,
-    @InjectRepository(UndercoverDescription)
-    private readonly descriptionRepository: Repository<UndercoverDescription>,
     @InjectRepository(UndercoverVote)
     private readonly voteRepository: Repository<UndercoverVote>,
     @InjectRepository(UndercoverScore)
     private readonly scoreRepository: Repository<UndercoverScore>,
     private readonly playerService: PlayerService,
+    private readonly sessionService: SessionService,
   ) {}
 
   /** Crée la partie Undercover d'une session si elle n'existe pas encore. */
@@ -106,13 +112,13 @@ export class UndercoverGameService {
       status: UndercoverPhase.LOBBY,
       undercoverCount: 1,
       mrWhiteEnabled: false,
-      // Défaut applicatif d'une partie jamais configurée : mode en ligne
-      // (saisie du texte), le comportement historique — distinct du défaut
-      // `false` de la colonne, qui ne concerne que les insertions brutes en
-      // base ne précisant pas ce champ.
-      onlineMode: true,
     });
     return this.gameRepository.save(game);
+  }
+
+  /** Partie Undercover d'une session, `null` si personne n'a encore ouvert le lobby. */
+  findGame(sessionId: string): Promise<UndercoverGame | null> {
+    return this.gameRepository.findOne({ where: { sessionId } });
   }
 
   /** Met à jour la config manuelle de l'hôte (lobby uniquement). */
@@ -120,15 +126,13 @@ export class UndercoverGameService {
     sessionId: string,
     undercoverCount: number,
     mrWhiteEnabled: boolean,
-    onlineMode: boolean,
   ): Promise<UndercoverGame> {
     const game = await this.getOrCreateGame(sessionId);
     await this.gameRepository.update(game.id, {
       undercoverCount,
       mrWhiteEnabled,
-      onlineMode,
     });
-    return { ...game, undercoverCount, mrWhiteEnabled, onlineMode };
+    return { ...game, undercoverCount, mrWhiteEnabled };
   }
 
   /**
@@ -216,7 +220,8 @@ export class UndercoverGameService {
     const role = await this.roleRepository.findOne({
       where: { roundId, playerId },
     });
-    if (!role) {
+    // Un joueur parti qui revient n'a plus de rôle : il attend la manche suivante.
+    if (!role || role.departed) {
       throw new NotFoundException('UndercoverRole not found');
     }
     return {
@@ -240,105 +245,14 @@ export class UndercoverGameService {
   }
 
   /**
-   * Enregistre la description du describer courant. Rejette si ce n'est pas
-   * son tour. Si c'était le dernier describer du tour, bascule automatiquement
-   * la manche en phase VOTE.
-   */
-  async submitDescription(
-    roundId: string,
-    playerId: string,
-    text: string,
-  ): Promise<SubmitDescriptionResult> {
-    const round = await this.getRoundOrThrow(roundId);
-    if (round.phase !== UndercoverPhase.DESCRIPTION) {
-      throw new BadRequestException("Ce n'est pas la phase de description");
-    }
-
-    // Défense en profondeur : le frontend masque le champ de saisie en mode
-    // hors-ligne, mais un client obsolète/malveillant pourrait quand même
-    // émettre l'événement.
-    const game = await this.gameRepository.findOne({
-      where: { id: round.gameId },
-    });
-    if (!game) {
-      throw new NotFoundException('UndercoverGame not found');
-    }
-    if (!game.onlineMode) {
-      throw new BadRequestException(
-        "Cette action n'est disponible qu'en mode en ligne",
-      );
-    }
-
-    const [roles, descriptions] = await Promise.all([
-      this.roleRepository.find({ where: { roundId } }),
-      this.descriptionRepository.find({
-        where: { roundId, turnNumber: round.currentTurnNumber },
-      }),
-    ]);
-    const eliminatedIds = new Set(
-      roles.filter((r) => r.eliminated).map((r) => r.playerId),
-    );
-    const describedIds = new Set(descriptions.map((d) => d.playerId));
-
-    const currentDescriber = getCurrentDescriber(
-      round.turnOrder,
-      eliminatedIds,
-      describedIds,
-    );
-    if (currentDescriber !== playerId) {
-      throw new BadRequestException("Ce n'est pas votre tour de décrire");
-    }
-
-    await this.descriptionRepository.save(
-      this.descriptionRepository.create({
-        id: uuidv4(),
-        roundId,
-        turnNumber: round.currentTurnNumber,
-        playerId,
-        text,
-      }),
-    );
-
-    describedIds.add(playerId);
-    const nextDescriber = getCurrentDescriber(
-      round.turnOrder,
-      eliminatedIds,
-      describedIds,
-    );
-    if (nextDescriber === null) {
-      await this.roundRepository.update(roundId, {
-        phase: UndercoverPhase.VOTE,
-      });
-      await this.gameRepository.update(round.gameId, {
-        status: UndercoverPhase.VOTE,
-      });
-      return { turnComplete: true };
-    }
-    return { turnComplete: false };
-  }
-
-  /**
-   * Force le passage en phase VOTE sans attendre toutes les descriptions —
-   * réservé au mode hors-ligne (`onlineMode === false`), où l'hôte pilote le
-   * tour à la voix plutôt que via la saisie de texte.
+   * Passe la manche de DESCRIPTION à VOTE : les indices se donnent à voix
+   * haute, c'est l'hôte (éliminé ou non, vérifié par la gateway) qui clôt le tour.
    */
   async forceVotePhase(roundId: string): Promise<UndercoverRound> {
     const round = await this.getRoundOrThrow(roundId);
     if (round.phase !== UndercoverPhase.DESCRIPTION) {
       throw new BadRequestException("Ce n'est pas la phase de description");
     }
-    const game = await this.gameRepository.findOne({
-      where: { id: round.gameId },
-    });
-    if (!game) {
-      throw new NotFoundException('UndercoverGame not found');
-    }
-    if (game.onlineMode) {
-      throw new BadRequestException(
-        "Cette action n'est disponible qu'en mode hors-ligne",
-      );
-    }
-
     await this.roundRepository.update(roundId, {
       phase: UndercoverPhase.VOTE,
     });
@@ -348,29 +262,68 @@ export class UndercoverGameService {
     return this.getRoundOrThrow(roundId);
   }
 
-  /** Enregistre (ou écrase) le vote d'un joueur pour un tour donné. */
+  /**
+   * Enregistre (ou écrase) le vote d'un joueur pour le tour courant. Refusé hors
+   * phase VOTE, sur un tour déjà résolu, par un joueur éliminé/parti/sans rôle,
+   * ou pour une cible qui n'est pas un autre joueur en jeu (voir `checkVoteAllowed`).
+   * L'unicité (manche, tour, votant) est portée par la base : l'écrasement est atomique.
+   */
   async castVote(
     roundId: string,
     turnNumber: number,
     voterId: string,
     votedPlayerId: string,
-  ): Promise<UndercoverVote> {
-    const existing = await this.voteRepository.findOne({
-      where: { roundId, turnNumber, voterId },
+  ): Promise<void> {
+    const round = await this.getRoundOrThrow(roundId);
+    const game = await this.gameRepository.findOne({
+      where: { id: round.gameId },
     });
-    if (existing) {
-      existing.votedPlayerId = votedPlayerId;
-      return this.voteRepository.save(existing);
+    if (game) {
+      await this.assertNotEnded(game.sessionId);
     }
-    return this.voteRepository.save(
-      this.voteRepository.create({
-        id: uuidv4(),
-        roundId,
-        turnNumber,
-        voterId,
-        votedPlayerId,
-      }),
+    if (turnNumber !== round.currentTurnNumber) {
+      throw new BadRequestException('Ce tour de vote est terminé');
+    }
+    const roles = await this.findRoles(roundId);
+    const refusal = checkVoteAllowed(
+      round.phase,
+      roles,
+      voterId,
+      votedPlayerId,
     );
+    if (refusal) {
+      throw new BadRequestException(refusal);
+    }
+    await this.voteRepository
+      .createQueryBuilder()
+      .insert()
+      .into(UndercoverVote)
+      .values({ id: uuidv4(), roundId, turnNumber, voterId, votedPlayerId })
+      .orUpdate(['votedPlayerId'], ['roundId', 'turnNumber', 'voterId'])
+      .execute();
+  }
+
+  /**
+   * Vrai quand tous les votants attendus ont voté : joueurs de la manche, non
+   * éliminés, non partis et connectés (un joueur coupé ne bloque pas le vote).
+   */
+  async isVoteComplete(
+    sessionId: string,
+    roundId: string,
+    turnNumber: number,
+  ): Promise<boolean> {
+    const [players, roles, votes] = await Promise.all([
+      this.playerService.findBySessionId(sessionId),
+      this.findRoles(roundId),
+      this.getVotes(roundId, turnNumber),
+    ]);
+    const alive = new Set(
+      roles.filter((r) => !r.eliminated && !r.departed).map((r) => r.playerId),
+    );
+    const voterIds = players
+      .filter((p) => p.socketId && alive.has(p.id))
+      .map((p) => p.id);
+    return allVotersHaveVoted(voterIds, votes);
   }
 
   /** Liste les votes enregistrés pour un tour donné (progression sans révéler les choix). */
@@ -392,6 +345,14 @@ export class UndercoverGameService {
     turnNumber: number,
   ): Promise<VoteResolvedResult> {
     const round = await this.getRoundOrThrow(roundId);
+    // Une seule résolution par tour : une seconde (course, double clic) ne doit
+    // ni doubler les points ni avancer la manche une deuxième fois.
+    if (
+      round.phase !== UndercoverPhase.VOTE ||
+      round.currentTurnNumber !== turnNumber
+    ) {
+      throw new BadRequestException("Ce vote n'est plus en cours");
+    }
     const [roles, votes, game] = await Promise.all([
       this.roleRepository.find({ where: { roundId } }),
       this.getVotes(roundId, turnNumber),
@@ -497,6 +458,9 @@ export class UndercoverGameService {
     guess: string,
   ): Promise<MrWhiteGuessResult> {
     const round = await this.getRoundOrThrow(roundId);
+    if (round.phase !== UndercoverPhase.MRWHITE_GUESS) {
+      throw new BadRequestException("Ce n'est pas le moment de deviner");
+    }
     const [roles, game] = await Promise.all([
       this.roleRepository.find({ where: { roundId } }),
       this.gameRepository.findOne({ where: { id: round.gameId } }),
@@ -572,17 +536,100 @@ export class UndercoverGameService {
     });
   }
 
+  /**
+   * Applique le départ définitif d'un joueur à la manche active : son départ
+   * compte comme une élimination, ses votes et les votes qui le visaient sont
+   * supprimés (ces votants revotent), puis la victoire est recalculée. Les règles
+   * sont dans `resolveDeparture`. Ne fait rien hors manche en cours.
+   */
+  async handleDeparture(
+    sessionId: string,
+    playerId: string,
+  ): Promise<DepartureResult> {
+    const round = await this.getActiveRound(sessionId);
+    const game = await this.findGame(sessionId);
+    if (!round || !game) {
+      return {
+        roundId: null,
+        phase: null,
+        currentTurnNumber: 0,
+        phaseChanged: false,
+        winner: null,
+      };
+    }
+    const unchanged: DepartureResult = {
+      roundId: round.id,
+      phase: round.phase,
+      currentTurnNumber: round.currentTurnNumber,
+      phaseChanged: false,
+      winner: null,
+    };
+
+    const roles = await this.roleRepository.find({
+      where: { roundId: round.id },
+    });
+    const outcome = resolveDeparture(round.phase, roles, playerId);
+    if (!outcome.hadRole) {
+      return unchanged;
+    }
+
+    // Parti, même une fois la manche terminée : s'il revient, il ne retrouve
+    // ni son rôle ni son mot.
+    const leaverRole = roles.find((r) => r.playerId === playerId)!;
+    await this.roleRepository.update(leaverRole.id, { departed: true });
+    leaverRole.departed = true;
+    if (round.phase === UndercoverPhase.ROUND_RESULTS) {
+      return unchanged;
+    }
+    if (outcome.markEliminated) {
+      await this.roleRepository.update(leaverRole.id, {
+        eliminated: true,
+        eliminatedAtTurn: round.currentTurnNumber,
+      });
+      leaverRole.eliminated = true;
+    }
+    await this.voteRepository.delete({
+      roundId: round.id,
+      turnNumber: round.currentTurnNumber,
+      voterId: playerId,
+    });
+    await this.voteRepository.delete({
+      roundId: round.id,
+      turnNumber: round.currentTurnNumber,
+      votedPlayerId: playerId,
+    });
+
+    if (outcome.winner) {
+      await this.finishRound(round, game, outcome.winner, roles);
+      return {
+        ...unchanged,
+        phase: UndercoverPhase.ROUND_RESULTS,
+        phaseChanged: true,
+        winner: outcome.winner,
+      };
+    }
+    if (outcome.nextPhase === UndercoverPhase.DESCRIPTION) {
+      const nextTurn = round.currentTurnNumber + 1;
+      await this.roundRepository.update(round.id, {
+        phase: UndercoverPhase.DESCRIPTION,
+        currentTurnNumber: nextTurn,
+      });
+      await this.gameRepository.update(game.id, {
+        status: UndercoverPhase.DESCRIPTION,
+      });
+      return {
+        ...unchanged,
+        phase: UndercoverPhase.DESCRIPTION,
+        currentTurnNumber: nextTurn,
+        phaseChanged: true,
+      };
+    }
+    return unchanged;
+  }
+
   /** Rôles bruts (non filtrés) d'une manche — usage interne gateway. */
   findRoles(roundId: string): Promise<UndercoverRole[]> {
     return this.roleRepository.find({ where: { roundId } });
-  }
-
-  /** Descriptions soumises pour un tour donné — usage interne gateway (resync). */
-  findDescriptions(
-    roundId: string,
-    turnNumber: number,
-  ): Promise<UndercoverDescription[]> {
-    return this.descriptionRepository.find({ where: { roundId, turnNumber } });
   }
 
   /** Récapitulatif complet d'une manche révélée (mots, rôles, vainqueur, scores). */
@@ -649,6 +696,7 @@ export class UndercoverGameService {
     winner: UndercoverWinner,
     roles: readonly UndercoverRole[],
   ): Promise<void> {
+    await this.assertNotEnded(game.sessionId);
     const winningRoles =
       winner === 'CIVILIANS' ? ['CIVILIAN'] : ['UNDERCOVER', 'MRWHITE'];
     for (const role of roles) {
@@ -663,6 +711,14 @@ export class UndercoverGameService {
     await this.gameRepository.update(game.id, {
       status: UndercoverPhase.ROUND_RESULTS,
     });
+  }
+
+  /** Refuse toute écriture de jeu (points compris) une fois la partie terminée. */
+  private async assertNotEnded(sessionId: string): Promise<void> {
+    const session = await this.sessionService.findOne(sessionId);
+    if (session?.endedAt) {
+      throw new BadRequestException('La partie est terminée');
+    }
   }
 
   private async getRoundOrThrow(roundId: string): Promise<UndercoverRound> {

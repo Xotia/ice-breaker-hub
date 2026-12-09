@@ -19,7 +19,7 @@ import { create } from 'zustand';
 import type {
   IPlayer,
   ISession,
-  IUndercoverDescription,
+  IUndercoverGameEnded,
   IUndercoverRole,
   IUndercoverRound,
   IUndercoverScore,
@@ -30,7 +30,6 @@ import type {
 export interface UndercoverConfig {
   undercoverCount: number;
   mrWhiteEnabled: boolean;
-  onlineMode: boolean;
 }
 
 /** Progression du vote, sans révéler les choix (qui a voté, pas pour qui). */
@@ -69,7 +68,6 @@ interface GameStore {
   // --- Manche en cours ---
   round: IUndercoverRound | null;
   myRole: IUndercoverRole | null;
-  descriptions: IUndercoverDescription[]; // tour courant uniquement
   eliminatedPlayerIds: string[]; // accumulé en direct sur la manche (voir note ci-dessus)
 
   // --- Vote ---
@@ -84,6 +82,14 @@ interface GameStore {
   revealedRoles: IUndercoverRole[];
   winner: UndercoverWinner | null;
   scores: IUndercoverScore[];
+  /** Joueurs partis qui avaient un rôle dans la manche révélée (pour leurs pseudos). */
+  departedPlayers: IPlayer[];
+
+  // --- Fin de partie et hôte ---
+  /** Classement final ; non nul = partie terminée (écran de fin à la place du jeu). */
+  gameEnded: IUndercoverGameEnded | null;
+  /** Vrai quand le joueur vient de devenir hôte : affiche l'avis de changement d'hôte. */
+  hostNotice: boolean;
 
   // --- Feedback ---
   errorMessage: string | null;
@@ -95,8 +101,6 @@ interface GameStore {
   setConfig: (config: UndercoverConfig) => void;
   setRound: (round: IUndercoverRound | null) => void;
   setMyRole: (role: IUndercoverRole | null) => void;
-  addDescription: (description: IUndercoverDescription) => void;
-  clearDescriptions: () => void;
   addEliminated: (playerId: string) => void;
   setEliminatedPlayerIds: (playerIds: string[]) => void;
   setVoteState: (voteState: VoteState) => void;
@@ -108,8 +112,15 @@ interface GameStore {
     roles: IUndercoverRole[];
     winner: UndercoverWinner | null;
     scores: IUndercoverScore[];
+    departedPlayers: IPlayer[];
   }) => void;
   setError: (message: string | null) => void;
+  /** Retire un joueur parti de la liste et le compte comme éliminé de la manche. */
+  removeDeparted: (playerId: string) => void;
+  /** Applique un changement d'hôte ; `myPlayerId` dit si c'est le joueur courant. */
+  applyHostChange: (hostPlayerId: string, myPlayerId: string | null) => void;
+  setGameEnded: (gameEnded: IUndercoverGameEnded) => void;
+  setHostNotice: (hostNotice: boolean) => void;
 
   /** Réinitialise l'état d'une manche (conserve session/players/isHost/config/scores). */
   resetRound: () => void;
@@ -121,13 +132,11 @@ const EMPTY_VOTE_STATE: VoteState = { votesCount: 0, hasVoted: [] };
 const DEFAULT_CONFIG: UndercoverConfig = {
   undercoverCount: 1,
   mrWhiteEnabled: false,
-  onlineMode: true,
 };
 
 const initialRoundState = {
   round: null,
   myRole: null,
-  descriptions: [] as IUndercoverDescription[],
   eliminatedPlayerIds: [] as string[],
   voteState: EMPTY_VOTE_STATE,
   voteResolved: null,
@@ -135,6 +144,7 @@ const initialRoundState = {
   revealedRound: null,
   revealedRoles: [] as IUndercoverRole[],
   winner: null,
+  departedPlayers: [] as IPlayer[],
 };
 
 export const useGameStore = create<GameStore>((set, get) => ({
@@ -144,6 +154,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   config: DEFAULT_CONFIG,
   ...initialRoundState,
   scores: [],
+  gameEnded: null,
+  hostNotice: false,
   errorMessage: null,
 
   setSession: (session) => set({ session }),
@@ -152,9 +164,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setConfig: (config) => set({ config }),
   setRound: (round) => set({ round }),
   setMyRole: (myRole) => set({ myRole }),
-  addDescription: (description) =>
-    set({ descriptions: [...get().descriptions, description] }),
-  clearDescriptions: () => set({ descriptions: [] }),
   addEliminated: (playerId) => {
     if (get().eliminatedPlayerIds.includes(playerId)) return;
     set({ eliminatedPlayerIds: [...get().eliminatedPlayerIds, playerId] });
@@ -164,14 +173,32 @@ export const useGameStore = create<GameStore>((set, get) => ({
   clearVoteState: () => set({ voteState: EMPTY_VOTE_STATE }),
   setVoteResolved: (voteResolved) => set({ voteResolved }),
   setMrWhiteGuessResult: (mrWhiteGuessResult) => set({ mrWhiteGuessResult }),
-  setRoundEnded: ({ round, roles, winner, scores }) =>
+  setRoundEnded: ({ round, roles, winner, scores, departedPlayers }) =>
     set({
       revealedRound: round,
       revealedRoles: roles,
       winner,
       scores,
+      departedPlayers,
     }),
   setError: (errorMessage) => set({ errorMessage }),
+  removeDeparted: (playerId) => {
+    set({ players: get().players.filter((p) => p.id !== playerId) });
+    get().addEliminated(playerId);
+  },
+  applyHostChange: (hostPlayerId, myPlayerId) => {
+    const becameHost = myPlayerId === hostPlayerId && !get().isHost;
+    set({
+      players: get().players.map((p) => ({
+        ...p,
+        isHost: p.id === hostPlayerId,
+      })),
+      isHost: myPlayerId === hostPlayerId,
+      hostNotice: becameHost ? true : get().hostNotice,
+    });
+  },
+  setGameEnded: (gameEnded) => set({ gameEnded }),
+  setHostNotice: (hostNotice) => set({ hostNotice }),
 
   resetRound: () => set({ ...initialRoundState }),
 
@@ -183,6 +210,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       config: DEFAULT_CONFIG,
       ...initialRoundState,
       scores: [],
+      gameEnded: null,
+      hostNotice: false,
       errorMessage: null,
     }),
 }));

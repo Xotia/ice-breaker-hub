@@ -33,9 +33,6 @@ export class UndercoverGame {
   @Column({ default: false })
   mrWhiteEnabled: boolean;
 
-  @Column({ default: false })
-  onlineMode: boolean;
-
   // Session partagée (une partie Undercover pour une session).
   @OneToOne(() => Session)
   @JoinColumn({ name: 'sessionId' })

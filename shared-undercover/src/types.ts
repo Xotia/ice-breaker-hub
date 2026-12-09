@@ -55,7 +55,6 @@ export interface IUndercoverGame {
   status: UndercoverPhase;
   undercoverCount: number;
   mrWhiteEnabled: boolean;
-  onlineMode: boolean;
 }
 
 /**
@@ -84,13 +83,6 @@ export interface IUndercoverRole {
   eliminated: boolean;
 }
 
-/** Description soumise par un joueur pour un tour donné. */
-export interface IUndercoverDescription {
-  playerId: string;
-  turnNumber: number;
-  text: string;
-}
-
 /** Vote d'un joueur pour un tour donné. */
 export interface IUndercoverVote {
   voterId: string;
@@ -101,4 +93,11 @@ export interface IUndercoverVote {
 export interface IUndercoverScore {
   playerId: string;
   points: number;
+}
+
+/** Payload de `GAME_ENDED` : classement final de la session. */
+export interface IUndercoverGameEnded {
+  scores: IUndercoverScore[];
+  /** Joueurs restants, plus les joueurs partis qui ont des points. */
+  players: IPlayer[];
 }

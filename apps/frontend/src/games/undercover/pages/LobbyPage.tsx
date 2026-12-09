@@ -12,6 +12,8 @@ import { UndercoverEvents } from '@undercover/shared';
 import { useAuth } from '../../../hub/AuthContext';
 import { connection, socket } from '../services/socket';
 import ConnectionOverlay from '../../../hub/ConnectionOverlay';
+import GameExitControls from '../../../hub/GameExitControls';
+import HostChangeNotice from '../../../hub/HostChangeNotice';
 import InvitePanel from '../../../hub/InvitePanel';
 import { useGameStore } from '../store/gameStore';
 import { useSocketEvents } from '../hooks/useSocketEvents';
@@ -19,6 +21,7 @@ import PlayerList from '../components/PlayerList';
 import ConfigForm from '../components/ConfigForm';
 import { isConfigValid } from '../lib/config';
 import ErrorBanner from '../components/ErrorBanner';
+import GameEndedScreen from '../components/GameEndedScreen';
 
 export default function LobbyPage() {
   const { id: sessionId } = useParams<{ id: string }>();
@@ -29,6 +32,8 @@ export default function LobbyPage() {
   const isHost = useGameStore((s) => s.isHost);
   const round = useGameStore((s) => s.round);
   const config = useGameStore((s) => s.config);
+  const gameEnded = useGameStore((s) => s.gameEnded);
+  const hostNotice = useGameStore((s) => s.hostNotice);
 
   // Branche tous les listeners WebSocket (met à jour le store).
   useSocketEvents();
@@ -41,7 +46,7 @@ export default function LobbyPage() {
     }
     connection.enter(playerId, sessionId);
     // Pas de déconnexion au démontage : la connexion doit persister jusqu'à la
-    // page de jeu. Elle est fermée explicitement via « Quitter ».
+    // page de jeu. Elle est fermée par « Quitter la partie » ou « Retour à l'accueil ».
   }, [playerId, sessionId, navigate]);
 
   // La manche a démarré (round posé par `round-started`) → page de jeu.
@@ -56,10 +61,15 @@ export default function LobbyPage() {
     socket.emit(UndercoverEvents.START_GAME, { sessionId });
   }
 
-  function handleLeave() {
+  /** Départ enregistré côté serveur : on quitte la connexion et on revient à l'accueil. */
+  function handleLeft() {
     connection.leave();
     useGameStore.getState().reset();
     navigate('/undercover');
+  }
+
+  if (gameEnded) {
+    return <GameEndedScreen />;
   }
 
   const canStart = isConfigValid(config, players.length);
@@ -68,6 +78,10 @@ export default function LobbyPage() {
     <main className="page">
       <ConnectionOverlay connection={connection} />
       <ErrorBanner />
+      <HostChangeNotice
+        visible={hostNotice}
+        onDismiss={() => useGameStore.getState().setHostNotice(false)}
+      />
       <h1>Salle d'attente</h1>
 
       {sessionId && <InvitePanel gamePath="/undercover" code={sessionId} />}
@@ -116,9 +130,14 @@ export default function LobbyPage() {
         {!isHost && (
           <p className="hint">En attente que l'hôte lance la partie…</p>
         )}
-        <button className="btn btn-ghost" onClick={handleLeave}>
-          Quitter la partie
-        </button>
+        {sessionId && (
+          <GameExitControls
+            connection={connection}
+            sessionId={sessionId}
+            isHost={isHost}
+            onLeft={handleLeft}
+          />
+        )}
       </div>
     </main>
   );

@@ -4,6 +4,7 @@
 // et sans effet de bord, afin d'être testable unitairement sans base de données.
 // Le `UndercoverGameService` orchestre la persistance et délègue les décisions ici.
 
+import { UndercoverPhase } from '@undercover/shared';
 import type { UndercoverRoleName, UndercoverWinner } from '@undercover/shared';
 
 /** Source d'aléa injectable (compatible `Math.random`). */
@@ -119,29 +120,8 @@ export function assignRoles(
 }
 
 // ---------------------------------------------------------------------------
-// Tour de description
+// Ordre de parole
 // ---------------------------------------------------------------------------
-
-/**
- * Détermine le describer courant : le premier joueur de `turnOrder` qui n'est
- * ni éliminé, ni déjà passé ce tour. `null` si tout le monde a décrit (le
- * tour doit alors basculer en VOTE).
- */
-export function getCurrentDescriber(
-  turnOrder: readonly string[],
-  eliminatedPlayerIds: ReadonlySet<string>,
-  describedThisTurn: ReadonlySet<string>,
-): string | null {
-  for (const playerId of turnOrder) {
-    if (
-      !eliminatedPlayerIds.has(playerId) &&
-      !describedThisTurn.has(playerId)
-    ) {
-      return playerId;
-    }
-  }
-  return null;
-}
 
 /**
  * Garantit que Mr. White ne décrit jamais en premier : il n'a aucun mot, donc
@@ -242,4 +222,142 @@ export function resolveMrWhiteGuess(
   civilianWord: string,
 ): boolean {
   return normalizeWord(guess) === normalizeWord(civilianWord);
+}
+
+// ---------------------------------------------------------------------------
+// Fin de vote
+// ---------------------------------------------------------------------------
+
+/**
+ * Vrai quand chaque votant attendu a voté (au moins un votant). Un vote de
+ * quelqu'un qui n'est plus attendu (éliminé, déconnecté, parti) ne compte pas.
+ */
+export function allVotersHaveVoted(
+  voterIds: readonly string[],
+  votes: readonly { voterId: string }[],
+): boolean {
+  if (voterIds.length === 0) {
+    return false;
+  }
+  const hasVoted = new Set(votes.map((v) => v.voterId));
+  return voterIds.every((id) => hasVoted.has(id));
+}
+
+// ---------------------------------------------------------------------------
+// Départ en pleine manche
+// ---------------------------------------------------------------------------
+
+/** Suite à donner à la manche quand un joueur la quitte. */
+export interface DepartureOutcome {
+  /** Le partant avait un rôle dans la manche (sinon rien ne change). */
+  hadRole: boolean;
+  /** Son départ compte comme une élimination. */
+  markEliminated: boolean;
+  /** Victoire recalculée sans lui ; `null` si la manche continue. */
+  winner: UndercoverWinner | null;
+  /**
+   * `ROUND_RESULTS` si une faction gagne ; `DESCRIPTION` (tour suivant) si Mr.
+   * White partait pendant sa devinette sans que la manche soit gagnée ; `null`
+   * si la phase ne change pas.
+   */
+  nextPhase: UndercoverPhase | null;
+}
+
+/**
+ * Un départ en pleine manche vaut une élimination : la victoire est recalculée.
+ * Mr. White parti ne devine pas : pendant `MRWHITE_GUESS`, c'est une devinette
+ * ratée, puis la victoire est recalculée comme après une mauvaise réponse.
+ * Le départ d'un autre joueur pendant `MRWHITE_GUESS` est enregistré sans
+ * calcul de victoire : Mr. White garde sa devinette, le calcul a lieu après.
+ * Une manche déjà terminée n'est pas touchée.
+ */
+export function resolveDeparture(
+  phase: UndercoverPhase,
+  roles: readonly {
+    playerId: string;
+    role: UndercoverRoleName;
+    eliminated: boolean;
+  }[],
+  leaverId: string,
+): DepartureOutcome {
+  const leaverRole = roles.find((r) => r.playerId === leaverId);
+  if (!leaverRole || phase === UndercoverPhase.ROUND_RESULTS) {
+    return {
+      hadRole: leaverRole !== undefined,
+      markEliminated: false,
+      winner: null,
+      nextPhase: null,
+    };
+  }
+
+  // Pendant la devinette de Mr. White, le départ d'un autre joueur est enregistré
+  // mais la victoire n'est pas calculée : Mr. White garde sa devinette, et le
+  // calcul habituel (devinette puis effectifs, départ compris) a lieu ensuite.
+  if (
+    phase === UndercoverPhase.MRWHITE_GUESS &&
+    leaverRole.role !== 'MRWHITE'
+  ) {
+    return {
+      hadRole: true,
+      markEliminated: !leaverRole.eliminated,
+      winner: null,
+      nextPhase: null,
+    };
+  }
+
+  const afterDeparture = roles.map((r) =>
+    r.playerId === leaverId ? { ...r, eliminated: true } : r,
+  );
+  const winner = checkWinner(afterDeparture);
+  const guessAbandoned =
+    phase === UndercoverPhase.MRWHITE_GUESS && leaverRole.role === 'MRWHITE';
+
+  let nextPhase: UndercoverPhase | null = null;
+  if (winner) {
+    nextPhase = UndercoverPhase.ROUND_RESULTS;
+  } else if (guessAbandoned) {
+    nextPhase = UndercoverPhase.DESCRIPTION;
+  }
+  return {
+    hadRole: true,
+    markEliminated: !leaverRole.eliminated,
+    winner,
+    nextPhase,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Validité d'un vote
+// ---------------------------------------------------------------------------
+
+/**
+ * Un vote n'est recevable que pendant la phase VOTE, d'un joueur de la manche
+ * encore en jeu (ni éliminé, ni parti), pour un autre joueur lui aussi en jeu.
+ * Renvoie le motif du refus, ou `null` si le vote est valide.
+ */
+export function checkVoteAllowed(
+  phase: UndercoverPhase,
+  roles: readonly {
+    playerId: string;
+    eliminated: boolean;
+    departed?: boolean;
+  }[],
+  voterId: string,
+  votedPlayerId: string,
+): string | null {
+  if (phase !== UndercoverPhase.VOTE) {
+    return "Ce n'est pas la phase de vote";
+  }
+  const inPlay = (id: string) =>
+    roles.some((r) => r.playerId === id && !r.eliminated && !r.departed);
+  if (!inPlay(voterId)) {
+    return 'Vous ne pouvez pas voter : vous êtes éliminé ou hors de la manche';
+  }
+  if (voterId === votedPlayerId) {
+    return 'Vous ne pouvez pas voter pour vous-même';
+  }
+  if (!inPlay(votedPlayerId)) {
+    return "Ce joueur n'est pas un suspect possible";
+  }
+  return null;
 }

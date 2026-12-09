@@ -1,8 +1,10 @@
+import { UndercoverPhase } from '@undercover/shared';
 import {
+  allVotersHaveVoted,
   assignRoles,
   checkWinner,
   ensureMrWhiteNotFirst,
-  getCurrentDescriber,
+  resolveDeparture,
   resolveMrWhiteGuess,
   shuffle,
   tallyVotes,
@@ -137,38 +139,6 @@ describe('ensureMrWhiteNotFirst', () => {
   });
 });
 
-describe('getCurrentDescriber', () => {
-  const turnOrder = ['p1', 'p2', 'p3', 'p4'];
-
-  it('renvoie le premier joueur non éliminé et n’ayant pas encore décrit', () => {
-    const result = getCurrentDescriber(turnOrder, new Set(), new Set(['p1']));
-    expect(result).toBe('p2');
-  });
-
-  it('saute les joueurs éliminés', () => {
-    const result = getCurrentDescriber(turnOrder, new Set(['p1']), new Set());
-    expect(result).toBe('p2');
-  });
-
-  it('renvoie null quand tout le monde a décrit', () => {
-    const result = getCurrentDescriber(
-      turnOrder,
-      new Set(),
-      new Set(['p1', 'p2', 'p3', 'p4']),
-    );
-    expect(result).toBeNull();
-  });
-
-  it('renvoie null quand les non-éliminés ont tous décrit', () => {
-    const result = getCurrentDescriber(
-      turnOrder,
-      new Set(['p4']),
-      new Set(['p1', 'p2', 'p3']),
-    );
-    expect(result).toBeNull();
-  });
-});
-
 describe('tallyVotes', () => {
   it('élimine le joueur en majorité stricte', () => {
     const { eliminatedPlayerId } = tallyVotes([
@@ -256,5 +226,179 @@ describe('resolveMrWhiteGuess', () => {
 
   it('comparaison tolérante à la casse et aux espaces', () => {
     expect(resolveMrWhiteGuess('  chat ', 'Chat')).toBe(true);
+  });
+});
+
+describe('allVotersHaveVoted', () => {
+  it('exige un vote de chaque votant attendu', () => {
+    const votes = [{ voterId: 'a' }, { voterId: 'b' }];
+    expect(allVotersHaveVoted(['a', 'b'], votes)).toBe(true);
+    expect(allVotersHaveVoted(['a', 'b', 'c'], votes)).toBe(false);
+  });
+
+  it("ignore le vote de quelqu'un qui n'est plus attendu", () => {
+    expect(
+      allVotersHaveVoted(['a'], [{ voterId: 'a' }, { voterId: 'parti' }]),
+    ).toBe(true);
+    expect(
+      allVotersHaveVoted(['a', 'b'], [{ voterId: 'a' }, { voterId: 'parti' }]),
+    ).toBe(false);
+  });
+
+  it('ne résout rien sans votant', () => {
+    expect(allVotersHaveVoted([], [])).toBe(false);
+  });
+});
+
+describe('resolveDeparture', () => {
+  const role = (
+    playerId: string,
+    name: 'CIVILIAN' | 'UNDERCOVER' | 'MRWHITE',
+    eliminated = false,
+  ) => ({ playerId, role: name, eliminated });
+
+  // 4 civils, 1 undercover, Mr. White.
+  const roles = [
+    role('c1', 'CIVILIAN'),
+    role('c2', 'CIVILIAN'),
+    role('c3', 'CIVILIAN'),
+    role('c4', 'CIVILIAN'),
+    role('u1', 'UNDERCOVER'),
+    role('w1', 'MRWHITE'),
+  ];
+
+  it("compte le départ d'un civil comme une élimination sans changer la phase", () => {
+    expect(resolveDeparture(UndercoverPhase.DESCRIPTION, roles, 'c1')).toEqual({
+      hadRole: true,
+      markEliminated: true,
+      winner: null,
+      nextPhase: null,
+    });
+  });
+
+  it("donne la victoire aux infiltrés quand le départ d'un civil établit la parité", () => {
+    const tight = [
+      role('c1', 'CIVILIAN'),
+      role('c2', 'CIVILIAN'),
+      role('u1', 'UNDERCOVER'),
+    ];
+    const outcome = resolveDeparture(UndercoverPhase.VOTE, tight, 'c1');
+    expect(outcome.winner).toBe('INFILTRATORS');
+    expect(outcome.nextPhase).toBe(UndercoverPhase.ROUND_RESULTS);
+  });
+
+  it('donne la victoire aux civils quand le dernier infiltré part', () => {
+    const outcome = resolveDeparture(
+      UndercoverPhase.DESCRIPTION,
+      [
+        role('c1', 'CIVILIAN'),
+        role('c2', 'CIVILIAN'),
+        role('c3', 'CIVILIAN'),
+        role('u1', 'UNDERCOVER'),
+      ],
+      'u1',
+    );
+    expect(outcome.winner).toBe('CIVILIANS');
+    expect(outcome.nextPhase).toBe(UndercoverPhase.ROUND_RESULTS);
+  });
+
+  it("Mr. White qui part avant d'être démasqué ne devine pas", () => {
+    const outcome = resolveDeparture(UndercoverPhase.VOTE, roles, 'w1');
+    expect(outcome).toMatchObject({
+      markEliminated: true,
+      winner: null,
+      nextPhase: null,
+    });
+  });
+
+  it('traite le départ de Mr. White pendant sa devinette comme une devinette ratée', () => {
+    const guessing = roles.map((r) =>
+      r.playerId === 'w1' ? { ...r, eliminated: true } : r,
+    );
+    const outcome = resolveDeparture(
+      UndercoverPhase.MRWHITE_GUESS,
+      guessing,
+      'w1',
+    );
+    expect(outcome).toEqual({
+      hadRole: true,
+      markEliminated: false,
+      winner: null,
+      nextPhase: UndercoverPhase.DESCRIPTION,
+    });
+  });
+
+  it('recalcule la victoire après une devinette abandonnée', () => {
+    const guessing = [
+      role('c1', 'CIVILIAN'),
+      role('c2', 'CIVILIAN'),
+      role('w1', 'MRWHITE', true),
+    ];
+    const outcome = resolveDeparture(
+      UndercoverPhase.MRWHITE_GUESS,
+      guessing,
+      'w1',
+    );
+    expect(outcome.winner).toBe('CIVILIANS');
+    expect(outcome.nextPhase).toBe(UndercoverPhase.ROUND_RESULTS);
+  });
+
+  it('garde la devinette en cours quand un autre joueur part', () => {
+    const guessing = roles.map((r) =>
+      r.playerId === 'w1' ? { ...r, eliminated: true } : r,
+    );
+    const outcome = resolveDeparture(
+      UndercoverPhase.MRWHITE_GUESS,
+      guessing,
+      'c1',
+    );
+    expect(outcome.nextPhase).toBeNull();
+    expect(outcome.winner).toBeNull();
+  });
+
+  it('ne calcule pas la victoire quand un autre joueur part pendant la devinette', () => {
+    // Sans la règle, le départ de c1 donnerait la parité (1 civil, 1 undercover).
+    const guessing = [
+      role('c1', 'CIVILIAN'),
+      role('c2', 'CIVILIAN'),
+      role('u1', 'UNDERCOVER'),
+      role('w1', 'MRWHITE', true),
+    ];
+    expect(
+      resolveDeparture(UndercoverPhase.MRWHITE_GUESS, guessing, 'c1'),
+    ).toEqual({
+      hadRole: true,
+      markEliminated: true,
+      winner: null,
+      nextPhase: null,
+    });
+  });
+
+  it('ne touche pas un joueur déjà éliminé', () => {
+    const withOut = roles.map((r) =>
+      r.playerId === 'c1' ? { ...r, eliminated: true } : r,
+    );
+    const outcome = resolveDeparture(
+      UndercoverPhase.DESCRIPTION,
+      withOut,
+      'c1',
+    );
+    expect(outcome.markEliminated).toBe(false);
+    expect(outcome.nextPhase).toBeNull();
+  });
+
+  it('ne touche pas une manche terminée ni un joueur sans rôle', () => {
+    expect(
+      resolveDeparture(UndercoverPhase.ROUND_RESULTS, roles, 'c1'),
+    ).toMatchObject({
+      markEliminated: false,
+      nextPhase: null,
+    });
+    expect(resolveDeparture(UndercoverPhase.VOTE, roles, 'inconnu')).toEqual({
+      hadRole: false,
+      markEliminated: false,
+      winner: null,
+      nextPhase: null,
+    });
   });
 });

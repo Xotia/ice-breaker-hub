@@ -2,7 +2,11 @@
 
 ## Vue d'ensemble
 
-Undercover est un jeu de déduction sociale par les mots. La majorité des
+Undercover est un jeu de déduction sociale par les mots, **joué à l'oral** :
+les joueurs sont ensemble (ou en appel vocal) et donnent leurs indices à
+voix haute. L'application distribue les mots et les rôles, gère l'ordre de
+parole, le vote et les scores ; elle ne contient aucune saisie de texte
+d'indice, et il n'existe pas de « mode en ligne » écrit. La majorité des
 joueurs (les **Civils**) reçoivent le même mot secret. Une minorité
 (les **Undercover**) reçoivent un mot différent mais proche du mot des civils
 (par exemple Café / Thé). Un joueur peut en plus être **Mr. White**, qui ne
@@ -31,6 +35,14 @@ même s'ils ne se connaissent pas entre eux en jeu.
   groupe, et — s'il est démasqué — deviner le mot des civils pour gagner
   instantanément.
 
+## Rôle de l'hôte
+
+L'hôte est le joueur qui a créé la partie. Il configure la partie, la lance,
+puis **clôt chaque tour d'indices avec le bouton « Passer au vote »** (seul
+moyen de passer de la phase des indices au vote) et relance une manche à la
+fin. Il garde ce bouton **même s'il est éliminé** : la manche ne reste jamais
+bloquée. Les autres joueurs éliminés observent la partie.
+
 ## Mise en place
 
 Dans le salon d'attente, avant de lancer la partie, l'hôte choisit
@@ -51,7 +63,7 @@ joueurs : c'est un choix manuel de l'hôte.
 ## Déroulement d'une manche
 
 Une **manche** correspond à une distribution de mots et de rôles. Elle peut
-contenir **plusieurs tours** de description/vote successifs, jusqu'à ce
+contenir **plusieurs tours** d'indices/vote successifs, jusqu'à ce
 qu'une faction gagne.
 
 ### 1. Révélation des rôles
@@ -60,21 +72,24 @@ Chaque joueur voit brièvement son mot en privé (ou la mention « Mr. White »
 s'il n'a pas de mot). Ce rôle reste ensuite affiché en permanence dans un
 badge compact pendant toute la manche : pas besoin de le mémoriser.
 
-### 2. Description (Tour N)
+### 2. Indices à voix haute (Tour N)
 
-Un ordre de passage est tiré au sort en début de manche. Chaque joueur actif
-décrit son mot à son tour, avec un mot ou une courte phrase, **sans jamais
-dire le mot lui-même**. Les joueurs déjà éliminés sont sautés. Mr. White doit
-improviser sans aucun indice.
+Un ordre de passage est tiré au sort en début de manche (Mr. White n'est
+jamais le premier à parler) et affiché à l'écran. Chaque joueur actif décrit
+son mot **à voix haute**, à son tour, avec un mot ou une courte phrase,
+**sans jamais dire le mot lui-même**. Les joueurs déjà éliminés sont sautés.
+Mr. White doit improviser sans aucun indice. Rien n'est saisi dans
+l'application : quand tout le monde a parlé, l'hôte appuie sur
+« Passer au vote ».
 
 ### 3. Vote
 
-Une fois que tous les joueurs actifs ont décrit leur mot, le vote a lieu :
+Dès que l'hôte a appuyé sur « Passer au vote », le vote a lieu :
 chaque joueur actif désigne simultanément un suspect. La résolution est
 100 % automatique dès que tout le monde a voté.
 
 - **Égalité** (pas de majorité stricte) : personne n'est éliminé. Un
-  nouveau tour de description démarre directement (Tour N+1) — pas de
+  nouveau tour d'indices démarre directement (Tour N+1) — pas de
   sous-phase de bris d'égalité.
 - **Majorité claire** : le joueur désigné est éliminé.
   - Si l'éliminé est **Mr. White**, il a une chance unique de deviner le
@@ -119,6 +134,52 @@ Les scores sont cumulés manche après manche dans la même session.
 Après la révélation des résultats, l'hôte peut relancer une nouvelle
 manche : nouveaux mots, nouveaux rôles, nouvel ordre de description.
 
+## Fin de la partie et départs
+
+### Fin de la partie
+
+L'hôte peut mettre fin à la partie **à tout moment** (salle d'attente
+comprise), après confirmation. Tous les joueurs voient alors le classement
+final (les scores cumulés de la session), puis reviennent à l'accueil du jeu
+avec un bouton. Une manche en cours est annulée : elle ne rapporte aucun
+point.
+
+La partie se termine aussi d'elle-même quand il reste **moins de 3 joueurs**
+(joueurs partis non comptés), une fois une manche lancée. Le classement
+final s'affiche de la même façon. Un joueur qui revient sur une partie
+terminée (rechargement, reconnexion) voit ce classement.
+
+### Quitter la partie
+
+Tout joueur peut quitter la partie, en salle d'attente comme en cours de
+partie, après confirmation. Il disparaît de la liste des joueurs et ne reçoit
+plus de rôle aux manches suivantes. Ses points déjà gagnés restent au
+classement final.
+
+Un départ **en pleine manche compte comme une élimination** :
+
+- la victoire est recalculée (les infiltrés peuvent gagner par parité, les
+  civils si le dernier infiltré part) ;
+- les votes du tour en cours qui visaient le partant sont supprimés : ceux
+  qui avaient voté pour lui revotent ; son propre vote est supprimé ;
+- le vote se termine tout de suite s'il n'attendait plus que lui ;
+- Mr. White qui part ne devine pas : pendant sa devinette, c'est une
+  devinette ratée, puis la victoire est recalculée ;
+- si un autre joueur part pendant la devinette de Mr. White, son départ est
+  enregistré mais la victoire n'est pas calculée tout de suite : Mr. White
+  garde sa devinette. Ensuite, une bonne réponse donne la victoire aux
+  Infiltrés ; sinon la victoire est calculée sur les effectifs, départ
+  compris. Sous 3 joueurs restants, la partie se termine quand même.
+
+### Hôte absent
+
+- Si l'hôte **quitte** la partie, la main passe aussitôt au joueur suivant
+  dans l'ordre d'arrivée, parmi les joueurs connectés. Il en est averti
+  (« Vous êtes maintenant l'hôte de la partie. »).
+- Une simple **coupure** (écran verrouillé, réseau perdu) ne retire personne.
+  Un hôte coupé garde son rôle **60 secondes** ; s'il revient avant, rien ne
+  change, sinon la main passe au joueur suivant selon la même règle.
+
 ## Exemple de partie
 
 ### Configuration
@@ -132,7 +193,7 @@ manche : nouveaux mots, nouveaux rôles, nouvel ordre de description.
 - Joueur 3 : Civil (« Plage »)
 - Joueur 4 : Mr. White (aucun mot)
 
-### Tour 1 — Description
+### Tour 1 — Indices (dits à voix haute)
 
 - **Joueur 1** : « On y va souvent en été. »
 - **Joueur 2** : « On peut y faire de la randonnée. » _(pense encore
