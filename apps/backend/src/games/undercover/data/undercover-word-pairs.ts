@@ -30,6 +30,10 @@ export const UNDERCOVER_WORD_PAIRS: { civilian: string; undercover: string }[] =
     { civilian: 'Noël', undercover: 'Nouvel An' },
     { civilian: 'Oignon', undercover: 'Ail' },
     { civilian: 'Cheval', undercover: 'Âne' },
+    { civilian: 'Hamburger', undercover: 'Hot-dog' },
+    { civilian: 'Requin', undercover: 'Dauphin' },
+    { civilian: 'Sapin', undercover: 'Palmier' },
+    { civilian: 'Bougie', undercover: 'Lampe' },
     // Moyennes
     { civilian: 'Café', undercover: 'Thé' },
     { civilian: 'Guitare', undercover: 'Violon' },
@@ -58,6 +62,11 @@ export const UNDERCOVER_WORD_PAIRS: { civilian: string; undercover: string }[] =
     { civilian: 'Facteur', undercover: 'Livreur' },
     { civilian: 'Cheminée', undercover: 'Barbecue' },
     { civilian: 'Natation', undercover: 'Plongeon' },
+    { civilian: 'Raclette', undercover: 'Fondue' },
+    { civilian: 'Vampire', undercover: 'Zombie' },
+    { civilian: 'Pirate', undercover: 'Viking' },
+    { civilian: 'Parapluie', undercover: 'Imperméable' },
+    { civilian: 'Dentiste', undercover: 'Coiffeur' },
     // Difficiles
     { civilian: 'Rivière', undercover: 'Canal' },
     { civilian: 'Sculpture', undercover: 'Peinture' },
@@ -77,4 +86,7 @@ export const UNDERCOVER_WORD_PAIRS: { civilian: string; undercover: string }[] =
     { civilian: 'Mairie', undercover: 'Préfecture' },
     { civilian: 'Éclair', undercover: 'Profiterole' },
     { civilian: 'Bière', undercover: 'Cidre' },
+    { civilian: 'Tatouage', undercover: 'Piercing' },
+    { civilian: 'Karaoké', undercover: 'Boîte de nuit' },
+    { civilian: 'Fusée', undercover: 'Satellite' },
   ];

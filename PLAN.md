@@ -82,8 +82,8 @@ maj: 2026-12-09
 
 ## Étape 3 — Undercover, fin de partie et départs
 
-- **Statut** : en cours (code livré le 2026-12-09 ; 70 paires sur 80, essais
-  manuels à faire)
+- **Statut** : en cours (code et 82 paires livrés le 2026-12-09 ; essai
+  manuel d'une manche à l'oral à faire)
 - **Échéance** : 14 décembre
 - **Exigences** : E4, E17 (Undercover)
 - **Prérequis** : étape 2 validée
