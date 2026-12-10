@@ -3,7 +3,7 @@ slug: ice-breaker
 commande_test: "npm test"
 commande_deploiement: "git pull && sudo docker compose up -d --build"
 valide: oui
-maj: 2026-12-09
+maj: 2026-12-10
 ---
 
 # Ice-Breaker — plan
@@ -139,12 +139,25 @@ maj: 2026-12-09
   faudra : partie retrouvée après un rechargement, départ du maître de jeu
   géré, réponses acceptées sans tenir compte des accents, de la ponctuation,
   des articles et des petites fautes, fin et départs selon l'étape 3.
+- **Retour à l'accueil depuis l'écran d'entrée d'un jeu** (demande de Kévin
+  le 10/12) : sur l'écran du pseudo, de la création ou de la jonction d'une
+  partie, rien ne ramène au choix des jeux. Ajouter un bouton visible de
+  retour à l'accueil sur cet écran dans tous les jeux du hub, avec le même
+  libellé et la même place partout, et en faire une règle pour les jeux
+  suivants (`docs/NOUVEAU_JEU.md`). Constat au 10/12 : Spyfall
+  (`spyfall/pages/HomePage.tsx`) n'a aucun bouton ; Undercover, Tout Pile et
+  Faux-Culte ont un petit bouton fantôme « ← Hub » (`.btn-back-hub`) en haut
+  à gauche, peu visible, à rendre plus évident.
 - **Tests** : un e2e de partie complète par jeu ; pour Spyfall, l'hôte quitte
-  et la partie continue, « Fin de la partie » mène au classement. Manuel
-  (Kévin) : relire les lieux et les questions ajoutés.
+  et la partie continue, « Fin de la partie » mène au classement ; pour chaque
+  jeu du hub, le bouton de retour de l'écran d'entrée ramène au choix des
+  jeux, y compris en arrivant par un lien d'invitation. Manuel (Kévin) : relire
+  les lieux et les questions ajoutés.
 - **Fichiers** : le rapport de revue, `apps/*/src/games/spyfall/`,
   `shared-spyfall/src/`,
-  `apps/frontend/src/games/tout-pile/data/README.md`
+  `apps/frontend/src/games/tout-pile/data/README.md`,
+  `apps/frontend/src/games/*/pages/HomePage.tsx`, `apps/frontend/src/index.css`
+  (`.btn-back-hub`), `docs/NOUVEAU_JEU.md`
 
 ## Étape 4 — When I Dream dans le hub
 
