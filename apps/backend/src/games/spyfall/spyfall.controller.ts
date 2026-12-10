@@ -10,9 +10,14 @@ import { SPYFALL_LOCATIONS } from './data/spyfall-locations';
  */
 @Controller('api/spyfall')
 export class SpyfallController {
-  /** Noms de tous les lieux possibles (sans les activités, non nécessaires ici). */
+  /**
+   * Noms de tous les lieux possibles (sans les activités, non nécessaires ici),
+   * par ordre alphabétique : l'imposteur cherche le sien dans une longue liste.
+   */
   @Get('locations')
   getLocations(): string[] {
-    return SPYFALL_LOCATIONS.map((location) => location.name);
+    return SPYFALL_LOCATIONS.map((location) => location.name).sort((a, b) =>
+      a.localeCompare(b, 'fr'),
+    );
   }
 }

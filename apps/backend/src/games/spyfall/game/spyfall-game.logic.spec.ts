@@ -4,6 +4,7 @@ import {
   assignRoles,
   departureEffect,
   isVoteComplete,
+  pickUnusedLocation,
   resolveBonusGuess,
   resolveVote,
   shuffle,
@@ -220,6 +221,32 @@ describe('SPYFALL_LOCATIONS', () => {
   it('donne à chaque lieu au moins 8 activités distinctes (7 innocents à 8 joueurs)', () => {
     for (const location of SPYFALL_LOCATIONS) {
       expect(new Set(location.activities).size).toBeGreaterThanOrEqual(8);
+    }
+  });
+});
+
+describe('pickUnusedLocation', () => {
+  const lieux = [{ name: 'A' }, { name: 'B' }, { name: 'C' }];
+
+  it("ne retire jamais un lieu déjà joué tant qu'il en reste", () => {
+    for (const r of [0, 0.5, 0.99]) {
+      expect(pickUnusedLocation(lieux, ['A', 'C'], () => r).name).toBe('B');
+    }
+  });
+
+  it('joue tous les lieux une fois avant de recommencer', () => {
+    const joues: string[] = [];
+    for (let i = 0; i < lieux.length; i++) {
+      joues.push(pickUnusedLocation(lieux, joues).name);
+    }
+    expect([...joues].sort()).toEqual(['A', 'B', 'C']);
+  });
+
+  it("une fois tout joué, n'enchaîne pas le dernier lieu", () => {
+    for (const r of [0, 0.5, 0.99]) {
+      expect(pickUnusedLocation(lieux, ['A', 'B', 'C'], () => r).name).not.toBe(
+        'C',
+      );
     }
   });
 });

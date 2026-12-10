@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import BackToHubButton from "../../../hub/BackToHubButton";
 import TeamBadge from "../components/TeamBadge";
+import { pileRange, precisionLabel } from "../config/scoring";
 import { addFlag } from "../lib/flags";
 import { answeringTeamFor, otherTeam, useGameStore, type Call } from "../store/gameStore";
 
@@ -101,6 +102,7 @@ export default function GamePage() {
       <section className="card">
         <TeamBadge team={teams[answeringTeam]} label="Équipe qui répond" showScore={false} />
         <p className="tp-question-text">{currentQuestion.text}</p>
+        <p className="tp-precision">{precisionLabel(currentQuestion)}</p>
 
         {phase === "question" && (
           <div className="field">
@@ -143,6 +145,11 @@ export default function GamePage() {
             <p>
               Vraie réponse : <strong>{currentQuestion.answer}</strong>
             </p>
+            {!currentQuestion.exact && (
+              <p className="hint">
+                Pile entre {pileRange(currentQuestion)[0]} et {pileRange(currentQuestion)[1]}
+              </p>
+            )}
             {currentQuestion.source && (
               <p>
                 <a className="tp-source-link" href={currentQuestion.source} target="_blank" rel="noopener noreferrer">

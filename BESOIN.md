@@ -4,7 +4,7 @@ titre: Ice-Breaker — jeux de soirée
 phase: controle
 valide: oui
 cree: 2026-12-07
-maj: 2026-12-09
+maj: 2026-12-10
 ---
 
 # Ice-Breaker — besoin
@@ -79,6 +79,15 @@ Kévin, sur son Wi-Fi.
   certificat renouvelé automatiquement, une box qui accepte un domaine
   pointant vers le réseau local. Un certificat auto-signé est exclu : écran
   d'alerte chez chaque invité.
+- **E19** — Éventuel, non planifié : Spyfall, « decks » alternatifs, vus par
+  Kévin sur spyfall.co le 10 décembre. Deck « Animaux » (« trouver le chasseur
+  parmi les animaux ») : sans doute un animal secret partagé par les joueurs,
+  un chasseur à démasquer à la place de l'espion. Deck « Pays » (« trouver le
+  dictateur avant qu'il ne trouve votre pays ») : un pays secret, un dictateur à
+  la place de l'espion. Lecture faite à partir des seuls libellés, règles non
+  vérifiées. Mise en œuvre envisagée : l'hôte choisit le deck dans le lobby ;
+  chaque deck a ses cartes, ses rôles (8 au moins par carte) et le nom de
+  l'intrus.
 
 ## Définition de « terminé »
 
@@ -130,9 +139,19 @@ Pseudo et avatar, le temps d'une partie.
 | G7 Contraintes | clair |
 | G8 Vocabulaire | clair ; « hôte » inclut le maître de jeu de Faux-Culte |
 | G9 Signaux de fin | clair |
-| G10 Restes | barème de Tout Pile, provisoire |
+| G10 Restes | barème de Tout Pile, provisoire (tolérance tranchée le 2026-12-10) |
 
 ## Clarifications
+
+### 2026-12-10
+- Tout Pile, tolérance : chaque question est « exacte » (années, petits
+  nombres) ou « à 5 % près », affiché avec la question pour les deux équipes.
+  Remplace la tolérance fixée question par question et le réglage de partie
+  (choix de Kévin, sur proposition de Claude). Le barème de points reste
+  provisoire.
+- Spyfall : un lieu n'est pas re-tiré tant que tous n'ont pas été joués dans la
+  partie ; 29 lieux ajoutés d'après une liste donnée par Kévin (54 au total).
+- Decks alternatifs de Spyfall notés pour plus tard (E19).
 
 ### 2026-12-09
 - Faux-Culte passe en standby, à la demande de Kévin (E6, voir « Après le 31

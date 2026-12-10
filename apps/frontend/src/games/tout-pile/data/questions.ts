@@ -31,7 +31,7 @@ interface RawQuestion {
   type?: QuestionType;
   sujet?: string;
   answer: number;
-  tolerance?: number;
+  exact: boolean;
   category?: string;
   source?: string;
 }
@@ -43,8 +43,8 @@ export interface Question {
   type?: QuestionType;
   sujet?: string;
   answer: number;
-  /** Marge de tolérance pour considérer une réponse comme "pile". Si absent, `defaultTolerance` du store s'applique. */
-  tolerance?: number;
+  /** Vrai : « pile » seulement sur la réponse exacte. Faux : « pile » à 5 % près (voir `config/scoring.ts`). */
+  exact: boolean;
   category?: string;
   /** URL (généralement Wikipédia) affichée en lien "🔗 Source" lors de la révélation de la réponse. */
   source?: string;
@@ -65,7 +65,7 @@ function resolveQuestion(raw: RawQuestion): Question {
     type: raw.type,
     sujet: raw.sujet,
     answer: raw.answer,
-    tolerance: raw.tolerance,
+    exact: raw.exact,
     category: raw.category,
     source: raw.source,
   };

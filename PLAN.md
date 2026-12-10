@@ -154,8 +154,11 @@ maj: 2026-12-10
   (règle tranchée par Claude, à confirmer). 25 lieux (dans
   `apps/backend/src/games/spyfall/data/`, pas dans `shared-spyfall/src/`),
   62 questions sourcées, bouton « ← Retour aux jeux » sur l'écran d'entrée des
-  quatre jeux. Reste avant validation : la relecture des 13 lieux et
-  44 questions ajoutés, et une partie de Spyfall sur de vrais téléphones.
+  quatre jeux. Après relecture de Kévin : lieux et questions acceptés ;
+  Tout Pile passe à des questions « exactes » ou « à 5 % près », marge
+  affichée ; Spyfall à 54 lieux, tirés sans répétition dans une partie. Reste
+  avant validation : une partie de Spyfall sur de vrais téléphones, la règle de
+  l'imposteur qui quitte, et un coup d'œil aux activités des 29 derniers lieux.
 - **Tests** : un e2e de partie complète par jeu ; pour Spyfall, l'hôte quitte
   et la partie continue, « Fin de la partie » mène au classement ; pour chaque
   jeu du hub, le bouton de retour de l'écran d'entrée ramène au choix des

@@ -6,6 +6,7 @@ interface RawQuestion {
   text?: string;
   sujet?: string;
   answer: number;
+  exact?: boolean;
   source?: string;
 }
 
@@ -19,6 +20,7 @@ test("Tout Pile : au moins 60 questions, toutes sourcées", () => {
   for (const q of QUESTIONS) {
     expect(q.text ?? q.sujet, q.id).toBeTruthy();
     expect(Number.isFinite(q.answer), q.id).toBe(true);
+    expect(typeof q.exact, q.id).toBe("boolean");
     expect(q.source, q.id).toMatch(/^https:\/\//);
   }
 });
@@ -28,6 +30,10 @@ test("Tout Pile : partie complète jusqu'aux résultats", async ({ page }) => {
   await page.getByRole("button", { name: "Commencer la partie" }).click();
 
   for (let tour = 1; tour <= 2; tour++) {
+    // La marge du « pile » est annoncée avec la question.
+    await expect(page.locator(".tp-precision")).toHaveText(
+      /^(Réponse exacte|À 5 % près)$/,
+    );
     await page.getByPlaceholder("Nombre").fill("100");
     await page.getByRole("button", { name: "Valider" }).click();
     await page.getByRole("button", { name: "+ Plus" }).click();

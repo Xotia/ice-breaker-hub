@@ -755,6 +755,16 @@ input[type="range"] {
   color: var(--text);
   line-height: 1.5;
 }
+/* Marge du « pile » de la question, lue par les deux équipes. */
+.tp-precision {
+  align-self: flex-start;
+  margin: 4px 0 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--bg3);
+  color: var(--gold);
+  font-weight: 600;
+}
 .tp-call-buttons {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

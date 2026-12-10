@@ -9,6 +9,13 @@ export const POINTS_ANSWERER_PILE = 3; // l'équipe qui répond tombe dans la to
 export const POINTS_GUESSER_CORRECT = 2; // l'équipe qui devine +/-/= a raison
 export const POINTS_GUESSER_WRONG = 0;
 
+/**
+ * Marge d'une question « approchée », en pourcentage de la vraie réponse. Une
+ * question « exacte » n'en a aucune. La marge est affichée avec la question :
+ * les deux équipes savent ce que vaut « pile ».
+ */
+export const APPROX_PERCENT = 5;
+
 export type Call = "+" | "-" | "=";
 
 export interface RoundEvaluation {
@@ -42,7 +49,18 @@ export function evaluateRound(
   };
 }
 
-/** Tolérance effective d'une question : celle de la question si définie, sinon le défaut de partie. */
-export function effectiveTolerance(question: Question, defaultTolerance: number): number {
-  return question.tolerance ?? defaultTolerance;
+/** Marge absolue d'une question : 0 si exacte, sinon `APPROX_PERCENT` % de la réponse. */
+export function toleranceFor(question: Pick<Question, "answer" | "exact">): number {
+  return question.exact ? 0 : (Math.abs(question.answer) * APPROX_PERCENT) / 100;
+}
+
+/** Libellé de la marge, affiché sous la question. */
+export function precisionLabel(question: Pick<Question, "exact">): string {
+  return question.exact ? "Réponse exacte" : `À ${APPROX_PERCENT} % près`;
+}
+
+/** Bornes du « pile », arrondies pour l'affichage à la révélation. */
+export function pileRange(question: Pick<Question, "answer" | "exact">): [number, number] {
+  const tolerance = toleranceFor(question);
+  return [Math.ceil(question.answer - tolerance), Math.floor(question.answer + tolerance)];
 }

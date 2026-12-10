@@ -10,7 +10,7 @@
 
 import { create } from "zustand";
 import { questions, type Question } from "../data/questions";
-import { evaluateRound, effectiveTolerance, type Call } from "../config/scoring";
+import { evaluateRound, toleranceFor, type Call } from "../config/scoring";
 
 export type { Call };
 
@@ -34,7 +34,6 @@ export interface RoundOutcome {
 interface GameStore {
   // --- Setup ---
   teams: Record<TeamId, Team>;
-  defaultTolerance: number;
 
   // --- Pioche ---
   deck: Question[];
@@ -52,7 +51,6 @@ interface GameStore {
   // --- Actions setup ---
   setTeamName: (team: TeamId, name: string) => void;
   setTeamColor: (team: TeamId, color: string) => void;
-  setDefaultTolerance: (tolerance: number) => void;
 
   // --- Actions partie ---
   startGame: () => void;
@@ -100,14 +98,12 @@ const INITIAL_ROUND_STATE = {
 
 export const useGameStore = create<GameStore>((set, get) => ({
   teams: DEFAULT_TEAMS,
-  defaultTolerance: 0,
   ...INITIAL_ROUND_STATE,
 
   setTeamName: (team, name) =>
     set((s) => ({ teams: { ...s.teams, [team]: { ...s.teams[team], name } } })),
   setTeamColor: (team, color) =>
     set((s) => ({ teams: { ...s.teams, [team]: { ...s.teams[team], color } } })),
-  setDefaultTolerance: (defaultTolerance) => set({ defaultTolerance }),
 
   startGame: () => {
     const shuffled = shuffle(questions);
@@ -138,8 +134,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const { currentQuestion, answerGuess } = state;
     if (!currentQuestion || answerGuess === null) return;
 
-    const tolerance = effectiveTolerance(currentQuestion, state.defaultTolerance);
-    const result = evaluateRound(currentQuestion.answer, answerGuess, call, tolerance);
+    const result = evaluateRound(
+      currentQuestion.answer,
+      answerGuess,
+      call,
+      toleranceFor(currentQuestion),
+    );
 
     const answeringTeam = answeringTeamFor(state.startingTeam, state.roundIndex);
     const guessingTeam = otherTeam(answeringTeam);
@@ -197,7 +197,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
   reset: () =>
     set({
       teams: DEFAULT_TEAMS,
-      defaultTolerance: 0,
       ...INITIAL_ROUND_STATE,
     }),
 }));

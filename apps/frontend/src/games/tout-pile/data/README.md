@@ -13,7 +13,7 @@ automatiquement). Voir les deux sections suivantes.
   "id": "q13",
   "text": "Combien de bougies sur le plus grand gâteau d'anniversaire jamais réalisé ?",
   "answer": 60000,
-  "tolerance": 1000,
+  "exact": false,
   "category": "records",
   "source": "https://fr.wikipedia.org/wiki/..."
 }
@@ -25,7 +25,7 @@ automatiquement). Voir les deux sections suivantes.
 | `text`       | ⚠️ voir plus bas | La question posée à voix haute, littérale. Formulez-la pour qu'elle appelle **une seule réponse numérique**. Requis si `type`+`sujet` ne sont pas fournis. |
 | `type` / `sujet` | ⚠️ voir plus bas | Alternative à `text` : génère la question automatiquement. Voir "Génération rapide" ci-dessous. |
 | `answer`     | ✅ | La vraie réponse (un nombre, sans espaces ni unité — `551695`, pas `"551 695 km²"`). |
-| `tolerance`  | ❌ | Marge acceptée pour compter comme "pile" (voir ci-dessous). Absent = tolérance par défaut réglée en début de partie (souvent `0` = exact). |
+| `exact`      | ✅ | `true` : « pile » seulement sur la réponse exacte. `false` : « pile » à 5 % près. Affiché avec la question (voir ci-dessous). |
 | `category`   | ❌ | Simple étiquette libre (`"histoire"`, `"sciences"`, ...). Non utilisée par le jeu pour l'instant, juste pour vous y retrouver. |
 | `source`     | ❌ (mais recommandé) | URL (en général une page Wikipédia FR) pointant vers une source vérifiable de la réponse. Affichée comme lien "🔗 Source" au moment de la révélation, pour que les joueurs puissent vérifier. **À remplir systématiquement pour toute nouvelle question** — c'est ce qui garde la banque de questions fiable. |
 
@@ -61,22 +61,22 @@ vous, l'auteur, de l'écrire directement dans `sujet`.
 Exemples réels (repris de `questions.json`), avec le texte généré résultant :
 
 ```json
-{ "id": "q13", "type": "Taille", "sujet": "de la Dune du Pilat, en mètres", "answer": 110, "tolerance": 15, "category": "geographie", "source": "https://fr.wikipedia.org/wiki/Dune_du_Pilat" }
+{ "id": "q13", "type": "Taille", "sujet": "de la Dune du Pilat, en mètres", "answer": 110, "exact": false, "category": "geographie", "source": "https://fr.wikipedia.org/wiki/Dune_du_Pilat" }
 ```
 → *"Quelle est la taille de la Dune du Pilat, en mètres ?"*
 
 ```json
-{ "id": "q14", "type": "Poids", "sujet": "d'un iPhone 15, en grammes", "answer": 171, "tolerance": 10, "category": "technologie", "source": "https://fr.wikipedia.org/wiki/IPhone_15" }
+{ "id": "q14", "type": "Poids", "sujet": "d'un iPhone 15, en grammes", "answer": 171, "exact": false, "category": "technologie", "source": "https://fr.wikipedia.org/wiki/IPhone_15" }
 ```
 → *"Quel est le poids d'un iPhone 15, en grammes ?"*
 
 ```json
-{ "id": "q15", "type": "Montant", "sujet": "le prix d'adjudication du tableau le plus cher jamais vendu aux enchères, en dollars", "answer": 450300000, "tolerance": 5000000, "category": "art", "source": "https://fr.wikipedia.org/wiki/Salvator_Mundi_(L%C3%A9onard_de_Vinci)" }
+{ "id": "q15", "type": "Montant", "sujet": "le prix d'adjudication du tableau le plus cher jamais vendu aux enchères, en dollars", "answer": 450300000, "exact": false, "category": "art", "source": "https://fr.wikipedia.org/wiki/Salvator_Mundi_(L%C3%A9onard_de_Vinci)" }
 ```
 → *"Quel est le prix d'adjudication du tableau le plus cher jamais vendu aux enchères, en dollars ?"*
 
 ```json
-{ "id": "q16", "type": "Année", "sujet": "de début de construction du château de Versailles sous Louis XIV", "answer": 1661, "tolerance": 5, "category": "histoire", "source": "https://fr.wikipedia.org/wiki/Ch%C3%A2teau_de_Versailles" }
+{ "id": "q16", "type": "Année", "sujet": "de début de construction du château de Versailles sous Louis XIV", "answer": 1661, "exact": false, "category": "histoire", "source": "https://fr.wikipedia.org/wiki/Ch%C3%A2teau_de_Versailles" }
 ```
 → *"Quelle est l'année de début de construction du château de Versailles sous Louis XIV ?"*
 
@@ -87,22 +87,19 @@ tout l'intérêt du champ `source` est justement de garder des faits vérifiable
 cette question précise, ajoutez-la vous-même une fois que vous avez une source médicale fiable et
 citable pour l'appuyer.
 
-## Régler la tolérance
+## Exacte ou à 5 % près
 
-- Réponse précise et facile à connaître exactement (année, nombre de dents...) → `tolerance: 0` ou absent.
-- Réponse approximative par nature ou grand nombre (population, distance, superficie...) → donnez
-  une marge proportionnelle à l'ordre de grandeur, par exemple :
+Chaque question est de l'une des deux sortes, et l'écran l'affiche sous la question, pour que
+l'équipe qui devine sache ce que vaut « = Pile » :
 
-| Ordre de grandeur de la réponse | Tolérance indicative |
-|---|---|
-| Dizaines/centaines (ex : 206) | 0 à 5 |
-| Milliers (ex : 384 400) | ~10 000 |
-| Centaines de milliers (ex : 551 695) | ~5 000 à 50 000 |
-| Millions (ex : 68 000 000) | ~500 000 |
-| Dizaines de millions (ex : 37 000 000) | ~2 000 000 |
+- **`"exact": true`** — années, petits nombres qu'on peut connaître exactement (touches d'un piano,
+  pays de l'UE, nombre d'os...). « Pile » = la réponse exacte.
+- **`"exact": false`** — grandeurs approximatives par nature (populations, distances, hauteurs,
+  superficies...). « Pile » = à 5 % de la vraie réponse, dans un sens ou dans l'autre : pour
+  `answer: 1006`, tout ce qui tombe entre 956 et 1056 compte. Les bornes s'affichent à la révélation.
 
-C'est une valeur absolue (`±tolerance`), pas un pourcentage : `answer: 15650000, tolerance: 100000`
-veut dire que tout ce qui tombe entre 15 550 000 et 15 750 000 compte comme "pile".
+Le pourcentage est réglé une fois pour toutes dans `config/scoring.ts` (`APPROX_PERCENT`), pas
+question par question : la difficulté reste la même d'une question à l'autre.
 
 ## Ajouter plusieurs questions d'un coup
 
@@ -110,11 +107,11 @@ Ajoutez simplement de nouveaux blocs séparés par des virgules dans le tableau 
 
 ```json
 [
-  { "id": "q1", "text": "...", "answer": 1665, "tolerance": 20, "category": "monuments", "source": "https://fr.wikipedia.org/wiki/..." },
-  { "id": "q2", "text": "...", "answer": 2145000, "tolerance": 50000, "category": "geographie", "source": "https://fr.wikipedia.org/wiki/..." },
+  { "id": "q1", "text": "...", "answer": 1665, "exact": false, "category": "monuments", "source": "https://fr.wikipedia.org/wiki/..." },
+  { "id": "q2", "text": "...", "answer": 2145000, "exact": false, "category": "geographie", "source": "https://fr.wikipedia.org/wiki/..." },
 
-  { "id": "q19", "text": "Ma nouvelle question ?", "answer": 42, "tolerance": 1, "category": "divers", "source": "https://fr.wikipedia.org/wiki/..." },
-  { "id": "q20", "type": "Distance", "sujet": "d'une autre chose, en kilomètres", "answer": 100, "category": "divers", "source": "https://fr.wikipedia.org/wiki/..." }
+  { "id": "q19", "text": "Ma nouvelle question ?", "answer": 42, "exact": false, "category": "divers", "source": "https://fr.wikipedia.org/wiki/..." },
+  { "id": "q20", "type": "Distance", "sujet": "d'une autre chose, en kilomètres", "answer": 100, "exact": false, "category": "divers", "source": "https://fr.wikipedia.org/wiki/..." }
 ]
 ```
 

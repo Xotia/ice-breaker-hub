@@ -4,6 +4,7 @@
 import { useNavigate } from "react-router-dom";
 import PlayerAvatar from "../../../components/shared/PlayerAvatar";
 import BackToHubButton from "../../../hub/BackToHubButton";
+import { APPROX_PERCENT } from "../config/scoring";
 import { useGameStore, type TeamId } from "../store/gameStore";
 
 const COLORS = [
@@ -61,8 +62,6 @@ function TeamSetupCard({ id, defaultLabel }: TeamSetupCardProps) {
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const defaultTolerance = useGameStore((s) => s.defaultTolerance);
-  const setDefaultTolerance = useGameStore((s) => s.setDefaultTolerance);
   const startGame = useGameStore((s) => s.startGame);
 
   function handleStart() {
@@ -84,15 +83,10 @@ export default function HomePage() {
       <TeamSetupCard id="b" defaultLabel="B" />
 
       <section className="card">
-        <label className="field">
-          <span>Tolérance par défaut (0 = réponse exacte)</span>
-          <input
-            type="number"
-            min={0}
-            value={defaultTolerance}
-            onChange={(e) => setDefaultTolerance(Math.max(0, Number(e.target.value) || 0))}
-          />
-        </label>
+        <p className="hint">
+          Chaque question indique si la réponse doit être exacte (années, petits nombres) ou
+          juste à {APPROX_PERCENT} % près.
+        </p>
       </section>
 
       <button className="btn btn-primary btn-large" onClick={handleStart}>

@@ -19,7 +19,7 @@ import {
   assignRoles,
   departureEffect,
   isVoteComplete,
-  pickRandom,
+  pickUnusedLocation,
   resolveBonusGuess,
   resolveVote,
   type DepartureEffect,
@@ -117,7 +117,15 @@ export class SpyfallGameService {
       );
     }
 
-    const location = pickRandom(SPYFALL_LOCATIONS);
+    // Lieux déjà joués dans cette partie, du plus ancien au plus récent.
+    const played = await this.roundRepository.find({
+      where: { gameId },
+      order: { roundNumber: 'ASC' },
+    });
+    const location = pickUnusedLocation(
+      SPYFALL_LOCATIONS,
+      played.map((r) => r.location),
+    );
     const assignments = assignRoles(
       players.map((p) => p.id),
       location,

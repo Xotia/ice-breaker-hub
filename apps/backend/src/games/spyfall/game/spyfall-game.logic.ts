@@ -48,6 +48,26 @@ export function pickRandom<T>(
   return items[Math.floor(rng() * items.length)];
 }
 
+/**
+ * Tire un lieu qui n'a pas encore été joué dans la partie. Une fois tous les
+ * lieux joués, le tirage repart de la liste complète, en écartant seulement le
+ * dernier lieu joué pour ne pas l'enchaîner deux fois.
+ */
+export function pickUnusedLocation<T extends { name: string }>(
+  locations: readonly T[],
+  playedNames: readonly string[],
+  rng: RandomFn = Math.random,
+): T {
+  const played = new Set(playedNames);
+  const unused = locations.filter((l) => !played.has(l.name));
+  if (unused.length > 0) {
+    return pickRandom(unused, rng);
+  }
+  const last = playedNames[playedNames.length - 1];
+  const others = locations.filter((l) => l.name !== last);
+  return pickRandom(others.length > 0 ? others : locations, rng);
+}
+
 /** Mélange (copie) le tableau — Fisher-Yates. */
 export function shuffle<T>(
   items: readonly T[],
