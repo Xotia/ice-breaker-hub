@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import BackToHubButton from "../../../hub/BackToHubButton";
 import TeamBadge from "../components/TeamBadge";
 import { addFlag } from "../lib/flags";
 import { answeringTeamFor, otherTeam, useGameStore, type Call } from "../store/gameStore";
@@ -83,9 +84,7 @@ export default function GamePage() {
 
   return (
     <main className="page">
-      <button className="btn btn-ghost btn-back-hub" onClick={() => navigate("/")}>
-        ← Hub
-      </button>
+      <BackToHubButton />
 
       <div className="game-header">
         <h1>🎯 Tout Pile</h1>

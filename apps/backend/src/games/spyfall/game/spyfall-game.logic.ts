@@ -4,7 +4,7 @@
 // et sans effet de bord, afin d'être testable unitairement sans base de données.
 // Le `SpyfallGameService` orchestre la persistance et délègue les décisions ici.
 
-import type { ISpyfallLocation } from '@spyfall/shared';
+import { SpyfallPhase, type ISpyfallLocation } from '@spyfall/shared';
 
 /** Source d'aléa injectable (compatible `Math.random`). */
 export type RandomFn = () => number;
@@ -192,4 +192,57 @@ export function resolveBonusGuess(
         .map((r) => ({ playerId: r.playerId, delta: 1 }))
     : [];
   return { correct, scoreDeltas };
+}
+
+// ---------------------------------------------------------------------------
+// Départs en pleine manche (décision 0002, étape 3 bis)
+// ---------------------------------------------------------------------------
+
+/** Conséquence d'un départ définitif sur la manche en cours. */
+export type DepartureEffect =
+  /** Rien à changer à la phase (innocent parti, ou manche déjà révélée). */
+  | 'none'
+  /** L'imposteur part avant la fin du vote : manche annulée, sans points. */
+  | 'cancel-round'
+  /** L'imposteur part pendant sa devinette : manche close, sans point bonus. */
+  | 'skip-bonus';
+
+/**
+ * Décide de l'effet du départ d'un joueur qui a un rôle dans la manche. Un
+ * innocent parti ne change pas la phase : ses votes, émis ou reçus, sont retirés
+ * à part.
+ */
+export function departureEffect(
+  phase: SpyfallPhase,
+  isImposter: boolean,
+): DepartureEffect {
+  if (!isImposter) {
+    return 'none';
+  }
+  switch (phase) {
+    case SpyfallPhase.ROLE_REVEAL:
+    case SpyfallPhase.DISCUSSION:
+    case SpyfallPhase.VOTE:
+      return 'cancel-round';
+    case SpyfallPhase.BONUS_GUESS:
+      return 'skip-bonus';
+    default:
+      return 'none';
+  }
+}
+
+/**
+ * Le vote est complet quand chaque votant attendu a voté. Votants attendus : les
+ * joueurs qui ont un rôle dans la manche, toujours inscrits et connectés. Sans
+ * votant attendu, le vote n'est pas complet (personne n'est là pour le clore).
+ */
+export function isVoteComplete(
+  voterIds: readonly string[],
+  expectedVoterIds: readonly string[],
+): boolean {
+  if (expectedVoterIds.length === 0) {
+    return false;
+  }
+  const voted = new Set(voterIds);
+  return expectedVoterIds.every((id) => voted.has(id));
 }

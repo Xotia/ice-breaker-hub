@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../../hub/AuthContext";
+import BackToHubButton from "../../../hub/BackToHubButton";
 import {
   createSession,
   joinSession,
@@ -86,9 +87,7 @@ export default function HomePage() {
 
   return (
     <div className="page home-page">
-      <button className="btn btn-ghost btn-back-hub" onClick={() => navigate("/")}>
-        ← Hub
-      </button>
+      <BackToHubButton />
       <h1>🎬 Faux-Culte</h1>
       <p className="subtitle">Le quiz des critiques de films cultes</p>
 

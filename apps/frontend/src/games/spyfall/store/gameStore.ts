@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import type {
   ISession,
   ISpyfallGame,
+  ISpyfallGameEnded,
   ISpyfallRole,
   ISpyfallRound,
   ISpyfallScore,
@@ -42,6 +43,14 @@ interface GameStore {
   voteResult: VoteResult | null;
   revealedRoles: ISpyfallRole[]; // rôles révélés en fin de manche
   scores: ISpyfallScore[];
+  /** Joueurs partis qui avaient un rôle dans la manche révélée (pour leurs pseudos). */
+  departedPlayers: IPlayer[];
+
+  // --- Fin de partie et hôte ---
+  /** Classement final ; non nul = partie terminée (écran de fin à la place du jeu). */
+  gameEnded: ISpyfallGameEnded | null;
+  /** Vrai quand le joueur vient de devenir hôte : affiche l'avis de changement d'hôte. */
+  hostNotice: boolean;
 
   // --- Feedback ---
   errorMessage: string | null; // dernier message d'erreur serveur (`error` event)
@@ -58,6 +67,13 @@ interface GameStore {
   setRevealedRoles: (roles: ISpyfallRole[]) => void;
   setScores: (scores: ISpyfallScore[]) => void;
   setError: (message: string | null) => void;
+  setDepartedPlayers: (players: IPlayer[]) => void;
+  /** Retire un joueur parti de la liste. */
+  removeDeparted: (playerId: string) => void;
+  /** Applique un changement d'hôte ; `myPlayerId` dit si c'est le joueur courant. */
+  applyHostChange: (hostPlayerId: string, myPlayerId: string | null) => void;
+  setGameEnded: (gameEnded: ISpyfallGameEnded) => void;
+  setHostNotice: (hostNotice: boolean) => void;
 
   /** Réinitialise l'état d'une manche (conserve session/players/isHost/scores). */
   resetRound: () => void;
@@ -74,14 +90,17 @@ const initialGameState = {
   voteState: EMPTY_VOTE_STATE,
   voteResult: null,
   revealedRoles: [] as ISpyfallRole[],
+  departedPlayers: [] as IPlayer[],
 };
 
-export const useGameStore = create<GameStore>((set) => ({
+export const useGameStore = create<GameStore>((set, get) => ({
   session: null,
   players: [],
   isHost: false,
   ...initialGameState,
   scores: [],
+  gameEnded: null,
+  hostNotice: false,
   errorMessage: null,
 
   setSession: (session) => set({ session }),
@@ -95,6 +114,22 @@ export const useGameStore = create<GameStore>((set) => ({
   setRevealedRoles: (revealedRoles) => set({ revealedRoles }),
   setScores: (scores) => set({ scores }),
   setError: (errorMessage) => set({ errorMessage }),
+  setDepartedPlayers: (departedPlayers) => set({ departedPlayers }),
+  removeDeparted: (playerId) =>
+    set({ players: get().players.filter((p) => p.id !== playerId) }),
+  applyHostChange: (hostPlayerId, myPlayerId) => {
+    const becameHost = myPlayerId === hostPlayerId && !get().isHost;
+    set({
+      players: get().players.map((p) => ({
+        ...p,
+        isHost: p.id === hostPlayerId,
+      })),
+      isHost: myPlayerId === hostPlayerId,
+      hostNotice: becameHost ? true : get().hostNotice,
+    });
+  },
+  setGameEnded: (gameEnded) => set({ gameEnded }),
+  setHostNotice: (hostNotice) => set({ hostNotice }),
 
   resetRound: () =>
     set({
@@ -103,6 +138,7 @@ export const useGameStore = create<GameStore>((set) => ({
       voteState: EMPTY_VOTE_STATE,
       voteResult: null,
       revealedRoles: [],
+      departedPlayers: [],
     }),
 
   reset: () =>
@@ -112,6 +148,8 @@ export const useGameStore = create<GameStore>((set) => ({
       isHost: false,
       ...initialGameState,
       scores: [],
+      gameEnded: null,
+      hostNotice: false,
       errorMessage: null,
     }),
 }));

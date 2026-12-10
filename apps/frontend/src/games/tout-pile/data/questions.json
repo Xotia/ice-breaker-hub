@@ -148,5 +148,357 @@
     "tolerance": 1,
     "category": "sciences",
     "source": "https://fr.wikipedia.org/wiki/Unit%C3%A9_astronomique"
+  },
+  {
+    "id": "q19",
+    "text": "Quelle est la hauteur de la tour Eiffel, antennes comprises, en mètres ?",
+    "answer": 330,
+    "tolerance": 5,
+    "category": "monuments",
+    "source": "https://fr.wikipedia.org/wiki/Tour_Eiffel"
+  },
+  {
+    "id": "q20",
+    "text": "En quelle année le mur de Berlin est-il tombé ?",
+    "answer": 1989,
+    "tolerance": 0,
+    "category": "histoire",
+    "source": "https://fr.wikipedia.org/wiki/Chute_du_mur_de_Berlin"
+  },
+  {
+    "id": "q21",
+    "text": "Quelle est l'altitude du mont Blanc, en mètres ?",
+    "answer": 4807,
+    "tolerance": 5,
+    "category": "geographie",
+    "source": "https://fr.wikipedia.org/wiki/Mont_Blanc"
+  },
+  {
+    "id": "q22",
+    "text": "Combien de pays sont membres de l'Union européenne ?",
+    "answer": 27,
+    "tolerance": 0,
+    "category": "geographie",
+    "source": "https://fr.wikipedia.org/wiki/%C3%89tats_membres_de_l%27Union_europ%C3%A9enne"
+  },
+  {
+    "id": "q23",
+    "text": "Quelle est la longueur de la Loire, en kilomètres ?",
+    "answer": 1006,
+    "tolerance": 10,
+    "category": "geographie",
+    "source": "https://fr.wikipedia.org/wiki/Loire"
+  },
+  {
+    "id": "q24",
+    "text": "En quelle année a eu lieu la première Coupe du monde de football ?",
+    "answer": 1930,
+    "tolerance": 0,
+    "category": "sport",
+    "source": "https://fr.wikipedia.org/wiki/Coupe_du_monde_de_football_1930"
+  },
+  {
+    "id": "q25",
+    "text": "Combien de touches compte un piano standard ?",
+    "answer": 88,
+    "tolerance": 0,
+    "category": "musique",
+    "source": "https://fr.wikipedia.org/wiki/Piano"
+  },
+  {
+    "id": "q26",
+    "text": "Combien d'étoiles figurent sur le drapeau des États-Unis ?",
+    "answer": 50,
+    "tolerance": 0,
+    "category": "geographie",
+    "source": "https://fr.wikipedia.org/wiki/Drapeau_des_%C3%89tats-Unis"
+  },
+  {
+    "id": "q27",
+    "text": "En quelle année le premier iPhone est-il sorti ?",
+    "answer": 2007,
+    "tolerance": 0,
+    "category": "technologie",
+    "source": "https://fr.wikipedia.org/wiki/IPhone"
+  },
+  {
+    "id": "q28",
+    "text": "Combien de minutes dure un match de rugby à XV, hors prolongations et arrêts de jeu ?",
+    "answer": 80,
+    "tolerance": 0,
+    "category": "sport",
+    "source": "https://fr.wikipedia.org/wiki/Rugby_%C3%A0_XV"
+  },
+  {
+    "id": "q29",
+    "text": "Combien de cases compte un échiquier ?",
+    "answer": 64,
+    "tolerance": 0,
+    "category": "jeux",
+    "source": "https://fr.wikipedia.org/wiki/%C3%89chiquier"
+  },
+  {
+    "id": "q30",
+    "text": "Quelle est la longueur officielle d'un marathon, en mètres ?",
+    "answer": 42195,
+    "tolerance": 50,
+    "category": "sport",
+    "source": "https://fr.wikipedia.org/wiki/Marathon_(sport)"
+  },
+  {
+    "id": "q31",
+    "text": "À combien de degrés Fahrenheit l'eau bout-elle, au niveau de la mer ?",
+    "answer": 212,
+    "tolerance": 0,
+    "category": "sciences",
+    "source": "https://fr.wikipedia.org/wiki/Degr%C3%A9_Fahrenheit"
+  },
+  {
+    "id": "q32",
+    "text": "Combien la France compte-t-elle de départements, outre-mer compris ?",
+    "answer": 101,
+    "tolerance": 0,
+    "category": "geographie",
+    "source": "https://fr.wikipedia.org/wiki/D%C3%A9partement_fran%C3%A7ais"
+  },
+  {
+    "id": "q33",
+    "text": "En quelle année a eu lieu le premier Tour de France ?",
+    "answer": 1903,
+    "tolerance": 0,
+    "category": "sport",
+    "source": "https://fr.wikipedia.org/wiki/Tour_de_France_1903"
+  },
+  {
+    "id": "q34",
+    "text": "Quelle est la vitesse de la lumière dans le vide, en kilomètres par seconde ?",
+    "answer": 299792,
+    "tolerance": 1000,
+    "category": "sciences",
+    "source": "https://fr.wikipedia.org/wiki/Vitesse_de_la_lumi%C3%A8re"
+  },
+  {
+    "id": "q35",
+    "text": "Quelle est la hauteur du Burj Khalifa, à Dubaï, en mètres ?",
+    "answer": 828,
+    "tolerance": 10,
+    "category": "monuments",
+    "source": "https://fr.wikipedia.org/wiki/Burj_Khalifa"
+  },
+  {
+    "id": "q36",
+    "text": "Combien de cartes compte un jeu de tarot ?",
+    "answer": 78,
+    "tolerance": 0,
+    "category": "jeux",
+    "source": "https://fr.wikipedia.org/wiki/Tarot"
+  },
+  {
+    "id": "q37",
+    "text": "En quelle année Napoléon Ier a-t-il été sacré empereur ?",
+    "answer": 1804,
+    "tolerance": 0,
+    "category": "histoire",
+    "source": "https://fr.wikipedia.org/wiki/Sacre_de_Napol%C3%A9on_Ier"
+  },
+  {
+    "id": "q38",
+    "text": "Quelle est la profondeur maximale de la fosse des Mariannes, en mètres ?",
+    "answer": 10984,
+    "tolerance": 100,
+    "category": "geographie",
+    "source": "https://fr.wikipedia.org/wiki/Fosse_des_Mariannes"
+  },
+  {
+    "id": "q39",
+    "text": "En quelle année la population mondiale a-t-elle atteint 8 milliards d'habitants, selon l'ONU ?",
+    "answer": 2022,
+    "tolerance": 0,
+    "category": "geographie",
+    "source": "https://fr.wikipedia.org/wiki/Population_mondiale"
+  },
+  {
+    "id": "q40",
+    "text": "Combien de cœurs a une pieuvre ?",
+    "answer": 3,
+    "tolerance": 0,
+    "category": "animaux",
+    "source": "https://fr.wikipedia.org/wiki/Pieuvre"
+  },
+  {
+    "id": "q41",
+    "text": "En quelle année le tunnel sous la Manche a-t-il été inauguré ?",
+    "answer": 1994,
+    "tolerance": 0,
+    "category": "histoire",
+    "source": "https://fr.wikipedia.org/wiki/Tunnel_sous_la_Manche"
+  },
+  {
+    "id": "q42",
+    "text": "Quelle est la longueur du tunnel sous la Manche, en kilomètres ?",
+    "answer": 50,
+    "tolerance": 1,
+    "category": "monuments",
+    "source": "https://fr.wikipedia.org/wiki/Tunnel_sous_la_Manche"
+  },
+  {
+    "id": "q43",
+    "text": "Combien de mois dure la gestation d'une éléphante ?",
+    "answer": 21,
+    "tolerance": 1,
+    "category": "animaux",
+    "source": "https://fr.wikipedia.org/wiki/%C3%89l%C3%A9phant"
+  },
+  {
+    "id": "q44",
+    "text": "En quelle année la tour Eiffel a-t-elle été inaugurée ?",
+    "answer": 1889,
+    "tolerance": 0,
+    "category": "monuments",
+    "source": "https://fr.wikipedia.org/wiki/Tour_Eiffel"
+  },
+  {
+    "id": "q45",
+    "text": "En quelle année le film Titanic de James Cameron est-il sorti ?",
+    "answer": 1997,
+    "tolerance": 0,
+    "category": "cinema",
+    "source": "https://fr.wikipedia.org/wiki/Titanic_(film,_1997)"
+  },
+  {
+    "id": "q46",
+    "text": "En quelle année le paquebot Titanic a-t-il fait naufrage ?",
+    "answer": 1912,
+    "tolerance": 0,
+    "category": "histoire",
+    "source": "https://fr.wikipedia.org/wiki/Titanic"
+  },
+  {
+    "id": "q47",
+    "text": "Combien de Coupes du monde de football l'équipe de France masculine a-t-elle gagnées ?",
+    "answer": 2,
+    "tolerance": 0,
+    "category": "sport",
+    "source": "https://fr.wikipedia.org/wiki/%C3%89quipe_de_France_de_football"
+  },
+  {
+    "id": "q48",
+    "text": "Quelle est la superficie de la Corse, en km² ?",
+    "answer": 8722,
+    "tolerance": 200,
+    "category": "geographie",
+    "source": "https://fr.wikipedia.org/wiki/Corse"
+  },
+  {
+    "id": "q49",
+    "text": "Quelle est l'altitude du mont Everest, en mètres ?",
+    "answer": 8849,
+    "tolerance": 20,
+    "category": "geographie",
+    "source": "https://fr.wikipedia.org/wiki/Everest"
+  },
+  {
+    "id": "q50",
+    "text": "Quel est le diamètre de la Terre à l'équateur, en kilomètres ?",
+    "answer": 12756,
+    "tolerance": 100,
+    "category": "sciences",
+    "source": "https://fr.wikipedia.org/wiki/Terre"
+  },
+  {
+    "id": "q51",
+    "text": "Combien de planètes compte le Système solaire ?",
+    "answer": 8,
+    "tolerance": 0,
+    "category": "sciences",
+    "source": "https://fr.wikipedia.org/wiki/Syst%C3%A8me_solaire"
+  },
+  {
+    "id": "q52",
+    "text": "Quelle est la température de surface du Soleil, en kelvins ?",
+    "answer": 5772,
+    "tolerance": 100,
+    "category": "sciences",
+    "source": "https://fr.wikipedia.org/wiki/Soleil"
+  },
+  {
+    "id": "q53",
+    "text": "En quelle année Wikipédia a-t-elle été créée ?",
+    "answer": 2001,
+    "tolerance": 0,
+    "category": "technologie",
+    "source": "https://fr.wikipedia.org/wiki/Wikip%C3%A9dia"
+  },
+  {
+    "id": "q54",
+    "text": "Combien de lettres compte l'alphabet grec ?",
+    "answer": 24,
+    "tolerance": 0,
+    "category": "langues",
+    "source": "https://fr.wikipedia.org/wiki/Alphabet_grec"
+  },
+  {
+    "id": "q55",
+    "text": "Quelle est la hauteur de la statue de la Liberté, socle compris, en mètres ?",
+    "answer": 93,
+    "tolerance": 3,
+    "category": "monuments",
+    "source": "https://fr.wikipedia.org/wiki/Statue_de_la_Libert%C3%A9"
+  },
+  {
+    "id": "q56",
+    "text": "En quelle année Disneyland Paris a-t-il ouvert ?",
+    "answer": 1992,
+    "tolerance": 0,
+    "category": "loisirs",
+    "source": "https://fr.wikipedia.org/wiki/Disneyland_Paris"
+  },
+  {
+    "id": "q57",
+    "text": "En quelle année le Rubik's Cube a-t-il été inventé ?",
+    "answer": 1974,
+    "tolerance": 0,
+    "category": "jeux",
+    "source": "https://fr.wikipedia.org/wiki/Rubik%27s_Cube"
+  },
+  {
+    "id": "q58",
+    "text": "Combien pèse en moyenne un cerveau humain adulte, en grammes ?",
+    "answer": 1400,
+    "tolerance": 150,
+    "category": "sciences",
+    "source": "https://fr.wikipedia.org/wiki/Cerveau_humain"
+  },
+  {
+    "id": "q59",
+    "text": "Combien de romans compte la saga Harry Potter écrite par J. K. Rowling ?",
+    "answer": 7,
+    "tolerance": 0,
+    "category": "litterature",
+    "source": "https://fr.wikipedia.org/wiki/Harry_Potter"
+  },
+  {
+    "id": "q60",
+    "text": "En quelle année Louis XIV est-il mort ?",
+    "answer": 1715,
+    "tolerance": 0,
+    "category": "histoire",
+    "source": "https://fr.wikipedia.org/wiki/Louis_XIV"
+  },
+  {
+    "id": "q61",
+    "text": "Combien de jours terrestres dure une année sur Mars ?",
+    "answer": 687,
+    "tolerance": 5,
+    "category": "sciences",
+    "source": "https://fr.wikipedia.org/wiki/Mars_(plan%C3%A8te)"
+  },
+  {
+    "id": "q62",
+    "text": "Combien de députés siègent à l'Assemblée nationale ?",
+    "answer": 577,
+    "tolerance": 0,
+    "category": "politique",
+    "source": "https://fr.wikipedia.org/wiki/Assembl%C3%A9e_nationale_(France)"
   }
 ]

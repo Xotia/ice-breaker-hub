@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../hub/AuthContext';
+import BackToHubButton from '../../../hub/BackToHubButton';
 import AvatarPicker from '../components/AvatarPicker';
 import { AVATARS } from '../lib/avatars';
 import { createSession, joinSession, sessionExists } from '../../../hub/sessionApi';
@@ -92,9 +93,7 @@ export default function HomePage() {
 
   return (
     <main className="page">
-      <button className="btn btn-ghost btn-back-hub" onClick={() => navigate('/')}>
-        ← Hub
-      </button>
+      <BackToHubButton />
 
       <h1>🕵️ Undercover</h1>
       <p className="tagline">Qui est l'infiltré ? Démasquez les Undercover et Mr. White.</p>

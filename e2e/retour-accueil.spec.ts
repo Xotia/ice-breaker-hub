@@ -1,0 +1,41 @@
+import { expect, test, type Page } from "@playwright/test";
+import { openPhone } from "./players";
+
+const RETOUR = { name: "← Retour aux jeux", exact: true } as const;
+
+/** Écran d'entrée de chaque jeu du hub, ouvert directement ou par invitation. */
+const ENTREES = [
+  { jeu: "Spyfall", chemin: "/spyfall" },
+  { jeu: "Spyfall, par invitation", chemin: "/spyfall?code=ABCDE" },
+  { jeu: "Undercover", chemin: "/undercover" },
+  { jeu: "Undercover, par invitation", chemin: "/undercover?code=ABCDE" },
+  { jeu: "Faux-Culte", chemin: "/fauxculte" },
+  { jeu: "Faux-Culte, par invitation", chemin: "/fauxculte?code=ABCDE" },
+  { jeu: "Tout Pile", chemin: "/tout-pile" },
+];
+
+/** Le bouton est visible, en tête de page, au-dessus du titre du jeu. */
+async function verifierPlace(page: Page): Promise<void> {
+  const bouton = page.getByRole("button", RETOUR);
+  await expect(bouton).toBeVisible();
+  const [boite, titre] = await Promise.all([
+    bouton.boundingBox(),
+    page.locator("h1").first().boundingBox(),
+  ]);
+  expect(boite && titre && boite.y < titre.y).toBe(true);
+  expect(boite!.height).toBeGreaterThanOrEqual(44);
+}
+
+for (const { jeu, chemin } of ENTREES) {
+  test(`${jeu} : le bouton de retour ramène au choix des jeux`, async ({
+    browser,
+  }) => {
+    const page = await openPhone(browser, chemin);
+    await verifierPlace(page);
+    await page.getByRole("button", RETOUR).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(
+      page.getByRole("heading", { name: /Ice-Breaker/ }),
+    ).toBeVisible();
+  });
+}

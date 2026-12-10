@@ -1,6 +1,9 @@
-import type { ISpyfallLocation } from '@spyfall/shared';
+import { SpyfallPhase, type ISpyfallLocation } from '@spyfall/shared';
+import { SPYFALL_LOCATIONS } from '../data/spyfall-locations';
 import {
   assignRoles,
+  departureEffect,
+  isVoteComplete,
   resolveBonusGuess,
   resolveVote,
   shuffle,
@@ -164,5 +167,59 @@ describe('resolveBonusGuess', () => {
     expect(
       resolveBonusGuess('  restaurant ', 'Restaurant', roles).correct,
     ).toBe(true);
+  });
+});
+
+describe('departureEffect', () => {
+  it("annule la manche si l'imposteur part avant la fin du vote", () => {
+    for (const phase of [
+      SpyfallPhase.ROLE_REVEAL,
+      SpyfallPhase.DISCUSSION,
+      SpyfallPhase.VOTE,
+    ]) {
+      expect(departureEffect(phase, true)).toBe('cancel-round');
+    }
+  });
+
+  it("clôt la manche sans bonus si l'imposteur part pendant sa devinette", () => {
+    expect(departureEffect(SpyfallPhase.BONUS_GUESS, true)).toBe('skip-bonus');
+  });
+
+  it('ne change rien pour un innocent, ni sur une manche déjà révélée', () => {
+    expect(departureEffect(SpyfallPhase.VOTE, false)).toBe('none');
+    expect(departureEffect(SpyfallPhase.BONUS_GUESS, false)).toBe('none');
+    expect(departureEffect(SpyfallPhase.ROUND_RESULTS, true)).toBe('none');
+  });
+});
+
+describe('isVoteComplete', () => {
+  it('attend chaque votant attendu', () => {
+    expect(isVoteComplete(['a', 'b'], ['a', 'b', 'c'])).toBe(false);
+    expect(isVoteComplete(['a', 'b', 'c'], ['a', 'b', 'c'])).toBe(true);
+  });
+
+  it('ignore les votes de joueurs qui ne sont plus attendus (partis ou coupés)', () => {
+    expect(isVoteComplete(['a', 'b', 'parti'], ['a', 'b', 'c'])).toBe(false);
+    expect(isVoteComplete(['a', 'parti'], ['a'])).toBe(true);
+  });
+
+  it("n'est jamais complet sans votant attendu", () => {
+    expect(isVoteComplete([], [])).toBe(false);
+  });
+});
+
+describe('SPYFALL_LOCATIONS', () => {
+  it('propose au moins 25 lieux, aux noms uniques', () => {
+    const names = SPYFALL_LOCATIONS.map((l) =>
+      l.name.trim().toLocaleLowerCase(),
+    );
+    expect(names.length).toBeGreaterThanOrEqual(25);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('donne à chaque lieu au moins 8 activités distinctes (7 innocents à 8 joueurs)', () => {
+    for (const location of SPYFALL_LOCATIONS) {
+      expect(new Set(location.activities).size).toBeGreaterThanOrEqual(8);
+    }
   });
 });

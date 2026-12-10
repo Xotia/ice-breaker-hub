@@ -642,11 +642,17 @@ input[type="range"] {
 }
 
 /* ===== BACK TO HUB ===== */
+/* Retour au choix des jeux : en tête de l'écran d'entrée de chaque jeu, même
+   libellé et même place partout (voir hub/BackToHubButton.tsx). Plein et
+   contrasté pour être vu du premier coup d'œil, avec une cible tactile de 48 px. */
 .btn-back-hub {
   align-self: flex-start;
-  font-size: 0.85rem;
-  padding: 6px 14px;
-  margin-bottom: -8px;
+  min-height: 48px;
+  padding: 10px 20px;
+  background: var(--bg3);
+  border: 2px solid var(--accent2);
+  color: var(--text);
+  font-size: 1rem;
 }
 
 /* ===== HUB ===== */

@@ -43,6 +43,10 @@ export class SpyfallRound {
   @Column({ type: 'text', nullable: true })
   accusedPlayerId: string | null;
 
+  // Manche annulée sans points : l'imposteur a quitté la partie avant la fin du vote.
+  @Column({ default: false })
+  cancelled: boolean;
+
   @ManyToOne(() => SpyfallGame, (game) => game.rounds)
   @JoinColumn({ name: 'gameId' })
   game: SpyfallGame;

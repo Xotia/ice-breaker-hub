@@ -17,9 +17,12 @@ import { SPYFALL_LOCATIONS } from '../data/spyfall-locations';
 import { DISCUSSION_DURATION_MS, MIN_PLAYERS } from './spyfall.constants';
 import {
   assignRoles,
+  departureEffect,
+  isVoteComplete,
   pickRandom,
   resolveBonusGuess,
   resolveVote,
+  type DepartureEffect,
 } from './spyfall-game.logic';
 
 // Résultat renvoyé par `resolveVotes` (consommé par la gateway à l'étape 5).
@@ -35,6 +38,15 @@ export interface BonusGuessResult {
   guessedLocation: string;
   actualLocation: string;
   scores: ISpyfallScore[];
+}
+
+// Conséquence d'un départ définitif sur la manche active (voir `handleDeparture`).
+export interface DepartureResult {
+  /** Manche active, `null` si aucune n'est en jeu ou si le partant n'y avait pas de rôle. */
+  roundId: string | null;
+  effect: DepartureEffect;
+  /** Phase de la manche après le départ. */
+  phase: SpyfallPhase | null;
 }
 
 // Récapitulatif complet d'une manche (tout révélé), pour l'écran de résultats.
@@ -65,6 +77,11 @@ export class SpyfallGameService {
     private readonly scoreRepository: Repository<SpyfallScore>,
     private readonly playerService: PlayerService,
   ) {}
+
+  /** Partie Spyfall d'une session, `null` si aucune n'a encore été créée. */
+  findGame(sessionId: string): Promise<SpyfallGame | null> {
+    return this.gameRepository.findOne({ where: { sessionId } });
+  }
 
   /** Crée la partie Spyfall d'une session si elle n'existe pas encore. */
   async getOrCreateGame(sessionId: string): Promise<SpyfallGame> {
@@ -117,6 +134,7 @@ export class SpyfallGameService {
         phaseEndsAt: null,
         guessedLocation: null,
         accusedPlayerId: null,
+        cancelled: false,
       }),
     );
 
@@ -172,6 +190,7 @@ export class SpyfallGameService {
   /** Passe la manche en phase DISCUSSION et fixe l'échéance serveur du timer. */
   async startDiscussion(roundId: string): Promise<SpyfallRound> {
     const round = await this.getRoundOrThrow(roundId);
+    this.assertPhase(round, SpyfallPhase.ROLE_REVEAL);
     const phaseEndsAt = new Date(Date.now() + DISCUSSION_DURATION_MS);
 
     await this.roundRepository.update(roundId, {
@@ -188,6 +207,7 @@ export class SpyfallGameService {
   /** Passe la manche en phase VOTE (typiquement à l'expiration du timer). */
   async startVote(roundId: string): Promise<SpyfallRound> {
     const round = await this.getRoundOrThrow(roundId);
+    this.assertPhase(round, SpyfallPhase.DISCUSSION);
     await this.roundRepository.update(roundId, {
       phase: SpyfallPhase.VOTE,
       phaseEndsAt: null,
@@ -198,12 +218,33 @@ export class SpyfallGameService {
     return this.getRoundOrThrow(roundId);
   }
 
-  /** Enregistre (ou écrase) le vote d'un joueur pour la manche. */
+  /**
+   * Enregistre (ou écrase) le vote d'un joueur pour la manche. Votant et accusé
+   * doivent avoir un rôle dans la manche et être toujours inscrits ; on ne vote
+   * pas pour soi.
+   */
   async castVote(
     roundId: string,
     voterId: string,
     votedPlayerId: string,
   ): Promise<SpyfallVote> {
+    const round = await this.getRoundOrThrow(roundId);
+    this.assertPhase(round, SpyfallPhase.VOTE);
+    if (voterId === votedPlayerId) {
+      throw new BadRequestException('Impossible de voter pour soi-même');
+    }
+    const [roles, present] = await Promise.all([
+      this.roleRepository.find({ where: { roundId } }),
+      this.presentPlayerIds(roundId),
+    ]);
+    const inRound = (id: string) =>
+      present.has(id) && roles.some((r) => r.playerId === id);
+    if (!inRound(voterId)) {
+      throw new BadRequestException('Vous ne participez pas à cette manche');
+    }
+    if (!inRound(votedPlayerId)) {
+      throw new BadRequestException("Ce joueur n'est plus dans la manche");
+    }
     const existing = await this.voteRepository.findOne({
       where: { roundId, voterId },
     });
@@ -232,16 +273,24 @@ export class SpyfallGameService {
    */
   async resolveVotes(roundId: string): Promise<VoteResolvedResult> {
     const round = await this.getRoundOrThrow(roundId);
-    const [roles, votes, game] = await Promise.all([
+    // Un vote déjà résolu ne l'est pas deux fois (points doublés).
+    this.assertPhase(round, SpyfallPhase.VOTE);
+    const [roles, votes, game, present] = await Promise.all([
       this.roleRepository.find({ where: { roundId } }),
       this.voteRepository.find({ where: { roundId } }),
       this.gameRepository.findOne({ where: { id: round.gameId } }),
+      this.presentPlayerIds(roundId),
     ]);
     if (!game) {
       throw new NotFoundException('SpyfallGame not found');
     }
 
-    const resolution = resolveVote(votes, roles);
+    // Un joueur parti ne marque plus de points ; l'imposteur parti a déjà
+    // annulé la manche (voir `handleDeparture`).
+    const resolution = resolveVote(
+      votes,
+      roles.filter((r) => present.has(r.playerId)),
+    );
     for (const { playerId, delta } of resolution.scoreDeltas) {
       await this.addPoints(game.sessionId, playerId, delta);
     }
@@ -270,6 +319,7 @@ export class SpyfallGameService {
     guessedLocation: string,
   ): Promise<BonusGuessResult> {
     const round = await this.getRoundOrThrow(roundId);
+    this.assertPhase(round, SpyfallPhase.BONUS_GUESS);
     const [roles, game] = await Promise.all([
       this.roleRepository.find({ where: { roundId } }),
       this.gameRepository.findOne({ where: { id: round.gameId } }),
@@ -329,12 +379,84 @@ export class SpyfallGameService {
    */
   async skipBonusGuess(roundId: string): Promise<void> {
     const round = await this.getRoundOrThrow(roundId);
+    this.assertPhase(round, SpyfallPhase.BONUS_GUESS);
     await this.roundRepository.update(roundId, {
       phase: SpyfallPhase.ROUND_RESULTS,
     });
     await this.gameRepository.update(round.gameId, {
       status: SpyfallPhase.ROUND_RESULTS,
     });
+  }
+
+  /**
+   * Vrai si le vote n'attend plus personne : chaque joueur qui a un rôle dans la
+   * manche, toujours inscrit et connecté, a voté.
+   */
+  async isVoteComplete(sessionId: string, roundId: string): Promise<boolean> {
+    const [roles, votes, players] = await Promise.all([
+      this.roleRepository.find({ where: { roundId } }),
+      this.voteRepository.find({ where: { roundId } }),
+      this.playerService.findBySessionId(sessionId),
+    ]);
+    const roleHolders = new Set(roles.map((r) => r.playerId));
+    const expected = players
+      .filter((p) => p.socketId && roleHolders.has(p.id))
+      .map((p) => p.id);
+    return isVoteComplete(
+      votes.map((v) => v.voterId),
+      expected,
+    );
+  }
+
+  /**
+   * Applique le départ définitif d'un joueur à la manche active : ses votes,
+   * émis ou reçus, sont retirés (ceux qui l'avaient désigné revotent). Si c'était
+   * l'imposteur, la manche est annulée sans points avant la fin du vote, ou close
+   * sans point bonus pendant sa devinette.
+   */
+  async handleDeparture(
+    sessionId: string,
+    playerId: string,
+  ): Promise<DepartureResult> {
+    const none: DepartureResult = {
+      roundId: null,
+      effect: 'none',
+      phase: null,
+    };
+    const round = await this.getActiveRound(sessionId);
+    if (!round || round.phase === SpyfallPhase.ROUND_RESULTS) {
+      return none;
+    }
+    const role = await this.roleRepository.findOne({
+      where: { roundId: round.id, playerId },
+    });
+    if (!role) {
+      return none; // arrivé en cours de manche : rien à retirer
+    }
+
+    await this.voteRepository.delete({ roundId: round.id, voterId: playerId });
+    await this.voteRepository.delete({
+      roundId: round.id,
+      votedPlayerId: playerId,
+    });
+
+    const effect = departureEffect(round.phase, role.isImposter);
+    if (effect === 'cancel-round') {
+      await this.roundRepository.update(round.id, {
+        phase: SpyfallPhase.ROUND_RESULTS,
+        phaseEndsAt: null,
+        cancelled: true,
+      });
+      await this.gameRepository.update(round.gameId, {
+        status: SpyfallPhase.ROUND_RESULTS,
+      });
+      return { roundId: round.id, effect, phase: SpyfallPhase.ROUND_RESULTS };
+    }
+    if (effect === 'skip-bonus') {
+      await this.skipBonusGuess(round.id);
+      return { roundId: round.id, effect, phase: SpyfallPhase.ROUND_RESULTS };
+    }
+    return { roundId: round.id, effect, phase: round.phase };
   }
 
   /** Récapitulatif complet d'une manche révélée (lieu, rôles, scores). */
@@ -383,6 +505,28 @@ export class SpyfallGameService {
         points: n,
       }),
     );
+  }
+
+  /** Joueurs toujours inscrits dans la session de la manche. */
+  private async presentPlayerIds(roundId: string): Promise<Set<string>> {
+    const round = await this.getRoundOrThrow(roundId);
+    const game = await this.gameRepository.findOne({
+      where: { id: round.gameId },
+    });
+    if (!game) {
+      return new Set();
+    }
+    const players = await this.playerService.findBySessionId(game.sessionId);
+    return new Set(players.map((p) => p.id));
+  }
+
+  /** Refuse une action qui n'a pas lieu dans la phase attendue de la manche. */
+  private assertPhase(round: SpyfallRound, expected: SpyfallPhase): void {
+    if (round.phase !== expected) {
+      throw new BadRequestException(
+        "Cette action n'est plus possible à ce moment de la manche",
+      );
+    }
   }
 
   private async getRoundOrThrow(roundId: string): Promise<SpyfallRound> {

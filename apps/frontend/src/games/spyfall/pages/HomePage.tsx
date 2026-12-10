@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../hub/AuthContext';
+import BackToHubButton from '../../../hub/BackToHubButton';
 import AvatarPicker, { AVATARS } from '../components/AvatarPicker';
 import { createSession, joinSession, sessionExists } from '../../../hub/sessionApi';
 import { useGameStore } from '../store/gameStore';
@@ -91,6 +92,8 @@ export default function HomePage() {
 
   return (
     <main className="page">
+      <BackToHubButton />
+
       <h1>🕵️ Spyfall</h1>
       <p className="tagline">Démasquez l'imposteur… ou passez inaperçu.</p>
 

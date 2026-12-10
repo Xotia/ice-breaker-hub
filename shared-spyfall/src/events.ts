@@ -3,6 +3,11 @@
 // Regroupe les événements obligatoires communs à tous les jeux (join-session,
 // game-state-sync, player-joined, player-left, error) et les événements
 // spécifiques Spyfall (voir §Étape 5 du PLAN_DEV_SPYFALL.md).
+//
+// Fin de partie et départs : mécanisme commun aux jeux en réseau (décision
+// 0002), mêmes noms de chaîne qu'Undercover : `leave-game`, `end-game`,
+// `game-ended`, `host-changed`, `players-updated`, et `player-left` (départ
+// définitif).
 
 export enum SpyfallEvents {
   // --- Obligatoires (communs à tous les jeux) ---
@@ -12,8 +17,26 @@ export enum SpyfallEvents {
   GAME_STATE_SYNC = 'game-state-sync',
   /** S→C : nouveau joueur — `{ player, players }` */
   PLAYER_JOINED = 'player-joined',
-  /** S→C : joueur déconnecté — `{ playerId }` */
+  /**
+   * S→C : un joueur a quitté définitivement la partie — `{ playerId }`. Une
+   * simple coupure n'émet pas ce signal : voir `PLAYERS_UPDATED`.
+   */
   PLAYER_LEFT = 'player-left',
+  /** S→C : liste des joueurs mise à jour (coupure ou retour d'un joueur) — `{ players }` */
+  PLAYERS_UPDATED = 'players-updated',
+  /** C→S : quitte définitivement la partie — `{ sessionId }`, acquitté par `{ ok }` */
+  LEAVE_GAME = 'leave-game',
+  /** C→S (hôte) : met fin à la partie pour tous, à tout moment — `{ sessionId }` */
+  END_GAME = 'end-game',
+  /**
+   * S→C : partie terminée (fin de l'hôte, ou moins de 3 joueurs restants une
+   * fois une manche lancée) — `ISpyfallGameEnded`. Aussi émis, ciblé, à un
+   * client qui rejoint une partie déjà terminée. Une manche en cours est
+   * annulée, sans points.
+   */
+  GAME_ENDED = 'game-ended',
+  /** S→C : un autre joueur devient hôte — `{ hostPlayerId }` */
+  HOST_CHANGED = 'host-changed',
   /** S→C : erreur — `{ message }` */
   ERROR = 'error',
 
@@ -40,7 +63,11 @@ export enum SpyfallEvents {
   VOTE_RESOLVED = 'vote-resolved',
   /** C→S (imposteur) : devinette du lieu — `{ roundId, guessedLocation }` */
   BONUS_GUESS = 'bonus-guess',
-  /** S→C : fin de manche, tout révélé — `{ round (location révélé), scores, roles }` */
+  /**
+   * S→C : fin de manche, tout révélé — `{ round (location révélé), scores,
+   * roles, departedPlayers }`. `departedPlayers` : joueurs partis qui avaient un
+   * rôle dans la manche (pour afficher leur pseudo).
+   */
   ROUND_ENDED = 'round-ended',
   /** C→S (hôte) : relance une manche — `{ sessionId }` */
   NEXT_ROUND = 'next-round',

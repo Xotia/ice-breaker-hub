@@ -21,6 +21,11 @@ export default defineConfig({
   webServer: {
     command: "node apps/backend/dist/main.js",
     url: `http://127.0.0.1:${PORT}/health`,
-    env: { PORT: String(PORT), DATABASE_PATH: ":memory:" },
+    // Discussion de Spyfall raccourcie à 8 s : le vote s'ouvre sans attendre 5 min.
+    env: {
+      PORT: String(PORT),
+      DATABASE_PATH: ":memory:",
+      SPYFALL_DISCUSSION_MS: "8000",
+    },
   },
 });

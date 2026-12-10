@@ -11,10 +11,14 @@ import { SpyfallEvents } from '@spyfall/shared';
 import { useAuth } from '../../../hub/AuthContext';
 import { connection, socket } from '../services/socket';
 import ConnectionOverlay from '../../../hub/ConnectionOverlay';
+import GameExitControls from '../../../hub/GameExitControls';
+import HostChangeNotice from '../../../hub/HostChangeNotice';
 import InvitePanel from '../../../hub/InvitePanel';
 import { useGameStore } from '../store/gameStore';
 import { useSocketEvents } from '../hooks/useSocketEvents';
 import PlayerList from '../components/PlayerList';
+import ErrorBanner from '../components/ErrorBanner';
+import GameEndedScreen from '../components/GameEndedScreen';
 
 const MIN_PLAYERS = 3;
 
@@ -26,6 +30,8 @@ export default function LobbyPage() {
   const players = useGameStore((s) => s.players);
   const isHost = useGameStore((s) => s.isHost);
   const round = useGameStore((s) => s.round);
+  const gameEnded = useGameStore((s) => s.gameEnded);
+  const hostNotice = useGameStore((s) => s.hostNotice);
 
   // Branche tous les listeners WebSocket (met à jour le store).
   useSocketEvents();
@@ -38,7 +44,7 @@ export default function LobbyPage() {
     }
     connection.enter(playerId, sessionId);
     // Pas de déconnexion au démontage : la connexion doit persister jusqu'à la
-    // page de jeu. Elle est fermée explicitement via « Quitter ».
+    // page de jeu. Elle est fermée par « Quitter la partie » ou « Retour à l'accueil ».
   }, [playerId, sessionId, navigate]);
 
   // La manche a démarré (round posé par `round-started`) → page de jeu.
@@ -53,10 +59,15 @@ export default function LobbyPage() {
     socket.emit(SpyfallEvents.START_GAME, { sessionId });
   }
 
-  function handleLeave() {
+  /** Départ enregistré côté serveur : on quitte la connexion et on revient à l'accueil. */
+  function handleLeft() {
     connection.leave();
     useGameStore.getState().reset();
     navigate('/spyfall');
+  }
+
+  if (gameEnded) {
+    return <GameEndedScreen />;
   }
 
   const enoughPlayers = players.length >= MIN_PLAYERS;
@@ -64,6 +75,11 @@ export default function LobbyPage() {
   return (
     <main className="page">
       <ConnectionOverlay connection={connection} />
+      <ErrorBanner />
+      <HostChangeNotice
+        visible={hostNotice}
+        onDismiss={() => useGameStore.getState().setHostNotice(false)}
+      />
       <h1>Salle d'attente</h1>
 
       {sessionId && <InvitePanel gamePath="/spyfall" code={sessionId} />}
@@ -96,9 +112,14 @@ export default function LobbyPage() {
         {!isHost && (
           <p className="hint">En attente que l'hôte lance la partie…</p>
         )}
-        <button className="btn btn-ghost" onClick={handleLeave}>
-          Quitter la partie
-        </button>
+        {sessionId && (
+          <GameExitControls
+            connection={connection}
+            sessionId={sessionId}
+            isHost={isHost}
+            onLeft={handleLeft}
+          />
+        )}
       </div>
     </main>
   );

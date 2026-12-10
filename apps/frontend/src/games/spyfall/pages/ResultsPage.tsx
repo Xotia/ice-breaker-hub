@@ -22,6 +22,7 @@ export default function ResultsPage() {
   const revealedRoles = useGameStore((s) => s.revealedRoles);
   const voteResult = useGameStore((s) => s.voteResult);
   const scores = useGameStore((s) => s.scores);
+  const departedPlayers = useGameStore((s) => s.departedPlayers);
 
   const hasResults =
     round?.phase === SpyfallPhase.ROUND_RESULTS && revealedRoles.length > 0;
@@ -47,7 +48,7 @@ export default function ResultsPage() {
       <RoundReveal
         round={round}
         roles={revealedRoles}
-        players={players}
+        players={[...players, ...departedPlayers]}
         voteResult={voteResult}
       />
       <Scoreboard scores={scores} players={players} currentPlayerId={playerId} />

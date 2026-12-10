@@ -62,6 +62,11 @@ export interface ISpyfallRound {
   phaseEndsAt: string | null; // ISO string (autorité serveur) ou null
   guessedLocation: string | null;
   accusedPlayerId: string | null;
+  /**
+   * Vrai si la manche a été annulée, sans points, parce que l'imposteur a
+   * quitté la partie avant la fin du vote.
+   */
+  cancelled: boolean;
 }
 
 /**
@@ -92,4 +97,11 @@ export interface ISpyfallScore {
 export interface ISpyfallLocation {
   name: string;
   activities: string[];
+}
+
+/** Classement final (payload `game-ended`). */
+export interface ISpyfallGameEnded {
+  scores: ISpyfallScore[];
+  /** Joueurs restants, plus les joueurs partis qui ont des points. */
+  players: IPlayer[];
 }

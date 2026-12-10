@@ -44,6 +44,12 @@ export default function RoundReveal({ round, roles, players, voteResult }: Props
     <section className="card round-reveal">
       <h2 className="vote-title">Fin de la manche {round.roundNumber}</h2>
 
+      {round.cancelled && (
+        <p className="hint">
+          L'imposteur a quitté la partie : manche annulée, sans points.
+        </p>
+      )}
+
       <div className="role-field">
         <span className="field-label">Le lieu mystère était</span>
         <p className="role-location">{round.location}</p>
@@ -63,32 +69,36 @@ export default function RoundReveal({ round, roles, players, voteResult }: Props
         ))}
       </div>
 
-      <div className="role-field">
-        <span className="field-label">Tentative bonus de l'imposteur</span>
-        {!bonusAttempted ? (
-          <p className="reveal-bonus">Aucune tentative (imposteur absent).</p>
-        ) : bonusCorrect ? (
-          <p className="reveal-bonus vote-result-win">
-            ✅ Lieu deviné (« {round.guessedLocation} ») : +1 point bonus.
-          </p>
-        ) : (
-          <p className="reveal-bonus vote-result-lose">
-            ❌ Lieu raté (« {round.guessedLocation} ») : pas de point bonus.
-          </p>
-        )}
-      </div>
+      {!round.cancelled && (
+        <>
+          <div className="role-field">
+            <span className="field-label">Tentative bonus de l'imposteur</span>
+            {!bonusAttempted ? (
+              <p className="reveal-bonus">Aucune tentative (imposteur absent).</p>
+            ) : bonusCorrect ? (
+              <p className="reveal-bonus vote-result-win">
+                ✅ Lieu deviné (« {round.guessedLocation} ») : +1 point bonus.
+              </p>
+            ) : (
+              <p className="reveal-bonus vote-result-lose">
+                ❌ Lieu raté (« {round.guessedLocation} ») : pas de point bonus.
+              </p>
+            )}
+          </div>
 
-      <div className="role-field">
-        <span className="field-label">Points de la manche</span>
-        <ul className="reveal-points">
-          {imposterDetected ? (
-            <li>🟢 Imposteur démasqué : chaque innocent marque 1 point.</li>
-          ) : (
-            <li>🕵️ Imposteur non démasqué : l'imposteur marque 1 point.</li>
-          )}
-          {bonusCorrect && <li>🎯 Bonus lieu deviné : l'imposteur marque 1 point.</li>}
-        </ul>
-      </div>
+          <div className="role-field">
+            <span className="field-label">Points de la manche</span>
+            <ul className="reveal-points">
+              {imposterDetected ? (
+                <li>🟢 Imposteur démasqué : chaque innocent marque 1 point.</li>
+              ) : (
+                <li>🕵️ Imposteur non démasqué : l'imposteur marque 1 point.</li>
+              )}
+              {bonusCorrect && <li>🎯 Bonus lieu deviné : l'imposteur marque 1 point.</li>}
+            </ul>
+          </div>
+        </>
+      )}
 
       <div className="role-field">
         <span className="field-label">Rôles de la manche</span>

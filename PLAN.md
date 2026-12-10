@@ -82,8 +82,7 @@ maj: 2026-12-10
 
 ## Étape 3 — Undercover, fin de partie et départs
 
-- **Statut** : en cours (code et 82 paires livrés le 2026-12-09 ; essai
-  manuel d'une manche à l'oral à faire)
+- **Statut** : validée (2026-12-10)
 - **Échéance** : 14 décembre
 - **Exigences** : E4, E17 (Undercover)
 - **Prérequis** : étape 2 validée
@@ -129,7 +128,7 @@ maj: 2026-12-10
 
 ## Étape 3 bis — Spyfall et Tout Pile
 
-- **Statut** : à faire
+- **Statut** : en cours (2026-12-10)
 - **Échéance** : 16 décembre
 - **Exigences** : E5, E7, E17 (Spyfall)
 - **Prérequis** : étape 3 validée
@@ -148,11 +147,21 @@ maj: 2026-12-10
   (`spyfall/pages/HomePage.tsx`) n'a aucun bouton ; Undercover, Tout Pile et
   Faux-Culte ont un petit bouton fantôme « ← Hub » (`.btn-back-hub`) en haut
   à gauche, peu visible, à rendre plus évident.
+- **État au 10/12** (compte rendu `docs/rapports/2026-12-10-etape-3-bis.md`) :
+  livrables faits, `npm test` passe (102 tests unitaires, 25 e2e). Spyfall a
+  « Fin de la partie » et « Quitter la partie » sur le mécanisme commun ;
+  l'imposteur qui quitte avant la fin du vote annule la manche, sans points
+  (règle tranchée par Claude, à confirmer). 25 lieux (dans
+  `apps/backend/src/games/spyfall/data/`, pas dans `shared-spyfall/src/`),
+  62 questions sourcées, bouton « ← Retour aux jeux » sur l'écran d'entrée des
+  quatre jeux. Reste avant validation : la relecture des 13 lieux et
+  44 questions ajoutés, et une partie de Spyfall sur de vrais téléphones.
 - **Tests** : un e2e de partie complète par jeu ; pour Spyfall, l'hôte quitte
   et la partie continue, « Fin de la partie » mène au classement ; pour chaque
   jeu du hub, le bouton de retour de l'écran d'entrée ramène au choix des
   jeux, y compris en arrivant par un lien d'invitation. Manuel (Kévin) : relire
-  les lieux et les questions ajoutés.
+  les lieux et les questions ajoutés ; une partie de Spyfall sur de vrais
+  téléphones, avec « Quitter » et « Fin de la partie ».
 - **Fichiers** : le rapport de revue, `apps/*/src/games/spyfall/`,
   `shared-spyfall/src/`,
   `apps/frontend/src/games/tout-pile/data/README.md`,

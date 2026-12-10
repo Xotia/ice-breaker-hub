@@ -17,6 +17,8 @@ import { SpyfallEvents, SpyfallPhase } from '@spyfall/shared';
 import { useAuth } from '../../../hub/AuthContext';
 import { connection, socket } from '../services/socket';
 import ConnectionOverlay from '../../../hub/ConnectionOverlay';
+import GameExitControls from '../../../hub/GameExitControls';
+import HostChangeNotice from '../../../hub/HostChangeNotice';
 import { getLocations } from '../services/api';
 import { useGameStore } from '../store/gameStore';
 import { useSocketEvents } from '../hooks/useSocketEvents';
@@ -28,6 +30,8 @@ import VoteResult from '../components/VoteResult';
 import BonusGuessPanel from '../components/BonusGuessPanel';
 import RoundReveal from '../components/RoundReveal';
 import Scoreboard from '../components/Scoreboard';
+import ErrorBanner from '../components/ErrorBanner';
+import GameEndedScreen from '../components/GameEndedScreen';
 
 export default function GamePage() {
   const { id: sessionId } = useParams<{ id: string }>();
@@ -42,6 +46,9 @@ export default function GamePage() {
   const voteResult = useGameStore((s) => s.voteResult);
   const revealedRoles = useGameStore((s) => s.revealedRoles);
   const scores = useGameStore((s) => s.scores);
+  const departedPlayers = useGameStore((s) => s.departedPlayers);
+  const gameEnded = useGameStore((s) => s.gameEnded);
+  const hostNotice = useGameStore((s) => s.hostNotice);
 
   const [locations, setLocations] = useState<string[]>([]);
 
@@ -79,20 +86,53 @@ export default function GamePage() {
     socket.emit(SpyfallEvents.NEXT_ROUND, { sessionId });
   }
 
-  // Manche non encore reçue (ex : rechargement direct de la page).
+  /** Départ enregistré côté serveur : on quitte la connexion et on revient à l'accueil. */
+  function handleLeft() {
+    connection.leave();
+    useGameStore.getState().reset();
+    navigate('/spyfall');
+  }
+
+  const exitControls = sessionId && (
+    <div className="lobby-footer">
+      <GameExitControls
+        connection={connection}
+        sessionId={sessionId}
+        isHost={isHost}
+        onLeft={handleLeft}
+      />
+    </div>
+  );
+
+  if (gameEnded) {
+    return <GameEndedScreen />;
+  }
+
+  // Manche non encore reçue (ex : rechargement direct de la page), ou joueur
+  // arrivé en cours de manche : il attend la suivante.
   if (!round || !myRole || !playerId) {
     return (
       <main className="page">
         <ConnectionOverlay connection={connection} />
+        <ErrorBanner />
         <h1>Partie en cours</h1>
         <p className="hint">Chargement de votre rôle…</p>
+        {exitControls}
       </main>
     );
   }
 
+  // Pseudos des joueurs partis, pour la révélation de la manche.
+  const everyone = [...players, ...departedPlayers];
+
   return (
     <main className="page">
       <ConnectionOverlay connection={connection} />
+      <ErrorBanner />
+      <HostChangeNotice
+        visible={hostNotice}
+        onDismiss={() => useGameStore.getState().setHostNotice(false)}
+      />
       <div className="game-header">
         <h1>Manche {round.roundNumber}</h1>
         {phase === SpyfallPhase.DISCUSSION && <Timer phaseEndsAt={round.phaseEndsAt} />}
@@ -148,7 +188,7 @@ export default function GamePage() {
           <RoundReveal
             round={round}
             roles={revealedRoles}
-            players={players}
+            players={everyone}
             voteResult={voteResult}
           />
           <Scoreboard scores={scores} players={players} currentPlayerId={playerId} />
@@ -163,6 +203,8 @@ export default function GamePage() {
           </section>
         </>
       )}
+
+      {exitControls}
     </main>
   );
 }

@@ -10,10 +10,12 @@ import {
   SpyfallPhase,
   type IPlayer,
   type ISession,
+  type ISpyfallGameEnded,
   type ISpyfallRole,
   type ISpyfallRound,
   type ISpyfallScore,
 } from '@spyfall/shared';
+import { useAuth } from '../../../hub/AuthContext';
 import { socket } from '../services/socket';
 import { useGameStore } from '../store/gameStore';
 
@@ -29,6 +31,12 @@ interface PlayerJoinedPayload {
 }
 interface PlayerLeftPayload {
   playerId: string;
+}
+interface PlayersUpdatedPayload {
+  players: IPlayer[];
+}
+interface HostChangedPayload {
+  hostPlayerId: string;
 }
 interface RoundStartedPayload {
   round: ISpyfallRound;
@@ -51,9 +59,12 @@ interface RoundEndedPayload {
   round: ISpyfallRound;
   roles: ISpyfallRole[];
   scores: ISpyfallScore[];
+  departedPlayers: IPlayer[];
 }
 
 export function useSocketEvents(): void {
+  const { playerId: myPlayerId } = useAuth();
+
   useEffect(() => {
     const store = useGameStore.getState;
 
@@ -67,8 +78,22 @@ export function useSocketEvents(): void {
       store().setPlayers(players);
     };
 
+    // Départ définitif. Une simple coupure arrive par `PLAYERS_UPDATED` : le
+    // joueur reste alors dans la liste.
     const onPlayerLeft = ({ playerId }: PlayerLeftPayload) => {
-      store().setPlayers(store().players.filter((p) => p.id !== playerId));
+      store().removeDeparted(playerId);
+    };
+
+    const onPlayersUpdated = ({ players }: PlayersUpdatedPayload) => {
+      store().setPlayers(players);
+    };
+
+    const onHostChanged = ({ hostPlayerId }: HostChangedPayload) => {
+      store().applyHostChange(hostPlayerId, myPlayerId);
+    };
+
+    const onGameEnded = (payload: ISpyfallGameEnded) => {
+      store().setGameEnded(payload);
     };
 
     const onRoundStarted = ({ round, players }: RoundStartedPayload) => {
@@ -81,6 +106,7 @@ export function useSocketEvents(): void {
       store().setVoteState({ votesCount: 0, hasVoted: [] });
       store().setVoteResult(null);
       store().setRevealedRoles([]);
+      store().setDepartedPlayers([]);
     };
 
     const onYourRole = (role: ISpyfallRole) => {
@@ -112,10 +138,11 @@ export function useSocketEvents(): void {
       }
     };
 
-    const onRoundEnded = ({ round, roles, scores }: RoundEndedPayload) => {
+    const onRoundEnded = ({ round, roles, scores, departedPlayers }: RoundEndedPayload) => {
       store().setRound(round);
       store().setRevealedRoles(roles);
       store().setScores(scores);
+      store().setDepartedPlayers(departedPlayers ?? []);
     };
 
     const onError = ({ message }: { message: string }) => {
@@ -125,6 +152,9 @@ export function useSocketEvents(): void {
     socket.on(SpyfallEvents.GAME_STATE_SYNC, onGameStateSync);
     socket.on(SpyfallEvents.PLAYER_JOINED, onPlayerJoined);
     socket.on(SpyfallEvents.PLAYER_LEFT, onPlayerLeft);
+    socket.on(SpyfallEvents.PLAYERS_UPDATED, onPlayersUpdated);
+    socket.on(SpyfallEvents.HOST_CHANGED, onHostChanged);
+    socket.on(SpyfallEvents.GAME_ENDED, onGameEnded);
     socket.on(SpyfallEvents.ROUND_STARTED, onRoundStarted);
     socket.on(SpyfallEvents.YOUR_ROLE, onYourRole);
     socket.on(SpyfallEvents.PHASE_CHANGED, onPhaseChanged);
@@ -138,6 +168,9 @@ export function useSocketEvents(): void {
       socket.off(SpyfallEvents.GAME_STATE_SYNC, onGameStateSync);
       socket.off(SpyfallEvents.PLAYER_JOINED, onPlayerJoined);
       socket.off(SpyfallEvents.PLAYER_LEFT, onPlayerLeft);
+      socket.off(SpyfallEvents.PLAYERS_UPDATED, onPlayersUpdated);
+      socket.off(SpyfallEvents.HOST_CHANGED, onHostChanged);
+      socket.off(SpyfallEvents.GAME_ENDED, onGameEnded);
       socket.off(SpyfallEvents.ROUND_STARTED, onRoundStarted);
       socket.off(SpyfallEvents.YOUR_ROLE, onYourRole);
       socket.off(SpyfallEvents.PHASE_CHANGED, onPhaseChanged);
@@ -147,5 +180,5 @@ export function useSocketEvents(): void {
       socket.off(SpyfallEvents.ROUND_ENDED, onRoundEnded);
       socket.off(SpyfallEvents.ERROR, onError);
     };
-  }, []);
+  }, [myPlayerId]);
 }

@@ -219,8 +219,15 @@ Conventions :
 
 - Toutes les routes du jeu commencent par `/mon-jeu`.
 - La route racine du jeu (`/mon-jeu`) est sa page d'entrée.
-- Ajoute un bouton retour « ← Hub » (`onClick={() => navigate("/")}`) sur la
-  page d'entrée, comme dans `HomePage.tsx`.
+- **Règle : bouton de retour au choix des jeux.** L'écran d'entrée du jeu
+  (pseudo, création ou jonction d'une partie) affiche
+  [`<BackToHubButton />`](../apps/frontend/src/hub/BackToHubButton.tsx) en
+  **premier élément de la page, au-dessus du titre**. Libellé et style sont
+  communs à tous les jeux (« ← Retour aux jeux », classe `.btn-back-hub`) : ne
+  pas en créer de variante. Il mène toujours à `/`, y compris pour un joueur
+  arrivé par un lien d'invitation, sans historique à remonter. Un e2e le vérifie
+  pour chaque jeu dans `e2e/retour-accueil.spec.ts` : ajoute-y l'entrée de ton
+  jeu (et sa variante `?code=` s'il se joue en réseau).
 - La route catch-all `<Route path="*" element={<Navigate to="/" replace />} />`
   existante gère déjà les chemins inconnus.
 
@@ -312,7 +319,7 @@ export class AppModule {}
 2. Le backend démarre sans erreur (ton module et tes entités sont chargés).
 3. Ouvre `http://localhost:5173` → la carte de ton jeu apparaît sur le hub.
 4. Clique dessus → tu arrives sur `/mon-jeu`.
-5. Le bouton « ← Hub » ramène à `/`.
+5. Le bouton « ← Retour aux jeux » ramène à `/`, y compris depuis `/mon-jeu?code=ABCDE`.
 6. La connexion WebSocket s'établit bien sur le namespace `/mon-jeu` (vérifie
    dans l'onglet Réseau du navigateur, ou les logs Socket.IO) et n'interfère pas
    avec `/fauxculte`.
@@ -330,6 +337,7 @@ export class AppModule {}
 | Namespace WebSocket (front)    | `services/socket.ts`                                | `createGameConnection("/mon-jeu")`            |
 | Carte sur le hub               | `hub/HubPage.tsx`                                   | Ajouter une entrée dans `GAMES`               |
 | Routes                         | `App.tsx`                                           | Ajouter les routes préfixées `/mon-jeu`       |
+| Retour au choix des jeux       | page d'entrée du jeu                                | `<BackToHubButton />` au-dessus du titre      |
 | Câblage backend                | `app.module.ts`                                     | Ajouter entités + `MonJeuModule`              |
 
 Aucun fichier de Faux-Culte ni du socle partagé (`auth/`, `AuthContext`,

@@ -23,3 +23,8 @@ Date : 2026-12-09. Statut : acceptée.
 - **Contrat** : les noms d'événements (`leave-game`, `end-game`, `game-ended`,
   `host-changed`, `players-updated`, `player-left`) sont communs ; Spyfall les
   reprend tels quels.
+- **Spyfall** (2026-12-10, étape 3 bis) : même service, même file, mêmes
+  événements. Règle propre au jeu : l'imposteur qui quitte avant la fin du vote
+  annule la manche sans points (`spyfall_round.cancelled`) ; pendant sa
+  devinette, la manche se termine sans point bonus. Un innocent qui quitte
+  emporte ses votes et ceux qui le désignaient.

@@ -3,6 +3,7 @@
 
 import { useNavigate } from "react-router-dom";
 import PlayerAvatar from "../../../components/shared/PlayerAvatar";
+import BackToHubButton from "../../../hub/BackToHubButton";
 import { useGameStore, type TeamId } from "../store/gameStore";
 
 const COLORS = [
@@ -71,9 +72,7 @@ export default function HomePage() {
 
   return (
     <main className="page">
-      <button className="btn btn-ghost btn-back-hub" onClick={() => navigate("/")}>
-        ← Hub
-      </button>
+      <BackToHubButton />
 
       <h1>🎯 Tout Pile</h1>
       <p className="subtitle">
