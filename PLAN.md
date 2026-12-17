@@ -3,7 +3,7 @@ slug: ice-breaker
 commande_test: "npm test"
 commande_deploiement: "git pull && sudo docker compose up -d --build"
 valide: oui
-maj: 2026-12-10
+maj: 2026-12-17
 ---
 
 # Ice-Breaker — plan
@@ -128,7 +128,7 @@ maj: 2026-12-10
 
 ## Étape 3 bis — Spyfall et Tout Pile
 
-- **Statut** : en cours (2026-12-10)
+- **Statut** : validée (2026-12-17)
 - **Échéance** : 16 décembre
 - **Exigences** : E5, E7, E17 (Spyfall)
 - **Prérequis** : étape 3 validée
@@ -159,6 +159,11 @@ maj: 2026-12-10
   affichée ; Spyfall à 54 lieux, tirés sans répétition dans une partie. Reste
   avant validation : une partie de Spyfall sur de vrais téléphones, la règle de
   l'imposteur qui quitte, et un coup d'œil aux activités des 29 derniers lieux.
+- **Validation au 17/12** (même compte rendu) : partie sur vrais téléphones
+  bonne ; règle de l'imposteur qui quitte confirmée par Kévin ; activités
+  relues ; partie à 5 simulée par Playwright. Deux défauts d'affichage du vote
+  et de la devinette de l'imposteur corrigés (`0ab0d18`) et couverts par les
+  e2e. `npm test` passe (105 tests unitaires, 25 e2e).
 - **Tests** : un e2e de partie complète par jeu ; pour Spyfall, l'hôte quitte
   et la partie continue, « Fin de la partie » mène au classement ; pour chaque
   jeu du hub, le bouton de retour de l'écran d'entrée ramène au choix des
@@ -181,7 +186,8 @@ maj: 2026-12-10
   séparé et sans NestJS : le garder tel quel derrière la même adresse, sans le
   réécrire, sauf si la revue montre un blocage.
 - **Tests** : tests du serveur de When I Dream ; e2e accueil → partie → scores.
-- **Fichiers** : `E:/source/when-I-dream/apps/`,
+- **Fichiers** : `apps/` du dépôt When I Dream (`E:/source/when-I-dream` sur
+  le PC, `/home/coder/projects/when-i-dream` sur la machine de dev),
   `apps/frontend/src/hub/HubPage.tsx`, `compose.yml`
 
 ## Étape 5 — Time's Up
