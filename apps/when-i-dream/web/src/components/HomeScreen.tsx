@@ -8,8 +8,12 @@ interface HomeScreenProps {
 
 export function HomeScreen({ error, onCreate, onJoin }: HomeScreenProps) {
   const [name, setName] = useState("");
-  const [code, setCode] = useState("");
-  const [showJoinField, setShowJoinField] = useState(false);
+  // Code présent dans l'adresse : le joueur arrive par le lien ou le QR code d'une partie.
+  const [invitedCode] = useState(
+    () => new URLSearchParams(window.location.search).get("code")?.toUpperCase() ?? "",
+  );
+  const [code, setCode] = useState(invitedCode);
+  const [showJoinField, setShowJoinField] = useState(invitedCode !== "");
 
   const trimmedName = name.trim();
   const canSubmit = trimmedName.length > 0;

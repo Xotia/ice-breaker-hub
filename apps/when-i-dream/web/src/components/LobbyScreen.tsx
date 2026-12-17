@@ -1,5 +1,6 @@
 import { MAX_PLAYERS, MIN_PLAYERS, type Room } from "@when-i-dream/shared";
 import { ConnectionStatus } from "./ConnectionStatus";
+import { InvitePanel } from "./InvitePanel";
 import { PlayerConnectionBadge } from "./PlayerConnectionBadge";
 
 interface LobbyScreenProps {
@@ -24,10 +25,7 @@ export function LobbyScreen({
 
   return (
     <div className="lobby">
-      <div className="lobby__code" aria-label="Code de la partie" data-testid="lobby-code">
-        {room.code}
-      </div>
-      <p className="lobby__hint">Partagez ce code avec les autres joueurs.</p>
+      <InvitePanel code={room.code} />
 
       <ul className="lobby__players" data-testid="lobby-player-list">
         {room.players.map((player) => (

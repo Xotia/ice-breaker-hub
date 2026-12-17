@@ -184,6 +184,50 @@ body {
   color: #94a3b8;
 }
 
+.invite {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.invite__code-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.invite__qr {
+  display: block;
+  margin: 0.5rem auto 0;
+  border-radius: 0.5rem;
+}
+
+.invite__share-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 0.5rem;
+}
+
+.invite__share-row .button {
+  padding: 0.6rem 0.5rem;
+  font-size: 0.9rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.invite__whatsapp {
+  background-color: #25d366;
+  border-color: #25d366;
+  color: #0b2e17;
+}
+
+.invite__sms {
+  background-color: #0ea5e9;
+  border-color: #0ea5e9;
+  color: #0b1d2e;
+}
+
 .lobby__players {
   list-style: none;
   margin: 0;

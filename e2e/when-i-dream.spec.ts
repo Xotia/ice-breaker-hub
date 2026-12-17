@@ -25,12 +25,18 @@ async function ouvrirSalon(browser: Browser, erreurs: string[]): Promise<Page[]>
   expect(code).toMatch(/^[A-Z0-9]{5}$/);
 
   const pages = [host];
-  for (const pseudo of PSEUDOS.slice(1)) {
-    const page = await openPhone(browser, "/when-i-dream/");
+  for (const [rang, pseudo] of PSEUDOS.slice(1).entries()) {
+    // Le premier invité tape le code, les suivants arrivent par le lien d'invitation.
+    const parLien = rang > 0;
+    const page = await openPhone(browser, parLien ? `/when-i-dream/?code=${code}` : "/when-i-dream/");
     surveillerErreurs([page], erreurs);
     await page.getByTestId("home-name-input").fill(pseudo);
-    await page.getByTestId("home-toggle-join-button").click();
-    await page.getByTestId("home-join-code-input").fill(code);
+    if (parLien) {
+      await expect(page.getByTestId("home-join-code-input")).toHaveValue(code);
+    } else {
+      await page.getByTestId("home-toggle-join-button").click();
+      await page.getByTestId("home-join-code-input").fill(code);
+    }
     await page.getByTestId("home-join-button").click();
     await expect(page.getByTestId("lobby-code")).toHaveText(code);
     pages.push(page);
@@ -99,4 +105,24 @@ test("When I Dream : un joueur qui recharge la page retrouve sa partie", async (
     await expect(page.getByTestId("day-screen")).toBeVisible({ timeout: 30_000 });
   }
   expect(erreurs, erreurs.join("\n")).toEqual([]);
+});
+
+test("When I Dream : l'hôte copie le code de la partie", async ({ browser }) => {
+  const host = await openPhone(browser, "/when-i-dream/");
+  await host.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", { value: undefined }),
+  );
+  await host.reload();
+  await host.getByTestId("home-name-input").fill("Ana");
+  await host.getByTestId("home-create-button").click();
+  const code = (await host.getByTestId("lobby-code").textContent())?.trim() ?? "";
+
+  await host.evaluate(() =>
+    document.addEventListener("copy", () => {
+      document.title = String((document.activeElement as HTMLTextAreaElement).value);
+    }),
+  );
+  await host.getByRole("button", { name: "Copier", exact: true }).click();
+  await expect(host.getByRole("button", { name: "✓ Copié !" })).toBeVisible();
+  expect(await host.title()).toBe(code);
 });
