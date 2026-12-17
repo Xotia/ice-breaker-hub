@@ -178,7 +178,13 @@ maj: 2026-12-17
 
 ## Étape 4 — When I Dream dans le hub
 
-- **Statut** : à faire
+- **Statut** : en cours (2026-12-17)
+- **État au 17/12** (compte rendu `docs/rapports/2026-12-17-etape-4.md`,
+  décision 0003) : jeu copié dans `apps/when-i-dream/`, servi par le backend
+  sous `/when-i-dream/`, carte sur l'accueil, bouton « ← Retour aux jeux ».
+  `npm test` passe (105 + 15 tests unitaires, 28 e2e). Reste avant
+  validation : construire l'image Docker et déployer sur le NAS, puis une
+  partie sur de vrais téléphones.
 - **Échéance** : 17 décembre
 - **Exigences** : E1, E8
 - **Prérequis** : étape 2 validée

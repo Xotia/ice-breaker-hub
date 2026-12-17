@@ -26,6 +26,8 @@ export default defineConfig({
       PORT: String(PORT),
       DATABASE_PATH: ":memory:",
       SPYFALL_DISCUSSION_MS: "8000",
+      // Nuit de When I Dream raccourcie à 8 s (120 s en vrai).
+      WHEN_I_DREAM_NIGHT_MS: "8000",
     },
   },
 });

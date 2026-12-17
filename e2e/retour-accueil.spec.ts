@@ -12,6 +12,7 @@ const ENTREES = [
   { jeu: "Faux-Culte", chemin: "/fauxculte" },
   { jeu: "Faux-Culte, par invitation", chemin: "/fauxculte?code=ABCDE" },
   { jeu: "Tout Pile", chemin: "/tout-pile" },
+  { jeu: "When I Dream", chemin: "/when-i-dream/" },
 ];
 
 /** Le bouton est visible, en tête de page, au-dessus du titre du jeu. */

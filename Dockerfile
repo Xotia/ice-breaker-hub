@@ -6,6 +6,9 @@ COPY apps/frontend/package.json apps/frontend/
 COPY shared/package.json shared/
 COPY shared-spyfall/package.json shared-spyfall/
 COPY shared-undercover/package.json shared-undercover/
+COPY apps/when-i-dream/shared/package.json apps/when-i-dream/shared/
+COPY apps/when-i-dream/server/package.json apps/when-i-dream/server/
+COPY apps/when-i-dream/web/package.json apps/when-i-dream/web/
 RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build && npm prune --omit=dev --no-audit --no-fund

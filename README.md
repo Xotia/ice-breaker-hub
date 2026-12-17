@@ -10,6 +10,8 @@ une session, les autres joueurs la rejoignent avec un code.
 - **Spyfall** — jeu de déduction sociale : retrouvez l'espion parmi vous.
 - **Undercover** — jeu de déduction sociale par les mots. Règles complètes :
   [docs/UNDERCOVER_RULES.md](docs/UNDERCOVER_RULES.md).
+- **When I Dream** — le rêveur, les yeux fermés, devine les mots que les
+  esprits lui soufflent. Règles : [apps/when-i-dream/RULES.md](apps/when-i-dream/RULES.md).
 
 ## Stack technique
 
@@ -20,6 +22,28 @@ Monorepo npm workspaces :
 - **`shared`**, **`shared-spyfall`**, **`shared-undercover`** — packages de
   types et évènements Socket.IO partagés entre frontend et backend, un par jeu
   (ex. `@undercover/shared`)
+
+## When I Dream
+
+Le jeu vit dans `apps/when-i-dream/` (`server/`, `web/`, `shared/`), avec ses
+propres packages `@when-i-dream/*`. Il tourne **dans le processus du backend**,
+sur le même port : le serveur de jeu s'attache au serveur HTTP du hub
+(`attachWhenIDream`, chargé par `import()` dynamique dans
+`apps/backend/src/common/when-i-dream.ts`), ses sockets sont sur
+`/when-i-dream/socket.io` et son front compilé est servi sous `/when-i-dream/`
+(sans service worker). La carte du hub fait un chargement de page complet.
+
+- Build : `npm run build` compile `shared`, `server` puis `web` du jeu avant le
+  backend (`build:when-i-dream`).
+- Développement : `npm run dev` (hub + backend sur 3000), puis
+  `npm run dev:when-i-dream` pour le front du jeu sur
+  `http://localhost:5174/when-i-dream/` (proxy des sockets vers le backend).
+  Après une modification de `server/` ou `shared/`, relancer leur build
+  (`npm run build:when-i-dream`, `npm run build --workspace=@when-i-dream/shared`)
+  puis le backend.
+- `WHEN_I_DREAM_NIGHT_MS` : durée de la nuit en ms (120000 par défaut, 8000 dans
+  les tests e2e).
+- Les cartes sont dans `apps/when-i-dream/server/data/*.json`.
 
 ## Prérequis
 
@@ -89,6 +113,7 @@ Secours sur un PC, sans Docker : `npm run build`, puis `npm start`, et
 apps/
   backend/            # API NestJS + WebSockets (un module par jeu)
   frontend/            # Application React (un dossier par jeu sous src/games/)
+  when-i-dream/        # When I Dream : server/, web/, shared/ (servi sous /when-i-dream/)
 shared/                # Types partagés Faux-Culte (@fauxculte/shared)
 shared-spyfall/        # Types partagés Spyfall (@spyfall/shared)
 shared-undercover/     # Types partagés Undercover (@undercover/shared)

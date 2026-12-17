@@ -1,0 +1,543 @@
+:root {
+  color-scheme: light dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100dvh;
+  padding: calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right))
+    calc(1rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
+}
+
+.app__container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 480px;
+}
+
+.app__title {
+  font-size: 1.5rem;
+  text-align: center;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.connection-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background-color: #1e293b;
+  font-size: 0.95rem;
+}
+
+.connection-status__dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background-color: #ef4444;
+  flex-shrink: 0;
+}
+
+.connection-status--connected .connection-status__dot {
+  background-color: #22c55e;
+}
+
+.home,
+.lobby,
+.role {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.home__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.home__field input {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid #334155;
+  background-color: #1e293b;
+  color: #f8fafc;
+  font-size: 1rem;
+}
+
+.home__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.home__join {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.home__error,
+.lobby__error {
+  color: #f87171;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.85rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid #334155;
+  background-color: #1e293b;
+  color: #f8fafc;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button--primary {
+  background-color: #6366f1;
+  border-color: #6366f1;
+}
+
+/* Retour au hub des jeux : même libellé et même look que le bouton du hub. */
+.button--back-hub {
+  align-self: flex-start;
+  min-height: 48px;
+  padding: 0.6rem 1.25rem;
+  border: 2px solid #818cf8;
+  background-color: #1e293b;
+}
+
+.button--ghost {
+  background-color: transparent;
+}
+
+/* Emphasized variant for frequent, high-stakes actions (e.g. "Passer le mot", "Je propose une
+   réponse") — bigger touch target and stronger visual weight than a regular .button. */
+.button--large {
+  min-height: 56px;
+  padding: 1.1rem 1.5rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* Non-color side markers (star/crescent) placed next to Fairy/Boogeyman labels. */
+.side-icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+  margin-right: 0.3em;
+  flex-shrink: 0;
+}
+
+.lobby__code {
+  align-self: center;
+  font-size: 2.5rem;
+  font-weight: 700;
+  letter-spacing: 0.25rem;
+  padding: 1rem 1.5rem;
+  border-radius: 0.75rem;
+  background-color: #1e293b;
+  text-align: center;
+}
+
+.lobby__hint {
+  text-align: center;
+  margin: 0;
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+.lobby__players {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lobby__player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.5rem;
+  background-color: #1e293b;
+}
+
+.lobby__badge {
+  font-size: 0.75rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background-color: #6366f1;
+}
+
+.lobby__notice {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+.role {
+  align-items: center;
+  padding: 2rem 0;
+  text-align: center;
+}
+
+.role__loading {
+  color: #94a3b8;
+}
+
+.role__badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  background-color: #6366f1;
+}
+
+.role__badge--dreamer {
+  background-color: #334155;
+}
+
+.role__badge--fairy {
+  background-color: #facc15;
+  color: #422006;
+}
+
+.role__badge--boogeyman {
+  background-color: #2563eb;
+  color: #f8fafc;
+}
+
+.role__title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0;
+  max-width: 22rem;
+}
+
+.role__word {
+  font-size: 2.5rem;
+  font-weight: 700;
+  padding: 1rem 1.5rem;
+  border-radius: 0.75rem;
+  background-color: #1e293b;
+}
+
+.role__ready-count {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+.night {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem 0;
+  text-align: center;
+}
+
+.night__loading {
+  color: #94a3b8;
+}
+
+.night__timer {
+  font-size: 3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+.night__word {
+  font-size: 2.5rem;
+  font-weight: 700;
+  padding: 1rem 1.5rem;
+  border-radius: 0.75rem;
+  background-color: #1e293b;
+}
+
+.night__turn {
+  margin: 0;
+  font-size: 1rem;
+  max-width: 22rem;
+}
+
+.night__result {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0;
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+}
+
+.night__result--fairy {
+  background-color: #facc15;
+  color: #422006;
+}
+
+.night__result--boogeyman {
+  /* #3b82f6 against #f8fafc text was ~3.5:1, below WCAG AA (4.5:1) for this pill's font
+     size/weight — darkened to #2563eb (~4.9:1) while staying recognizably "blue". */
+  background-color: #2563eb;
+  color: #f8fafc;
+}
+
+.night__count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 0.4rem;
+  margin: 0;
+  font-size: 0.9rem;
+  color: #94a3b8;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1rem 0;
+}
+
+.day__loading {
+  color: #94a3b8;
+  text-align: center;
+}
+
+.day__heading {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0 0 0.75rem;
+}
+
+.day__reveal,
+.day__recount,
+.day__scores {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.day__players,
+.day__word-list,
+.day__score-list,
+.day__total-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.day__player,
+.day__total-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.5rem;
+  background-color: #1e293b;
+}
+
+.day__player-role {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+.day__word-list-item {
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.5rem;
+  background-color: #1e293b;
+}
+
+.day__recount-count {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.day__recount-count input {
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid #334155;
+  background-color: #1e293b;
+  color: #f8fafc;
+  font-size: 1rem;
+}
+
+.day__score-item {
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.5rem;
+  background-color: #1e293b;
+  font-size: 0.9rem;
+}
+
+.day__notice {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #94a3b8;
+}
+
+.gameover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem 0;
+  text-align: center;
+}
+
+.gameover__heading {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.gameover__victory {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.75rem;
+  background-color: #facc15;
+  color: #422006;
+}
+
+.gameover__ranking {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.gameover__ranking-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.5rem;
+  background-color: #1e293b;
+}
+
+.gameover__ranking-item--winner {
+  background-color: #6366f1;
+  font-weight: 700;
+}
+
+.role__dreamer-announce {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #94a3b8;
+}
+
+/* Lightweight fade+slide played whenever the active screen changes (App.tsx keys the wrapper
+   on the current screen), so a screen swap reads as a deliberate transition instead of an
+   instant cut — reduces "whose turn is it now" confusion when handing the phone around. */
+.screen-transition {
+  animation: screen-fade-in 200ms ease;
+}
+
+@keyframes screen-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-transition {
+    animation: none;
+  }
+}
+
+/* Reconnection UI (docs/steps/08-polish.md #2): connection status badges shown next to a
+   player's name in Lobby/Night/Day, plus the host's "Continuer sans lui" escape hatch. */
+.app__resuming {
+  text-align: center;
+  color: #94a3b8;
+  margin-top: 2rem;
+}
+
+.player-connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.player-connection--reconnecting {
+  color: #facc15;
+}
+
+.player-connection--left {
+  color: #f87171;
+}
+
+.button--small {
+  min-height: 32px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+.night__connection-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}

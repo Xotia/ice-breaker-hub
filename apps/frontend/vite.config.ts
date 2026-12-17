@@ -32,6 +32,8 @@ export default defineConfig({
       '/sessions': 'http://localhost:3000',
       '/api': 'http://localhost:3000',
       '/socket.io': { target: 'http://localhost:3000', ws: true },
+      // When I Dream est une appli à part, servie par le backend.
+      '/when-i-dream': { target: 'http://localhost:3000', ws: true },
     },
   },
 })

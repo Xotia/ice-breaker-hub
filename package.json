@@ -5,6 +5,9 @@
   "workspaces": [
     "apps/frontend",
     "apps/backend",
+    "apps/when-i-dream/shared",
+    "apps/when-i-dream/server",
+    "apps/when-i-dream/web",
     "shared",
     "shared-spyfall",
     "shared-undercover"
@@ -13,12 +16,14 @@
     "dev:frontend": "npm run dev --workspace=apps/frontend",
     "dev:backend": "npm run start:dev --workspace=apps/backend",
     "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
-    "build:shared": "npm run build --workspace=shared-spyfall --workspace=shared-undercover",
-    "build": "npm run build:shared && npm run build --workspace=apps/backend --workspace=apps/frontend",
+    "build:shared": "npm run build --workspace=shared-spyfall --workspace=shared-undercover --workspace=@when-i-dream/shared",
+    "build": "npm run build:shared && npm run build:when-i-dream && npm run build --workspace=apps/backend --workspace=apps/frontend",
     "start": "npm run start:prod --workspace=apps/backend",
-    "test:unit": "npm run test --workspace=apps/backend",
+    "test:unit": "npm run test --workspace=apps/backend && npm run test --workspace=@when-i-dream/server",
     "test:e2e": "playwright test",
-    "test": "npm run build && npm run test:unit && npm run test:e2e"
+    "test": "npm run build && npm run test:unit && npm run test:e2e",
+    "dev:when-i-dream": "npm run dev --workspace=@when-i-dream/web",
+    "build:when-i-dream": "npm run build --workspace=@when-i-dream/server && npm run build --workspace=@when-i-dream/web"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

@@ -1,0 +1,121 @@
+import type { ReactNode } from "react";
+import { DayScreen } from "./components/DayScreen";
+import { GameOverScreen } from "./components/GameOverScreen";
+import { HomeScreen } from "./components/HomeScreen";
+import { LobbyScreen } from "./components/LobbyScreen";
+import { NightScreen } from "./components/NightScreen";
+import { RoleScreen } from "./components/RoleScreen";
+import { useRoom } from "./hooks/useRoom";
+
+export default function App() {
+  const {
+    room,
+    error,
+    role,
+    playerId,
+    resuming,
+    createRoom,
+    joinRoom,
+    leaveRoom,
+    startGame,
+    setReady,
+    passWord,
+    markWordFound,
+    markWordWrong,
+    submitRecount,
+    nextRound,
+    rematch,
+    forceDrop,
+  } = useRoom();
+
+  const isHost = room?.players.some((p) => p.id === playerId && p.isHost) ?? false;
+
+  const screenKey = getScreenKey(room);
+
+  let screen: ReactNode;
+  if (resuming && !room) {
+    screen = (
+      <p className="app__resuming" data-testid="app-resuming">
+        Reconnexion en cours...
+      </p>
+    );
+  } else if (!room) {
+    screen = <HomeScreen error={error} onCreate={createRoom} onJoin={joinRoom} />;
+  } else if (room.status === "lobby") {
+    screen = (
+      <LobbyScreen
+        room={room}
+        isHost={isHost}
+        error={error}
+        onStart={startGame}
+        onLeave={leaveRoom}
+        onForceDrop={forceDrop}
+      />
+    );
+  } else if (room.status === "in-progress" && !room.night) {
+    screen = <RoleScreen room={room} role={role} onReady={setReady} />;
+  } else if (room.status === "in-progress" && room.night && !room.day) {
+    screen = (
+      <NightScreen
+        room={room}
+        role={role}
+        myId={playerId}
+        isHost={isHost}
+        onPass={passWord}
+        onMarkFound={markWordFound}
+        onMarkWrong={markWordWrong}
+        onForceDrop={forceDrop}
+      />
+    );
+  } else if (room.status === "in-progress" && room.day) {
+    screen = (
+      <DayScreen
+        room={room}
+        role={role}
+        isHost={isHost}
+        onSubmitRecount={submitRecount}
+        onNextRound={nextRound}
+        onForceDrop={forceDrop}
+      />
+    );
+  } else if (room.status === "finished") {
+    screen = <GameOverScreen room={room} isHost={isHost} onRematch={rematch} />;
+  } else {
+    screen = null;
+  }
+
+  return (
+    <div className="app">
+      <div className="app__container">
+        {!room && !resuming && (
+          <button
+            type="button"
+            className="button button--back-hub"
+            onClick={() => window.location.assign("/")}
+          >
+            ← Retour aux jeux
+          </button>
+        )}
+        <h1 className="app__title">When I Dream</h1>
+
+        {/* Keying on the screen identity remounts this wrapper on every screen switch, which
+            re-triggers the `.screen-transition` entrance animation defined in index.css. */}
+        <div className="screen-transition" key={screenKey}>
+          {screen}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Identifies which top-level screen is showing, so App can key its transition wrapper and
+ *  replay the fade/slide animation whenever the active screen changes. */
+function getScreenKey(room: ReturnType<typeof useRoom>["room"]): string {
+  if (!room) return "home";
+  if (room.status === "lobby") return "lobby";
+  if (room.status === "in-progress" && !room.night) return "role";
+  if (room.status === "in-progress" && room.night && !room.day) return "night";
+  if (room.status === "in-progress" && room.day) return "day";
+  if (room.status === "finished") return "gameover";
+  return "unknown";
+}

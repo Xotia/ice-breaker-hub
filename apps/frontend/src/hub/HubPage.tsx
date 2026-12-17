@@ -11,6 +11,8 @@ interface GameEntry {
   path: string;
   available: boolean;
   badge?: string;
+  /** Appli servie à part par le backend : chargement de page complet, pas de routeur. */
+  external?: boolean;
 }
 
 const GAMES: GameEntry[] = [
@@ -39,6 +41,16 @@ const GAMES: GameEntry[] = [
     emoji: "🎯",
     path: "/tout-pile",
     available: true,
+  },
+  {
+    id: "when-i-dream",
+    title: "When I Dream",
+    description:
+      "Le rêveur, les yeux fermés, devine les mots que les esprits lui soufflent — en vrai ou en mensonge.",
+    emoji: "🌙",
+    path: "/when-i-dream/",
+    available: true,
+    external: true,
   },
   {
     // En pause : les cartes doivent être validées à la main (BESOIN.md, E6).
@@ -89,7 +101,11 @@ export default function HubPage() {
             description={game.description}
             available={game.available}
             badge={game.badge}
-            onClick={() => navigate(game.path)}
+            onClick={() =>
+              game.external
+                ? window.location.assign(game.path)
+                : navigate(game.path)
+            }
           />
         ))}
       </div>

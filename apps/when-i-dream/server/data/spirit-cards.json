@@ -1,0 +1,51 @@
+{
+  "$comment": "Source de vérité structurée pour la répartition des cartes Esprit. Voir docs/rules/RULES.md pour le contexte complet. Ne pas modifier sans mettre à jour RULES.md en parallèle.",
+  "roles": ["fairy", "boogeyman", "sandman"],
+  "dreamerReceivesSpiritCard": false,
+  "distributionSemantics": "For N players, N spirit cards are prepared per distributionByPlayerCount[N]. The dreamer deals one face-down card to each of the (N-1) other players. The one remaining card stays face-down on the table, unused and unseen by anyone.",
+  "distributionByPlayerCount": {
+    "4":  { "fairy": 1, "boogeyman": 1, "sandman": 2 },
+    "5":  { "fairy": 2, "boogeyman": 1, "sandman": 2 },
+    "6":  { "fairy": 3, "boogeyman": 2, "sandman": 1 },
+    "7":  { "fairy": 3, "boogeyman": 2, "sandman": 2 },
+    "8":  { "fairy": 4, "boogeyman": 3, "sandman": 1 },
+    "9":  { "fairy": 4, "boogeyman": 3, "sandman": 2 },
+    "10": { "fairy": 5, "boogeyman": 4, "sandman": 1 }
+  },
+  "beyondTenPlayers": {
+    "supported": true,
+    "status": "validated",
+    "validatedOn": "2026-08-01",
+    "note": "Formula derived from and verified exact against distributionByPlayerCount (N=4..10), validated by the user for N > 10.",
+    "formula": {
+      "boogeyman": "floor((N - 2) / 2)",
+      "sandman": "1 if (N is even and N >= 6) else 2",
+      "fairy": "N - boogeyman - sandman"
+    },
+    "example": { "players": 11, "fairy": 5, "boogeyman": 4, "sandman": 2 }
+  },
+  "scoring": {
+    "dreamer": {
+      "pointsPerFairySideCard": 1,
+      "bonusIfAllFairySideElementsRecounted": 2
+    },
+    "fairy": {
+      "pointsPerFairySideCard": 1
+    },
+    "boogeyman": {
+      "pointsPerBoogeymanSideCard": 1
+    },
+    "sandman": {
+      "condition": "fairySideCount === boogeymanSideCount",
+      "pointsPerFairySideCardIfConditionMet": 1,
+      "bonusIfConditionMet": 2,
+      "pointsIfConditionNotMet": 0
+    }
+  },
+  "invalidClue": {
+    "penalty": "none",
+    "resolution": "treated as a passed word via the explicit \"Pass the word\" action"
+  },
+  "perClueTimeLimit": "none, only the 2-minute round sandglass applies",
+  "finalTieBreak": "none, a tie results in shared victory"
+}
