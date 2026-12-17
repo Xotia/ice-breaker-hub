@@ -844,6 +844,9 @@ input[type="range"] {
   border: 2px solid transparent;
   border-radius: 8px;
   background: var(--bg3);
+  /* Un bouton n'hérite pas de la couleur du texte : sans elle, pseudo noir sur fond sombre. */
+  color: var(--text);
+  font: inherit;
   cursor: pointer;
   transition:
     border-color 0.15s ease,
@@ -863,6 +866,35 @@ input[type="range"] {
   font-size: 0.9rem;
   font-weight: 600;
   text-align: center;
+}
+
+/* Devinette de l'imposteur (Spyfall) : 54 lieux, cibles d'au moins 44 px. */
+.bonus-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+.bonus-option {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: var(--bg3);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.bonus-option:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.bonus-option-selected,
+.bonus-option-selected:disabled {
+  border-color: var(--accent);
+  background: rgba(230, 57, 70, 0.15);
+  opacity: 1;
 }
 
 /* ===== INVITATION ET CONNEXION ===== */

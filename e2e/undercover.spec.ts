@@ -34,6 +34,11 @@ async function playTurn(
   target: number,
 ): Promise<void> {
   await pages[0].getByRole("button", PASSER).click();
+  // Lisible sur fond sombre : un bouton n'hérite pas de la couleur du texte.
+  await expect(pages[alive[0]].locator(".vote-option").first()).not.toHaveCSS(
+    "color",
+    "rgb(0, 0, 0)",
+  );
   for (const i of alive) {
     const voteFor = i === target ? alive.find((j) => j !== target)! : target;
     await pages[i]

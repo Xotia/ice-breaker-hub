@@ -56,6 +56,11 @@ async function jouerManche(
       timeout: 30_000,
     });
   }
+  // Lisible sur fond sombre : un bouton n'hérite pas de la couleur du texte.
+  await expect(pages[0].locator(".vote-option").first()).not.toHaveCSS(
+    "color",
+    "rgb(0, 0, 0)",
+  );
   const cible = pseudos[pseudos.length - 1];
   for (const [i, page] of pages.entries()) {
     const pour = pseudos[i] === cible ? pseudos[0] : cible;
@@ -75,7 +80,10 @@ async function jouerManche(
   const imposteur = pages[
     (await Promise.all(devinette.map((d) => d.count()))).indexOf(1)
   ];
-  await imposteur.locator(".bonus-option").first().click();
+  // Lieux assez grands pour un doigt.
+  const lieu = imposteur.locator(".bonus-option").first();
+  expect((await lieu.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await lieu.click();
 
   for (const page of pages) {
     await expect(page.getByText(/^Fin de la manche \d+$/)).toBeVisible();
