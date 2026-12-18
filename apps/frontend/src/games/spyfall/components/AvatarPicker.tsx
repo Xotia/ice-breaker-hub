@@ -3,11 +3,7 @@
 // Choix simple pour le MVP : une palette d'emojis. Le composant est contrôlé
 // (`value` / `onChange`) afin d'être réutilisable dans d'autres écrans plus tard.
 
-/** Palette d'avatars proposée aux joueurs. */
-export const AVATARS = [
-  '🕵️', '🦊', '🐼', '🐧', '🦉', '🐸', '🐙', '🦁',
-  '🐯', '🐷', '🐵', '🐨', '🦄', '🐳', '🦖', '👽',
-];
+import { AVATARS } from '../lib/avatars';
 
 interface Props {
   value: string;

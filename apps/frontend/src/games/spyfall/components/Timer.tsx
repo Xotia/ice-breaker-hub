@@ -25,17 +25,17 @@ function format(totalSeconds: number): string {
 }
 
 export default function Timer({ phaseEndsAt }: Props) {
-  const [remaining, setRemaining] = useState(() => remainingSeconds(phaseEndsAt));
+  // `tick` ne sert qu'à relancer le rendu chaque seconde : le décompte lui-même
+  // est recalculé depuis l'horloge à chaque rendu (voir remainingSeconds).
+  const [, setTick] = useState(0);
 
   useEffect(() => {
-    setRemaining(remainingSeconds(phaseEndsAt));
     if (!phaseEndsAt) return;
-
-    const interval = setInterval(() => {
-      setRemaining(remainingSeconds(phaseEndsAt));
-    }, 1000);
+    const interval = setInterval(() => setTick((t) => t + 1), 1000);
     return () => clearInterval(interval);
   }, [phaseEndsAt]);
+
+  const remaining = remainingSeconds(phaseEndsAt);
 
   const isUrgent = remaining !== null && remaining <= 30;
 
