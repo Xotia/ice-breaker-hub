@@ -9,6 +9,8 @@ const ENTREES = [
   { jeu: "Spyfall, par invitation", chemin: "/spyfall?code=ABCDE" },
   { jeu: "Undercover", chemin: "/undercover" },
   { jeu: "Undercover, par invitation", chemin: "/undercover?code=ABCDE" },
+  { jeu: "Rank King", chemin: "/rank-king" },
+  { jeu: "Rank King, par invitation", chemin: "/rank-king?code=ABCDE" },
   { jeu: "Faux-Culte", chemin: "/fauxculte" },
   { jeu: "Faux-Culte, par invitation", chemin: "/fauxculte?code=ABCDE" },
   { jeu: "Tout Pile", chemin: "/tout-pile" },

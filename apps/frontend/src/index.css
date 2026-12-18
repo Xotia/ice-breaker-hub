@@ -1034,3 +1034,95 @@ input[type="range"] {
   flex-direction: column;
   gap: 8px;
 }
+
+/* ===== RANK KING ===== */
+.config-form select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--bg3);
+  border-radius: 8px;
+  background: var(--bg3);
+  color: var(--text);
+  font: inherit;
+}
+.rk-theme {
+  margin: 4px 0 8px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--gold);
+}
+.rk-rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.rk-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 4px 8px 4px 12px;
+  border-radius: 8px;
+  background: var(--bg3);
+}
+.rk-rank-pos {
+  width: 24px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.rk-rank-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rk-move {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.rk-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rk-option {
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: var(--bg3);
+  /* Un bouton n'hérite pas de la couleur du texte. */
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rk-option-selected {
+  border-color: var(--gold);
+  background: rgba(244, 208, 63, 0.12);
+}
+.rk-countdown {
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.rk-countdown-urgent {
+  color: var(--accent);
+}
+.rk-found {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+}
+.rk-gain {
+  font-weight: 700;
+  color: var(--gold);
+}

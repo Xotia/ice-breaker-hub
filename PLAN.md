@@ -213,7 +213,10 @@ maj: 2026-12-17
 
 ## Étape 6 — Rank King
 
-- **Statut** : à faire
+- **Statut** : en cours (18/12) : jeu, 80 thèmes et tests écrits ; reste la
+  relecture des thèmes par Kévin et une partie sur de vrais téléphones. Règles
+  et choix de conception : `docs/RANK_KING_RULES.md`. `npm run build`,
+  `npm run test:unit` (165 tests) et `npx playwright test` (52 tests) passent.
 - **Échéance** : 20 décembre
 - **Exigences** : E10
 - **Prérequis** : étape 2 validée

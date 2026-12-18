@@ -6,6 +6,7 @@ COPY apps/frontend/package.json apps/frontend/
 COPY shared/package.json shared/
 COPY shared-spyfall/package.json shared-spyfall/
 COPY shared-undercover/package.json shared-undercover/
+COPY shared-rank-king/package.json shared-rank-king/
 COPY apps/when-i-dream/shared/package.json apps/when-i-dream/shared/
 COPY apps/when-i-dream/server/package.json apps/when-i-dream/server/
 COPY apps/when-i-dream/web/package.json apps/when-i-dream/web/

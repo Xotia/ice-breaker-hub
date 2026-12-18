@@ -13,6 +13,9 @@ import UndercoverHomePage from "./games/undercover/pages/HomePage";
 import UndercoverLobbyPage from "./games/undercover/pages/LobbyPage";
 import UndercoverGamePage from "./games/undercover/pages/GamePage";
 import UndercoverResultsPage from "./games/undercover/pages/ResultsPage";
+import RankKingHomePage from "./games/rank-king/pages/HomePage";
+import RankKingLobbyPage from "./games/rank-king/pages/LobbyPage";
+import RankKingGamePage from "./games/rank-king/pages/GamePage";
 import ToutPileHomePage from "./games/tout-pile/pages/HomePage";
 import ToutPileGamePage from "./games/tout-pile/pages/GamePage";
 import ToutPileResultsPage from "./games/tout-pile/pages/ResultsPage";
@@ -60,6 +63,15 @@ export default function App() {
         <Route
           path="/undercover/session/:id/results"
           element={<UndercoverResultsPage />}
+        />
+        <Route path="/rank-king" element={<RankKingHomePage />} />
+        <Route
+          path="/rank-king/session/:id/lobby"
+          element={<RankKingLobbyPage />}
+        />
+        <Route
+          path="/rank-king/session/:id/game"
+          element={<RankKingGamePage />}
         />
         <Route path="/tout-pile" element={<ToutPileHomePage />} />
         <Route path="/tout-pile/game" element={<ToutPileGamePage />} />

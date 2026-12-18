@@ -34,6 +34,15 @@ const GAMES: GameEntry[] = [
     available: true,
   },
   {
+    id: "rank-king",
+    title: "Rank King",
+    description:
+      "Le Roi classe les joueurs selon un thème secret : devine ce thème parmi quatre propositions.",
+    emoji: "👑",
+    path: "/rank-king",
+    available: true,
+  },
+  {
     id: "tout-pile",
     title: "Tout Pile",
     description:

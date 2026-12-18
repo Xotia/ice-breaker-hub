@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@rank-king/shared": "*",
     "@spyfall/shared": "*",
     "@undercover/shared": "*",
     "qrcode.react": "^4.2.0",

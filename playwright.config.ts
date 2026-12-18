@@ -28,6 +28,8 @@ export default defineConfig({
       SPYFALL_DISCUSSION_MS: "8000",
       // Nuit de When I Dream raccourcie à 8 s (120 s en vrai).
       WHEN_I_DREAM_NIGHT_MS: "8000",
+      // Vote de Rank King raccourci à 10 s (45 s en vrai).
+      RANK_KING_VOTE_MS: "10000",
     },
   },
 });

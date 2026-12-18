@@ -16,10 +16,12 @@ import { UndercoverRound } from './games/undercover/entities/undercover-round.en
 import { UndercoverRole } from './games/undercover/entities/undercover-role.entity';
 import { UndercoverVote } from './games/undercover/entities/undercover-vote.entity';
 import { UndercoverScore } from './games/undercover/entities/undercover-score.entity';
+import { RankKingGame } from './games/rank-king/entities/rank-king-game.entity';
 import { AuthModule } from './auth/auth.module';
 import { FauxculteModule } from './games/fauxculte/fauxculte.module';
 import { SpyfallModule } from './games/spyfall/spyfall.module';
 import { UndercoverModule } from './games/undercover/undercover.module';
+import { RankKingModule } from './games/rank-king/rank-king.module';
 import { AppController } from './app.controller';
 
 @Module({
@@ -44,6 +46,7 @@ import { AppController } from './app.controller';
         UndercoverRole,
         UndercoverVote,
         UndercoverScore,
+        RankKingGame,
       ],
       synchronize: true,
     }),
@@ -51,6 +54,7 @@ import { AppController } from './app.controller';
     FauxculteModule,
     SpyfallModule,
     UndercoverModule,
+    RankKingModule,
   ],
   controllers: [AppController],
 })

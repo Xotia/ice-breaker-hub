@@ -12,10 +12,10 @@ export async function openPhone(browser: Browser, path: string): Promise<Page> {
   return page;
 }
 
-/** Lobby d'Undercover ou de Spyfall : le premier joueur crée, les autres rejoignent. */
+/** Lobby d'Undercover, de Spyfall ou de Rank King : le premier joueur crée, les autres rejoignent. */
 export async function openLobby(
   browser: Browser,
-  game: "undercover" | "spyfall",
+  game: "undercover" | "spyfall" | "rank-king",
   pseudos: string[],
 ): Promise<Page[]> {
   const host = await openPhone(browser, `/${game}`);

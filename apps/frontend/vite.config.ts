@@ -21,7 +21,7 @@ export default defineConfig({
   // relancer le serveur ET vider le cache navigateur (rechargement forcé) sur
   // chaque appareil connecté — pas seulement redémarrer le serveur.
   optimizeDeps: {
-    include: ['@spyfall/shared', '@undercover/shared'],
+    include: ['@spyfall/shared', '@undercover/shared', '@rank-king/shared'],
   },
   server: {
     host: true,
