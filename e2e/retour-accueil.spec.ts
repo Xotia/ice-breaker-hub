@@ -12,6 +12,7 @@ const ENTREES = [
   { jeu: "Faux-Culte", chemin: "/fauxculte" },
   { jeu: "Faux-Culte, par invitation", chemin: "/fauxculte?code=ABCDE" },
   { jeu: "Tout Pile", chemin: "/tout-pile" },
+  { jeu: "Time's Up", chemin: "/times-up" },
   { jeu: "When I Dream", chemin: "/when-i-dream/" },
   { jeu: "When I Dream, par invitation", chemin: "/when-i-dream/?code=ABCDE" },
 ];

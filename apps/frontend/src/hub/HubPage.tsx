@@ -43,6 +43,15 @@ const GAMES: GameEntry[] = [
     available: true,
   },
   {
+    id: "times-up",
+    title: "Time's Up",
+    description:
+      "Trois manches avec les mêmes cartes : décris, un seul mot, puis mime — en équipe, sur un seul téléphone.",
+    emoji: "⏱️",
+    path: "/times-up",
+    available: true,
+  },
+  {
     id: "when-i-dream",
     title: "When I Dream",
     description:

@@ -1010,3 +1010,27 @@ input[type="range"] {
   background: #1b1b1b;
   color: var(--gold);
 }
+
+/* ===== TIME'S UP ===== */
+.tu-turn {
+  align-items: center;
+  text-align: center;
+}
+.tu-timer {
+  font-size: 2.5rem;
+  font-weight: 800;
+  color: var(--gold);
+}
+.tu-card {
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+  padding: 16px 0;
+}
+.tu-scores {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

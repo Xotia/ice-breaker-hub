@@ -198,7 +198,9 @@ maj: 2026-12-17
 
 ## Étape 5 — Time's Up
 
-- **Statut** : à faire
+- **Statut** : en cours (18/12) : jeu, 200 cartes et tests écrits ; reste la
+  relecture des cartes par Kévin et une partie sur un vrai téléphone. Détail dans
+  `apps/frontend/src/games/times-up/README.md`.
 - **Échéance** : 18 décembre
 - **Exigences** : E9
 - **Prérequis** : étape 2 validée

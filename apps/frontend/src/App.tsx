@@ -17,6 +17,9 @@ import ToutPileHomePage from "./games/tout-pile/pages/HomePage";
 import ToutPileGamePage from "./games/tout-pile/pages/GamePage";
 import ToutPileResultsPage from "./games/tout-pile/pages/ResultsPage";
 import ToutPileFlagsPage from "./games/tout-pile/pages/FlagsPage";
+import TimesUpHomePage from "./games/times-up/pages/HomePage";
+import TimesUpGamePage from "./games/times-up/pages/GamePage";
+import TimesUpResultsPage from "./games/times-up/pages/ResultsPage";
 import "./index.css";
 
 export default function App() {
@@ -62,6 +65,9 @@ export default function App() {
         <Route path="/tout-pile/game" element={<ToutPileGamePage />} />
         <Route path="/tout-pile/results" element={<ToutPileResultsPage />} />
         <Route path="/tout-pile/flags" element={<ToutPileFlagsPage />} />
+        <Route path="/times-up" element={<TimesUpHomePage />} />
+        <Route path="/times-up/game" element={<TimesUpGamePage />} />
+        <Route path="/times-up/results" element={<TimesUpResultsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
