@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { openPhone } from "./players";
+import { expect } from "@playwright/test";
+import { openPhone, test } from "./players";
 
 test("une seule adresse sert la santé, l'accueil et les pages internes", async ({
   page,

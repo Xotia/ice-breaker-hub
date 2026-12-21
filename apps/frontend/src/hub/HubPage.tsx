@@ -61,6 +61,15 @@ const GAMES: GameEntry[] = [
     available: true,
   },
   {
+    id: "qui-suis-je",
+    title: "Qui suis-je ?",
+    description:
+      "Le téléphone sur le front, les autres te font deviner le personnage avant la fin du temps.",
+    emoji: "🤔",
+    path: "/qui-suis-je",
+    available: true,
+  },
+  {
     id: "when-i-dream",
     title: "When I Dream",
     description:

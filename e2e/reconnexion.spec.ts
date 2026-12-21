@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { cutNetwork, openLobby, openPhone } from "./players";
+import { expect } from "@playwright/test";
+import { cutNetwork, openLobby, openPhone, test } from "./players";
 
 const PSEUDOS = ["Ana", "Ben", "Chloe"];
 

@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { openLobby } from "./players";
+import { expect, type Page } from "@playwright/test";
+import { openLobby, test } from "./players";
 
 // La discussion dure SPYFALL_DISCUSSION_MS (8 s pour la suite, voir
 // playwright.config.ts), puis le vote s'ouvre seul.

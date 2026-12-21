@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { cutNetwork, openLobby } from "./players";
+import { expect, type Page } from "@playwright/test";
+import { cutNetwork, openLobby, test } from "./players";
 
 const PASSER = { name: "Passer au vote" };
 const MANCHE_SUIVANTE = { name: /manche suivante/i };

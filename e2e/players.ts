@@ -1,4 +1,26 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, test as base, type Browser, type BrowserContext, type Page } from "@playwright/test";
+
+/** Contextes ouverts par `openPhone`, fermés après chaque test (voir `test`). */
+const openContexts = new Set<BrowserContext>();
+
+/**
+ * `test` de Playwright, avec une fermeture automatique des contextes ouverts
+ * par `openPhone` : sinon ils s'accumulent jusqu'à la fin du worker et la
+ * mémoire de la machine s'épuise. Indépendant de `browser` : les specs de
+ * logique pure n'ouvrent aucun navigateur.
+ */
+export const test = base.extend<{ closePhones: void }>({
+  closePhones: [
+    async ({}, use) => {
+      await use();
+      const contexts = [...openContexts];
+      openContexts.clear();
+      await Promise.all(contexts.map((context) => context.close().catch(() => undefined)));
+    },
+    { auto: true },
+  ],
+});
+
 
 /**
  * Ouvre un joueur dans son propre contexte : l'identité est dans
@@ -6,6 +28,7 @@ import { expect, type Browser, type Page } from "@playwright/test";
  */
 export async function openPhone(browser: Browser, path: string): Promise<Page> {
   const context = await browser.newContext();
+  openContexts.add(context);
   await context.route(/^https?:\/\/localhost/, (route) => route.abort());
   const page = await context.newPage();
   await page.goto(path);

@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { openLobby } from "./players";
+import { expect, type Page } from "@playwright/test";
+import { openLobby, test } from "./players";
 
 const PASSER = { name: "Passer au vote" };
 const MAX_ESSAIS = 6;

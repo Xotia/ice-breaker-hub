@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { openPhone } from "./players";
+import { expect, type Page } from "@playwright/test";
+import { openPhone, test } from "./players";
 
 const RETOUR = { name: "← Retour aux jeux", exact: true } as const;
 
@@ -15,6 +15,7 @@ const ENTREES = [
   { jeu: "Faux-Culte, par invitation", chemin: "/fauxculte?code=ABCDE" },
   { jeu: "Tout Pile", chemin: "/tout-pile" },
   { jeu: "Time's Up", chemin: "/times-up" },
+  { jeu: "Qui suis-je ?", chemin: "/qui-suis-je" },
   { jeu: "When I Dream", chemin: "/when-i-dream/" },
   { jeu: "When I Dream, par invitation", chemin: "/when-i-dream/?code=ABCDE" },
 ];

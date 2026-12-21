@@ -29,5 +29,5 @@ horloge), cartes dans `data/cards.ts`.
 
 ## Cartes
 
-À relire par Kévin (étape 5 de `PLAN.md`). Une carte est une simple chaîne dans
+Partagées avec Qui suis-je ?, qui utilise les catégories. À relire par Kévin (étape 5 de `PLAN.md`). Une carte est une simple chaîne dans
 `data/cards.ts` ; garder 200 cartes sans doublon (le test le vérifie).

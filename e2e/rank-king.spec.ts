@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { openLobby } from "./players";
+import { expect, type Page } from "@playwright/test";
+import { openLobby, test } from "./players";
 
 const PSEUDOS = ["Ana", "Ben", "Chloe", "Dan"];
 const FIN = { name: "Fin de la partie", exact: true } as const;

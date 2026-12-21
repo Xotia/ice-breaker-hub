@@ -229,14 +229,22 @@ maj: 2026-12-17
 
 ## Étape 7 — Qui suis-je ?
 
-- **Statut** : à faire
+- **Statut** : en cours (21/12) : jeu et tests écrits ; son du chrono ajouté
+  (tic chaque seconde, ding de fin) ; `npm test` vert 3 fois de suite (65 e2e).
+  Les anciens « Page crashed » venaient des e2e, qui laissaient un contexte de
+  navigateur ouvert par joueur jusqu'à la fin du worker : corrigé. Reste
+  l'essai sur un vrai téléphone (lisibilité à 2 mètres, son, dont iPhone en mode
+  silencieux). Commencée avant la validation de l'étape 5, au choix de Kévin. Détail dans
+  `docs/rapports/2026-12-21-etape-7.md`.
 - **Échéance** : 21 décembre
 - **Exigences** : E11
 - **Prérequis** : étape 5 validée
 - **Livrable** : un téléphone sur le front, en paysage, minuteur, trouvé ou
-  passé, score ; réutilise les cartes et le minuteur de Time's Up.
-- **Tests** : logique du score ; e2e en paysage. Manuel (Kévin) : lisible à
-  2 mètres.
+  passé, score ; réutilise les cartes et le minuteur de Time's Up ; tic du
+  chrono à chaque seconde (plus aigu dans les 10 dernières) et ding de fin.
+- **Tests** : logique du score ; e2e en paysage ; e2e du son avec un faux
+  AudioContext. Manuel (Kévin) : lisible à 2 mètres ; son sur un vrai téléphone,
+  dont iPhone en mode silencieux.
 - **Fichiers** : `docs/NOUVEAU_JEU.md`, `apps/frontend/src/games/times-up/`
 
 ## Étape 8 — Blind Test
@@ -271,8 +279,10 @@ maj: 2026-12-17
 - **Prérequis** : étapes 3, 3 bis et 4 validées ; les jeux non finis au 27 décembre
   sont masqués de l'accueil, Faux-Culte aussi
 - **Livrable** : défauts de la répétition corrigés, règle en une phrase pour
-  chaque jeu, lancement de secours sur le PC si le NAS tombe, essayé. Ensuite, corrections
-  bloquantes seulement.
+  chaque jeu, lancement de secours sur le PC si le NAS tombe, essayé. Contraste
+  du texte blanc sur les boutons rouges (`.btn-primary`, #e63946, environ 4,2:1
+  au lieu des 4,5:1 du niveau AA) corrigé dans les jeux autres que Qui suis-je.
+  Ensuite, corrections bloquantes seulement.
 - **Tests** : `npm test`, avec un audit d'accessibilité des écrans principaux
   en 375 px (R8). Manuel (Kévin) : une partie de chaque jeu avec de
   vrais téléphones, à l'emplacement et sur le réseau prévus si possible.

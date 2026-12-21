@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { ROUND_COUNT, ROUND_RULES, currentCard, teamLabel, type GameState } from "../lib/logic";
 import { signalTimeUp } from "../lib/signal";
+import { useSecondsLeft } from "../lib/useSecondsLeft";
 import { useGameStore } from "../store/gameStore";
 
 function Scoreboard({ game }: { game: GameState }) {
@@ -27,22 +28,15 @@ function TurnView({ game }: { game: GameState }) {
   const pass = useGameStore((s) => s.pass);
   const timeUp = useGameStore((s) => s.timeUp);
   const [deadline] = useState(() => Date.now() + turnSeconds * 1000);
-  const [remaining, setRemaining] = useState(turnSeconds);
+  const remaining = useSecondsLeft(deadline);
   const over = useRef(false);
 
   useEffect(() => {
-    const id = setInterval(() => {
-      const left = Math.ceil((deadline - Date.now()) / 1000);
-      setRemaining(Math.max(0, left));
-      if (left <= 0 && !over.current) {
-        over.current = true;
-        clearInterval(id);
-        signalTimeUp();
-        timeUp();
-      }
-    }, 250);
-    return () => clearInterval(id);
-  }, [deadline, timeUp]);
+    if (remaining > 0 || over.current) return;
+    over.current = true;
+    signalTimeUp();
+    timeUp();
+  }, [remaining, timeUp]);
 
   return (
     <section className="card tu-turn">

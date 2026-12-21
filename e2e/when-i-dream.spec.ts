@@ -1,5 +1,5 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { openPhone } from "./players";
+import { expect, type Browser, type Page } from "@playwright/test";
+import { openPhone, test } from "./players";
 
 // When I Dream tourne dans le backend du hub, sous /when-i-dream/. La nuit est
 // raccourcie à 8 s par playwright.config.ts (WHEN_I_DREAM_NIGHT_MS).

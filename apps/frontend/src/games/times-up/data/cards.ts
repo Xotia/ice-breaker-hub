@@ -232,12 +232,17 @@ const EXPRESSIONS = [
   "Une dégustation de fromages",
 ] as const;
 
-export const CARDS: readonly string[] = [
-  ...PERSONNES,
-  ...PERSONNAGES,
-  ...LIEUX,
-  ...OBJETS,
-  ...FILMS,
-  ...ANIMAUX,
-  ...EXPRESSIONS,
-];
+/** Catégories, pour les jeux qui laissent choisir (Qui suis-je ?). */
+export const CATEGORIES = [
+  { id: "personnes", label: "Personnes célèbres", cards: PERSONNES },
+  { id: "personnages", label: "Personnages", cards: PERSONNAGES },
+  { id: "lieux", label: "Lieux", cards: LIEUX },
+  { id: "objets", label: "Objets", cards: OBJETS },
+  { id: "films", label: "Films et séries", cards: FILMS },
+  { id: "animaux", label: "Animaux", cards: ANIMAUX },
+  { id: "expressions", label: "Expressions", cards: EXPRESSIONS },
+] as const;
+
+export type CategoryId = (typeof CATEGORIES)[number]["id"];
+
+export const CARDS: readonly string[] = CATEGORIES.flatMap((c): readonly string[] => c.cards);
