@@ -12,6 +12,8 @@ une session, les autres joueurs la rejoignent avec un code.
   [docs/UNDERCOVER_RULES.md](docs/UNDERCOVER_RULES.md).
 - **Rank King** — le Roi classe les joueurs selon un thème secret, les autres
   devinent le thème. Règles : [docs/RANK_KING_RULES.md](docs/RANK_KING_RULES.md).
+- **Blind Test** — un animateur lance des extraits depuis son propre lecteur
+  de musique, les joueurs buzzent. Règles : [docs/BLIND_TEST_RULES.md](docs/BLIND_TEST_RULES.md).
 - **When I Dream** — le rêveur, les yeux fermés, devine les mots que les
   esprits lui soufflent. Règles : [apps/when-i-dream/RULES.md](apps/when-i-dream/RULES.md).
 
@@ -22,7 +24,7 @@ Monorepo npm workspaces :
 - **`apps/backend`** — NestJS, Socket.IO (WebSockets), TypeORM + better-sqlite3
 - **`apps/frontend`** — React 19, Vite, React Router, Zustand, socket.io-client
 - **`shared`**, **`shared-spyfall`**, **`shared-undercover`**,
-  **`shared-rank-king`** — packages de
+  **`shared-rank-king`**, **`shared-blind-test`** — packages de
   types et évènements Socket.IO partagés entre frontend et backend, un par jeu
   (ex. `@undercover/shared`)
 
@@ -121,6 +123,7 @@ shared/                # Types partagés Faux-Culte (@fauxculte/shared)
 shared-spyfall/        # Types partagés Spyfall (@spyfall/shared)
 shared-undercover/     # Types partagés Undercover (@undercover/shared)
 shared-rank-king/      # Types partagés Rank King (@rank-king/shared)
+shared-blind-test/     # Types partagés Blind Test (@blind-test/shared)
 docs/                  # Documentation du projet
 ```
 
@@ -131,3 +134,4 @@ docs/                  # Documentation du projet
 - [docs/UNDERCOVER_RULES.md](docs/UNDERCOVER_RULES.md) — règles du jeu
   Undercover
 - [docs/RANK_KING_RULES.md](docs/RANK_KING_RULES.md) — règles du jeu Rank King
+- [docs/BLIND_TEST_RULES.md](docs/BLIND_TEST_RULES.md) — règles du jeu Blind Test

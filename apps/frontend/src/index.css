@@ -1233,3 +1233,142 @@ input[type="range"] {
     display: block;
   }
 }
+
+/* ===== BLIND TEST ===== */
+/* Contrastes AA (R8) limités à ce jeu : le texte blanc sur #e63946 n'est qu'à
+   4,2:1, il est traité pour les autres jeux à l'étape 10. */
+.bt-page .btn-primary {
+  background: #b3202c; /* blanc : 6,6:1 */
+}
+.bt-page .btn-success {
+  background: #1e7a45; /* blanc : 5,4:1 */
+}
+.bt-page .btn {
+  min-height: 44px;
+}
+.bt-page .player-badge {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg2);
+  color: var(--text);
+  border: 1px solid var(--text-muted);
+}
+.bt-page .player-you {
+  color: var(--text);
+  font-weight: 400;
+}
+.bt-page .error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: #7f1d1d;
+  color: #fff; /* 9,6:1 */
+}
+.bt-page .error-banner-close {
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.bt-page .scoreboard-rank {
+  color: var(--text);
+}
+.bt-judge {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.bt-status {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.bt-buzzer-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: stretch;
+}
+.bt-buzzer {
+  width: 100%;
+  min-height: max(240px, 40vh);
+  border-radius: 24px;
+  border: 8px solid transparent;
+  font-family: inherit;
+  font-size: clamp(2rem, 11vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1.15;
+  padding: 16px;
+  cursor: pointer;
+  /* Réaction au premier contact : pas d'attente de double-tap ni de zoom. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  opacity: 1;
+}
+.bt-buzzer:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.bt-buzzer:focus-visible {
+  outline: 4px solid var(--text);
+  outline-offset: 4px;
+}
+/* Chaque état : couleur, style de bordure et texte distincts. */
+.bt-buzzer-open {
+  background: #f4d03f;
+  color: #0f1117; /* 12,5:1 */
+  border-color: #0f1117;
+  border-style: solid;
+  box-shadow: 0 0 0 6px #f4d03f;
+}
+.bt-buzzer-open:active {
+  transform: scale(0.98);
+}
+.bt-buzzer-mine {
+  background: #7bd88f;
+  color: #0f1117; /* 10,8:1 */
+  border-color: #0f1117;
+  border-style: double;
+}
+.bt-buzzer-taken {
+  background: #9ec5e0;
+  color: #0f1117; /* 10,3:1 */
+  border-color: #0f1117;
+  border-width: 4px;
+  border-style: solid;
+}
+.bt-buzzer-closed,
+.bt-buzzer-ended {
+  background: var(--bg3);
+  color: var(--text); /* 13:1 */
+  border-color: var(--text-muted);
+  border-style: dashed;
+}
+.bt-buzzer-blocked {
+  background: var(--bg3);
+  color: var(--text);
+  border-color: var(--text-muted);
+  border-style: dotted;
+  text-decoration: line-through;
+}
+.bt-buzzer-hint {
+  text-align: center;
+  font-size: 1rem;
+  color: var(--text);
+}
+.bt-page .error {
+  color: #ff9aa2; /* sur le fond de page : plus de 8:1 */
+}
+.bt-page h2,
+.bt-page p[role="status"],
+.bt-page .bt-status {
+  color: var(--text); /* le rouge #e63946 des titres h2 est sous 4,5:1 sur les cartes */
+}

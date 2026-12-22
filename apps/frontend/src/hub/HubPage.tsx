@@ -43,6 +43,15 @@ const GAMES: GameEntry[] = [
     available: true,
   },
   {
+    id: "blind-test",
+    title: "Blind Test",
+    description:
+      "Un animateur lance les extraits depuis son lecteur de musique : le premier à buzzer répond.",
+    emoji: "🎧",
+    path: "/blind-test",
+    available: true,
+  },
+  {
     id: "tout-pile",
     title: "Tout Pile",
     description:

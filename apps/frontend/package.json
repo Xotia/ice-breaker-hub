@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@blind-test/shared": "*",
     "@rank-king/shared": "*",
     "@spyfall/shared": "*",
     "@undercover/shared": "*",

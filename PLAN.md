@@ -249,15 +249,21 @@ maj: 2026-12-17
 
 ## Étape 8 — Blind Test
 
-- **Statut** : à faire
+- **Statut** : en cours (22/12) : jeu, règles (`docs/BLIND_TEST_RULES.md`) et
+  tests écrits. Reste l'essai sur de vrais téléphones (réactivité du buzzer au
+  doigt, vibration, un animateur qui passe sur son lecteur de musique) et la
+  préparation de la playlist par Kévin. Détail dans
+  `docs/rapports/2026-12-22-etape-8.md`.
 - **Échéance** : 23 décembre
 - **Exigences** : E12
 - **Prérequis** : étape 3 bis validée
 - **Livrable** : buzzer sur chaque téléphone, l'animateur valide ou refuse,
-  scores ; réutilise le buzzer de Faux-Culte. Aucune musique dans l'appli.
+  scores ; buzzer propre au jeu, un seul gagnant garanti par le serveur.
+  Aucune musique dans l'appli.
 - **Tests** : deux buzz presque simultanés donnent un seul gagnant ; e2e à
   3 joueurs et un animateur. Manuel (Kévin) : préparer la playlist.
-- **Fichiers** : `docs/NOUVEAU_JEU.md`, `apps/*/src/games/fauxculte/`
+- **Fichiers** : `docs/NOUVEAU_JEU.md`, `apps/*/src/games/blind-test/`,
+  `shared-blind-test/`
 
 ## Étape 9 — Une famille en or
 

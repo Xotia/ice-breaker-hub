@@ -11,6 +11,8 @@ const ENTREES = [
   { jeu: "Undercover, par invitation", chemin: "/undercover?code=ABCDE" },
   { jeu: "Rank King", chemin: "/rank-king" },
   { jeu: "Rank King, par invitation", chemin: "/rank-king?code=ABCDE" },
+  { jeu: "Blind Test", chemin: "/blind-test" },
+  { jeu: "Blind Test, par invitation", chemin: "/blind-test?code=ABCDE" },
   { jeu: "Faux-Culte", chemin: "/fauxculte" },
   { jeu: "Faux-Culte, par invitation", chemin: "/fauxculte?code=ABCDE" },
   { jeu: "Tout Pile", chemin: "/tout-pile" },

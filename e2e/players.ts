@@ -35,11 +35,13 @@ export async function openPhone(browser: Browser, path: string): Promise<Page> {
   return page;
 }
 
-/** Lobby d'Undercover, de Spyfall ou de Rank King : le premier joueur crée, les autres rejoignent. */
+/** Lobby d'Undercover, de Spyfall, de Rank King ou de Blind Test : le premier joueur crée, les autres rejoignent. */
 export async function openLobby(
   browser: Browser,
-  game: "undercover" | "spyfall" | "rank-king",
+  game: "undercover" | "spyfall" | "rank-king" | "blind-test",
   pseudos: string[],
+  /** Intitulé du compteur de la salle d'attente (Blind Test compte aussi l'animateur). */
+  compteur = "Joueurs",
 ): Promise<Page[]> {
   const host = await openPhone(browser, `/${game}`);
   await host.getByLabel("Votre pseudo").fill(pseudos[0]);
@@ -53,7 +55,7 @@ export async function openLobby(
     await page.getByRole("button", { name: "Rejoindre", exact: true }).click();
     pages.push(page);
   }
-  await expect(host.getByText(`Joueurs (${pseudos.length})`)).toBeVisible();
+  await expect(host.getByText(`${compteur} (${pseudos.length})`)).toBeVisible();
   return pages;
 }
 

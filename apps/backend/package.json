@@ -25,6 +25,7 @@
     "@nestjs/platform-socket.io": "^11.1.17",
     "@nestjs/typeorm": "^11.0.0",
     "@nestjs/websockets": "^11.1.17",
+    "@blind-test/shared": "*",
     "@rank-king/shared": "*",
     "@spyfall/shared": "*",
     "@undercover/shared": "*",
