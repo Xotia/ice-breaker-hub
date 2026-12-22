@@ -1372,3 +1372,244 @@ input[type="range"] {
 .bt-page .bt-status {
   color: var(--text); /* le rouge #e63946 des titres h2 est sous 4,5:1 sur les cartes */
 }
+
+/* ===== UNE FAMILLE EN OR ===== */
+/* Contrastes AA (R8) limités à ce jeu : le texte blanc sur #e63946 n'est qu'à
+   4,2:1. */
+.feo .btn {
+  min-height: 44px;
+}
+.feo .btn-primary {
+  background: #c1121f;
+}
+.feo .btn-secondary {
+  background: #2f5d7c;
+}
+.feo h2 {
+  color: var(--text);
+}
+.feo :focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.feo select {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--bg3);
+  border-radius: 8px;
+  background: var(--bg3);
+  color: var(--text);
+  font: inherit;
+}
+.feo-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+}
+.feo-topbar h1 {
+  font-size: 1.4rem;
+}
+.feo-status {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.feo-team,
+.feo-pot,
+.feo-faults {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 3px solid var(--bg3);
+  border-radius: 8px;
+  background: var(--bg2);
+  text-align: center;
+  line-height: 1.25;
+}
+.feo-team-active {
+  border-color: var(--gold);
+}
+.feo-team-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.feo-team strong,
+.feo-pot strong {
+  font-size: 1.8rem;
+}
+.feo-pot strong {
+  color: var(--gold);
+}
+.feo-hand {
+  font-size: 0.85rem;
+  color: var(--gold);
+}
+.feo-crosses {
+  display: flex;
+  gap: 12px;
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+.feo-cross-on {
+  color: #ff9aa2;
+}
+.feo-cross-off {
+  color: var(--text-muted);
+}
+.feo-instruction p {
+  color: var(--text);
+  font-weight: 600;
+}
+.feo-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.feo-answers,
+.feo-board-answers {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.feo-answer,
+.feo-slot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px;
+  border: 2px solid var(--accent2);
+  border-radius: 8px;
+  background: var(--bg3);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.feo-answer {
+  cursor: pointer;
+}
+.feo-answer[aria-disabled="true"] {
+  cursor: default;
+}
+/* L'état est écrit en toutes lettres, la bordure ne fait que le doubler. */
+.feo-answer.feo-slot-scored,
+.feo-slot.feo-slot-scored {
+  border-color: var(--gold);
+  background: #3a3420;
+}
+.feo-answer.feo-slot-shown,
+.feo-slot.feo-slot-shown {
+  border-style: dashed;
+  border-color: var(--text-muted);
+}
+.feo-num {
+  min-width: 1.4em;
+  font-weight: 800;
+}
+.feo-slot-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.feo-slot small {
+  font-size: 0.7em;
+}
+.feo-answer small {
+  display: block;
+  color: var(--text);
+  font-size: 0.75rem;
+}
+.feo-points {
+  font-size: 1.3em;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+/* Vue tableau : toute la fenêtre, gros caractères réglés sur la hauteur. */
+.page.feo-board {
+  max-width: none;
+  min-height: 100vh;
+  gap: 1.2vh;
+  padding: 1.5vh 2vw;
+  font-size: clamp(1rem, 4.6vh, 2.4rem);
+}
+.feo-board .feo-topbar h1 {
+  font-size: 1em;
+}
+.feo-board .feo-status {
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+}
+.feo-board .feo-team,
+.feo-board .feo-pot,
+.feo-board .feo-faults {
+  font-size: 0.8em;
+}
+.feo-board .feo-team strong,
+.feo-board .feo-pot strong,
+.feo-board .feo-crosses {
+  font-size: 1.8em;
+  line-height: 1.1;
+}
+.feo-board .feo-hand {
+  font-size: 0.8em;
+}
+.feo-board p {
+  color: var(--text);
+  text-align: center;
+  line-height: 1.25;
+}
+.feo-board-question {
+  font-weight: 700;
+}
+.feo-board-message:empty {
+  display: none;
+}
+.feo-board-answers {
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  align-content: center;
+  column-gap: 2vw;
+  row-gap: 1.2vh;
+}
+.feo-board .feo-slot {
+  min-height: 2em;
+  padding: 0.6vh 1vw;
+}
+@media (orientation: portrait) {
+  .feo-board .feo-status {
+    grid-template-columns: 1fr 1fr;
+  }
+  .feo-board-answers {
+    grid-template-columns: 1fr;
+    /* Prime sur le nombre de rangées posé par le composant. */
+    grid-template-rows: none !important;
+    grid-auto-flow: row;
+  }
+}
+/* Téléphone en paysage : peu de hauteur, tout doit tenir sans défiler. */
+@media (orientation: landscape) and (max-height: 450px) {
+  .page.feo-board {
+    gap: 4px;
+    padding-block: 4px;
+    font-size: 0.95rem;
+  }
+  .feo-board .feo-team strong,
+  .feo-board .feo-pot strong,
+  .feo-board .feo-crosses {
+    font-size: 1.5em;
+  }
+  .feo-board-answers {
+    row-gap: 4px;
+  }
+  .feo-board .feo-slot {
+    padding-block: 0;
+  }
+}

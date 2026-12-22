@@ -14,6 +14,9 @@ une session, les autres joueurs la rejoignent avec un code.
   devinent le thème. Règles : [docs/RANK_KING_RULES.md](docs/RANK_KING_RULES.md).
 - **Blind Test** — un animateur lance des extraits depuis son propre lecteur
   de musique, les joueurs buzzent. Règles : [docs/BLIND_TEST_RULES.md](docs/BLIND_TEST_RULES.md).
+- **Une famille en or** — deux équipes, un animateur qui révèle les réponses,
+  trois fautes et vol des points. Règles :
+  [apps/frontend/src/games/famille-en-or/README.md](apps/frontend/src/games/famille-en-or/README.md).
 - **When I Dream** — le rêveur, les yeux fermés, devine les mots que les
   esprits lui soufflent. Règles : [apps/when-i-dream/RULES.md](apps/when-i-dream/RULES.md).
 

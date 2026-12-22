@@ -29,6 +29,9 @@ import TimesUpResultsPage from "./games/times-up/pages/ResultsPage";
 import QuiSuisJeHomePage from "./games/qui-suis-je/pages/HomePage";
 import QuiSuisJeGamePage from "./games/qui-suis-je/pages/GamePage";
 import QuiSuisJeResultsPage from "./games/qui-suis-je/pages/ResultsPage";
+import FamilleEnOrHomePage from "./games/famille-en-or/pages/HomePage";
+import FamilleEnOrGamePage from "./games/famille-en-or/pages/GamePage";
+import FamilleEnOrResultsPage from "./games/famille-en-or/pages/ResultsPage";
 import "./index.css";
 
 export default function App() {
@@ -98,6 +101,12 @@ export default function App() {
         <Route path="/qui-suis-je" element={<QuiSuisJeHomePage />} />
         <Route path="/qui-suis-je/game" element={<QuiSuisJeGamePage />} />
         <Route path="/qui-suis-je/results" element={<QuiSuisJeResultsPage />} />
+        <Route path="/famille-en-or" element={<FamilleEnOrHomePage />} />
+        <Route path="/famille-en-or/game" element={<FamilleEnOrGamePage />} />
+        <Route
+          path="/famille-en-or/results"
+          element={<FamilleEnOrResultsPage />}
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

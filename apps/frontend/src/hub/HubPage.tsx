@@ -79,6 +79,15 @@ const GAMES: GameEntry[] = [
     available: true,
   },
   {
+    id: "famille-en-or",
+    title: "Une famille en or",
+    description:
+      "Deux équipes cherchent les réponses du tableau ; trois fautes, et l'autre équipe peut voler les points.",
+    emoji: "👪",
+    path: "/famille-en-or",
+    available: true,
+  },
+  {
     id: "when-i-dream",
     title: "When I Dream",
     description:

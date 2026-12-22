@@ -18,6 +18,7 @@ const ENTREES = [
   { jeu: "Tout Pile", chemin: "/tout-pile" },
   { jeu: "Time's Up", chemin: "/times-up" },
   { jeu: "Qui suis-je ?", chemin: "/qui-suis-je" },
+  { jeu: "Une famille en or", chemin: "/famille-en-or" },
   { jeu: "When I Dream", chemin: "/when-i-dream/" },
   { jeu: "When I Dream, par invitation", chemin: "/when-i-dream/?code=ABCDE" },
 ];

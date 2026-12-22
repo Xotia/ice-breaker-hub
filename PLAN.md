@@ -267,7 +267,9 @@ maj: 2026-12-17
 
 ## Étape 9 — Une famille en or
 
-- **Statut** : à faire
+- **Statut** : en cours (22/12) : jeu, 20 questions et tests écrits. Reste la
+  relecture des 20 questions par Kévin et un essai réel. Détail dans
+  `docs/rapports/2026-12-22-etape-9.md`.
 - **Échéance** : 26 décembre
 - **Exigences** : E13
 - **Prérequis** : étape 2 validée
