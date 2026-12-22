@@ -324,3 +324,87 @@ maj: 2026-12-17
 - **Fichiers** : `shared-undercover/src/`, `apps/backend/src/games/undercover/`,
   `apps/frontend/src/games/undercover/components/` (`ConfigForm.tsx`,
   `RoleCard.tsx`, `VoteResolvedBanner.tsx`), `docs/UNDERCOVER_RULES.md`
+
+## Étape 12 — Jouer à distance par Tailscale
+
+- **Statut** : à faire, dans une session à part
+- **Échéance** : à fixer par Kévin, après le 31 décembre de préférence : le
+  portail change du code (gel de l'étape 10). Ne dépend pas de l'étape 11.
+- **Exigences** : E20
+- **Prérequis** : appli déployée sur le NAS (port 3080)
+- **Décidé le 2026-12-23** : Tailscale Funnel (un simple lien, rien à installer)
+  avec un portail ouvert par un lien secret que Kévin envoie à qui il veut. Pas
+  de mot de passe à taper. Un accès sans aucune barrière est écarté : l'adresse
+  est publique et se trouve facilement.
+- **Port** : 10000, réservé à ce projet, à la racine. Funnel n'accepte que 443,
+  8443 et 10000, et les deux premiers sont pris. Réunions de papa est abandonné
+  (confirmé par Kévin le 2026-12-23), l'essai de Frigo aussi. Au début de
+  l'étape, relever avec `funnel status` ce qui y reste publié, et le retirer.
+- **Ports relevés le 2026-12-23** (fichiers `compose` et documents des projets,
+  `ss -ltnp` lancé par Kévin sur le NAS). Les ports Tailscale viennent des
+  documents seulement : le conteneur était arrêté, sa configuration n'a pas pu
+  être lue.
+
+  | Port | Usage |
+  |---|---|
+  | 443 (Tailscale) | Jellyfin |
+  | 8443 (Tailscale) | taches-menageres (Aimant), en production |
+  | 10000 (Tailscale) | ce hub à l'étape 12 ; anciens usages abandonnés (Frigo, Réunions de papa) |
+  | 3000 (NAS) | taches-menageres, en `127.0.0.1` |
+  | 3080 (NAS) | ce hub |
+  | 4321, 8096 (NAS) | tableau de bord ; Jellyfin |
+  | 80, 443, 5443, 9443, 9999 (NAS) | nginx du NAS |
+  | 6500, 8384, 8444, 22000 (NAS) | autres conteneurs Docker |
+
+- **Blocage constaté le 2026-12-23** : le conteneur `tailscale_tailscale-1` est
+  arrêté. Trouver pourquoi et le relancer avant tout le reste ; vérifier qu'il
+  redémarre avec le NAS (`restart: unless-stopped`).
+- **À faire en premier** (Kévin, en SSH sur le NAS) : relever l'existant et le
+  garder pour comparer après.
+  `sudo docker exec tailscale_tailscale-1 tailscale serve status`, la même
+  commande avec `funnel status`, et `sudo ss -ltnp`.
+- **Livrable** : l'appli en `https` par Funnel, derrière le portail ; commandes
+  de publication et de retrait dans `README.md` (retirer ce port seulement,
+  jamais `reset`, qui efface aussi les autres applis) ; Q4, Q6, Q12 et les
+  exceptions R11 révisées dans `BESOIN.md` ; décision dans `docs/decisions/`.
+- **Portail** :
+  - Proposition : un second port d'écoute, publié sur `127.0.0.1` seulement et
+    visé par Funnel, exige la clé. Le port 3080 reste sans clé sur le Wi-Fi. La séparation se fait par le port, jamais d'après un en-tête
+    de la requête, qui peut être falsifié.
+  - Tout est bloqué sans la clé, sauf la page du portail et `/health` :
+    pages, API, sockets du hub et de When I Dream (son serveur est séparé).
+  - Clé aléatoire d'au moins 128 bits, gardée dans `.env` ; ajouter `.env` à
+    `.gitignore` et à `.dockerignore`, avec un `.env.example` sans valeur.
+    L'appli refuse d'ouvrir le port public si elle manque.
+  - Le lien porte la clé après un `#` : elle n'est pas envoyée dans l'adresse et
+    ne finit pas dans les journaux. La page du portail l'échange contre un
+    cookie, puis la retire de la barre d'adresse.
+  - Session par cookie signé (`HttpOnly`, `Secure`, `SameSite=Lax`, durée
+    limitée), au nom propre à ce jeu : les cookies sont communs aux ports du
+    même nom d'hôte, donc à Aimant. Changer la clé déconnecte tous les
+    appareils, sockets ouvertes comprises.
+  - Essais limités par adresse et au total, sans pouvoir bloquer les joueurs
+    déjà entrés.
+  - Un lien d'invitation garde son code de partie après le portail. À trancher :
+    l'invitation à distance contient-elle la clé (un seul lien à envoyer) ?
+- **À prévoir aussi** :
+  - Le lien et le QR code d'invitation reprennent l'adresse de celui qui invite :
+    un hôte sur le Wi-Fi donne une adresse locale, inutilisable à distance.
+    Proposer aussi l'adresse publique.
+  - Les jeux sur un seul téléphone et ceux joués à l'oral demandent un appel
+    vocal ou vidéo à côté. Dire lesquels se jouent bien à distance.
+  - `CORS_ORIGINS` : sans doute rien à changer. Le 23/12, l'appli déployée a
+    accepté des connexions portant une origine Tailscale.
+- **Revue de sécurité avant publication** (R11) : portail, limite des créations
+  de partie, retrait de la route de Faux-Culte, voisinage avec Aimant sur le même
+  nom d'hôte. Funnel coupé hors des soirées.
+- **Tests** : sur le port public et sans la clé, chaque page, API et socket
+  (hub et When I Dream) est refusée ; mauvaise clé, essais limités,
+  cookie falsifié ou expiré ; invitation suivie à travers le portail ; port 3080
+  inchangé. Manuel (Kévin) : une partie de Spyfall et une de When I Dream avec un
+  joueur en 4G et deux sur le Wi-Fi ; téléphone verrouillé 2 minutes en 4G ;
+  Jellyfin et Aimant répondent toujours ; l'accès survit à un redémarrage du NAS.
+- **Fichiers** : `README.md`, `BESOIN.md`, `docs/decisions/`, `compose.yml`,
+  `.gitignore`, `.dockerignore`, `.env.example`, `apps/backend/src/main.ts`,
+  `apps/backend/src/common/`, `apps/frontend/src/hub/InvitePanel.tsx`,
+  `apps/when-i-dream/web/src/components/InvitePanel.tsx`

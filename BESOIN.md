@@ -79,6 +79,9 @@ Kévin, sur son Wi-Fi.
   certificat renouvelé automatiquement, une box qui accepte un domaine
   pointant vers le réseau local. Un certificat auto-signé est exclu : écran
   d'alerte chez chaque invité.
+- **E20** — L'appli est joignable hors de la maison par Tailscale, sur un port
+  dédié, sans gêner les autres applis du NAS ni l'accès par le Wi-Fi (demandé
+  par Kévin le 2026-12-23, étape 12 du plan).
 - **E19** — Éventuel, non planifié : Spyfall, « decks » alternatifs, vus par
   Kévin sur spyfall.co le 10 décembre. Deck « Animaux » (« trouver le chasseur
   parmi les animaux ») : sans doute un animal secret partagé par les joueurs,
@@ -142,6 +145,13 @@ Pseudo et avatar, le temps d'une partie.
 | G10 Restes | barème de Tout Pile, provisoire (tolérance tranchée le 2026-12-10) |
 
 ## Clarifications
+
+### 2026-12-23
+- Jeu à distance par Tailscale demandé par Kévin (E20). Q4 (« sans Funnel »),
+  Q6, Q12 et les exceptions R11 restent valables jusqu'à l'étape 12, qui les
+  révise.
+- Accès par Funnel, réservé aux personnes à qui Kévin envoie un lien secret. Ni
+  mot de passe à taper, ni compte par joueur.
 
 ### 2026-12-10
 - Tout Pile, tolérance : chaque question est « exacte » (années, petits
