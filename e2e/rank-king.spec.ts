@@ -144,6 +144,8 @@ test("Rank King : 4 joueurs, du lobby au classement final, thème secret jusqu'�
     }
 
     if (manche === 1) {
+      // Trois joueurs à 2 points partagent la première place, le dernier est 4e.
+      await expect(pages[a].locator(".scoreboard-rank")).toHaveText(["1", "1", "1", "4"]);
       await expect(pages[1].getByRole("button", SUIVANTE)).toHaveCount(0);
       await host.getByRole("button", SUIVANTE).click();
     }

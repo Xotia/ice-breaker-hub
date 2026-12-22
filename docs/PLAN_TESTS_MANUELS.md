@@ -1,115 +1,194 @@
 # Plan de tests manuels avant le 31 décembre
 
-Ce que les tests automatiques ne couvrent pas (R13). Cocher au fur et à mesure,
-noter le défaut sous la ligne. La partie 1 bloque la soirée : la faire en
-premier.
+Ce que les tests automatiques ne couvrent pas (R13). Chaque test a un numéro :
+cocher s'il passe, sinon noter dessous le numéro, le téléphone, le navigateur et
+ce qui s'affiche (une capture aide beaucoup).
 
-## 1. Bloquant
+**Priorités** : 🔴 bloque la soirée ; 🟠 important ; ⚪ si le temps le permet.
 
-### Mise en place sur le NAS
+**Matériel** : au moins un iPhone (Safari) et un Android (Chrome), sur le Wi-Fi
+de la maison.
 
-- [ ] Récupérer sur le NAS la version à tester, puis
-      `git pull && sudo docker compose up -d --build` : l'image se construit
-      (jamais essayé depuis l'ajout de When I Dream).
-- [ ] `http://<adresse du NAS>:3080/health` répond depuis un téléphone sur le
-      Wi-Fi de la maison.
-- [ ] L'accueil montre neuf jeux, sans Faux-Culte.
-- [ ] Un invité rejoint par le QR code, sur Android et sur iPhone.
+**Jouer à plusieurs quand on est peu** : l'identité d'un joueur est gardée par
+le navigateur. Une fenêtre normale et une fenêtre privée font deux joueurs sur
+le même appareil ; un autre navigateur en ajoute un. Deux onglets de la même
+fenêtre ne font qu'un seul joueur.
 
-### Secours sur le PC (voir `README.md`)
+## A. Seul, avec un iPhone et un Android
 
-- [ ] Node.js 22 ou 24 installé, `npm ci` et `npm run build` réussis sur le PC.
-- [ ] `npm start`, pare-feu autorisé, un téléphone ouvre
-      `http://<adresse du PC>:3000`.
-- [ ] Une partie en réseau (par exemple Spyfall) avec au moins 3 joueurs.
+### Mise en place
 
-### Contenu à relire
-
-- [ ] Les 200 cartes de Time's Up, qui servent aussi à Qui suis-je ?
-      (`apps/frontend/src/games/times-up/data/cards.ts`).
-- [ ] Les 80 thèmes de Rank King
-      (`apps/backend/src/games/rank-king/data/rank-king-themes.ts`).
-- [ ] Les 20 questions d'Une famille en or, leurs réponses et l'ordre des
-      points (`apps/frontend/src/games/famille-en-or/data/questions.ts`).
-
-### Verrouillages (E3)
-
-Verrouiller au moins 2 minutes, rallumer, sans recharger la page.
-
-- [ ] Un jeu parmi Spyfall, Undercover et Rank King : la partie reprend.
-- [ ] Blind Test : un joueur pendant un extrait.
-- [ ] When I Dream : un téléphone pendant la nuit.
-- [ ] Qui suis-je ? : en plein tour, le temps restant est juste.
-- [ ] Une famille en or : l'appareil en cours de manche.
-
-## 2. Une partie par jeu, sur de vrais téléphones
-
-Partir de l'accueil, aller jusqu'aux résultats, revenir à l'accueil.
-
-### Spyfall
-
-- [ ] Une manche complète, puis « Fin de la partie ».
-
-### Undercover
-
-- [ ] Une manche à l'oral, avec un vote et une élimination.
+- [ ] A1 🔴 L'image se construit et `/health` affiche `{"status":"ok"}` depuis
+      un téléphone (commandes dans `README.md`, « Déploiement »).
+- [ ] A2 🔴 L'accueil montre neuf jeux, sans Faux-Culte, sur les deux téléphones.
+      Chaque carte ouvre son jeu, « ← Retour aux jeux » ramène à l'accueil.
+- [ ] A3 🔴 QR code : créer une partie de Spyfall sur un téléphone, la rejoindre
+      avec l'appareil photo de l'autre. Le code est déjà rempli. Refaire en
+      inversant les téléphones.
+- [ ] A4 🟠 « Copier » le code, puis partager le lien par SMS ou WhatsApp : le
+      lien ouvre la bonne partie.
+- [ ] A5 🟠 Code inexistant : un message clair, pas d'écran bloqué.
+- [ ] A6 🟠 Données mobiles activées en plus du Wi-Fi : l'appli reste joignable.
+- [ ] A7 ⚪ Redémarrer le NAS : l'appli revient toute seule.
 
 ### Tout Pile
 
-- [ ] Deux questions, une par équipe, sur un seul appareil.
+- [ ] A8 🟠 Deux questions, une par équipe : une « exacte », une « à 5 % près »,
+      et la marge est affichée. Les scores sont justes.
+- [ ] A9 ⚪ Noms et couleurs d'équipe modifiés : bien lisibles pendant la partie.
 
 ### Time's Up
 
-- [ ] Les trois manches, le téléphone passé de main en main.
-- [ ] Signal de fin de tour audible.
-
-### Qui suis-je ?
-
-- [ ] Mot lisible à 2 mètres, dont « Le Fabuleux Destin d'Amélie Poulain »
-      (catégorie Films et séries).
-- [ ] Téléphone sur le front : ni le front ni les cheveux ne touchent « Passé »
-      ou « Trouvé », et les autres atteignent bien ces zones.
-- [ ] Rotation automatique activée, puis désactivée.
-- [ ] Sur un iPhone, avec et sans mode silencieux : tic chaque seconde, tic plus
-      aigu dans les 10 dernières, ding de fin. Pas de vibration sur iPhone ; en
-      silencieux le son peut être coupé.
-
-### Rank King (4 joueurs au moins)
-
-- [ ] Une partie : le Roi classe, les autres votent, scores.
-
-### Blind Test (un animateur et 2 joueurs au moins)
-
-- [ ] Préparer la playlist sur le lecteur de l'animateur.
-- [ ] Le buzzer répond au premier contact du doigt, sans retard ; un contact ne
-      compte qu'une fois.
-- [ ] Deux joueurs appuient ensemble : un seul est pris, l'autre voit « Pris
-      par … ».
-- [ ] L'animateur passe sur son lecteur de musique plus d'une minute, revient et
-      retrouve ses commandes.
-- [ ] Buzzer lisible à 1 mètre en plein jour ; vibration sur Android.
+- [ ] A10 🟠 Partie courte (2 équipes, 10 cartes, 20 s) : les trois manches
+      s'enchaînent avec les mêmes cartes, le total est juste.
+- [ ] A11 🟠 Le signal de fin de tour s'entend dans une pièce bruyante.
+- [ ] A12 🟠 « Passer » : la carte revient plus tard dans la manche.
+- [ ] A13 ⚪ Verrouiller 10 s en plein tour : le temps a continué de passer.
 
 ### Une famille en or
 
-- [ ] Une manche à deux équipes, avec trois fautes et un vol.
-- [ ] Passer de la vue animateur au tableau sans rien dévoiler.
-- [ ] Tableau lisible à la distance des joueurs, sur l'appareil prévu.
+- [ ] A14 🟠 Une manche avec toutes les réponses trouvées : la cagnotte va à
+      l'équipe.
+- [ ] A15 🟠 Trois fautes puis vol réussi ; une autre manche avec vol raté.
+- [ ] A16 🟠 « Annuler » après une erreur de l'animateur.
+- [ ] A17 🔴 Tableau, sur l'appareil prévu pour la soirée : lisible à la distance
+      des joueurs, aucune réponse masquée visible.
 
-### When I Dream (4 joueurs au moins)
+### Secours sur le PC (voir `README.md`)
 
-- [ ] Une partie depuis l'accueil jusqu'aux scores, avec un téléphone verrouillé
-      puis rallumé.
-- [ ] Le bouton « ← Retour aux jeux » ramène à l'accueil.
+- [ ] A18 🔴 Node.js 22 ou 24 installé, `npm ci` et `npm run build` réussis.
+- [ ] A19 🔴 `npm start`, pare-feu autorisé, un téléphone ouvre
+      `http://<adresse du PC>:3000` et rejoint une partie par le QR code.
+- [ ] A20 ⚪ Le même lancement avec la box coupée d'Internet mais le Wi-Fi actif.
 
-## 3. Coup d'œil après les corrections d'accessibilité
+### Contenu à relire
 
-- [ ] Le rouge plus foncé des boutons, un bouton désactivé qui se distingue
-      bien, les couleurs d'équipe de Tout Pile, les boutons violets de When I
-      Dream.
-- [ ] When I Dream : on peut maintenant zoomer avec deux doigts ; vérifier que
-      cela ne gêne pas en jeu.
+- [ ] A21 🟠 Les 200 cartes de Time's Up, qui servent aussi à Qui suis-je ?
+      (`apps/frontend/src/games/times-up/data/cards.ts`).
+- [ ] A22 🟠 Les 80 thèmes de Rank King : drôles, et sans risque de blesser
+      quelqu'un (`apps/backend/src/games/rank-king/data/rank-king-themes.ts`).
+- [ ] A23 🟠 Les 20 questions d'Une famille en or, leurs réponses et l'ordre des
+      points (`apps/frontend/src/games/famille-en-or/data/questions.ts`).
 
-## 4. Gel
+## B. À deux ou trois personnes
 
-- [ ] Défauts bloquants corrigés et vérifiés.
-- [ ] Ensuite, plus que des corrections bloquantes.
+### Qui suis-je ?
+
+- [ ] B1 🔴 Mot lisible à 2 mètres, dont « Le Fabuleux Destin d'Amélie Poulain »
+      (catégorie Films et séries).
+- [ ] B2 🔴 Téléphone sur le front : ni le front ni les cheveux ne touchent
+      « Passé » ou « Trouvé », et les autres atteignent bien ces zones.
+- [ ] B3 🟠 Android : tic chaque seconde, plus aigu dans les 10 dernières, ding
+      et vibration à la fin.
+- [ ] B4 🟠 iPhone, son activé : mêmes sons, sans vibration.
+- [ ] B5 🟠 iPhone en mode silencieux : le jeu marche ; noter si le son est
+      coupé.
+- [ ] B6 🟠 Tour de 90 s sans toucher l'écran : noter s'il s'éteint. Si oui,
+      allonger la mise en veille du téléphone pour la soirée.
+- [ ] B7 🟠 Rotation automatique activée, puis désactivée.
+- [ ] B8 🟠 Verrouiller en plein tour puis rallumer : le temps restant est juste
+      et le tour continue.
+
+### Blind Test (un animateur et 2 joueurs)
+
+- [ ] B9 🔴 Le buzzer répond au premier contact du doigt, sans retard ; un
+      contact ne compte qu'une fois.
+- [ ] B10 🔴 Deux joueurs appuient ensemble, dix fois de suite : toujours un seul
+      pris, l'autre voit « Pris par … ». Noter si le même téléphone gagne
+      toujours.
+- [ ] B11 🔴 L'animateur passe sur son lecteur de musique plus d'une minute,
+      revient et retrouve ses commandes. La musique continue pendant qu'il est
+      dans l'appli.
+- [ ] B12 🟠 « Mauvaise réponse » : ce joueur est « Bloqué », l'autre peut
+      buzzer. Tous bloqués : l'extrait se termine sans point.
+- [ ] B13 🟠 « Passer l'extrait », puis « Extrait suivant » : les blocages sont
+      levés.
+- [ ] B14 🟠 Buzzer lisible à 1 mètre, pièce éclairée puis sombre ; vibration sur
+      Android.
+- [ ] B15 🟠 Buzzer martelé : ni zoom, ni sélection de texte, ni défilement.
+
+### Spyfall (3 joueurs)
+
+- [ ] B16 🟠 Une manche complète jusqu'à la discussion de 5 minutes en entier :
+      le vote s'ouvre sur tous les téléphones, y compris un écran éteint
+      entre-temps.
+- [ ] B17 🟠 Deux manches de suite, puis « Fin de la partie » : les points
+      s'additionnent, les ex æquo ont le même rang.
+
+## C. À quatre ou plus, de préférence à huit
+
+### Undercover (5 joueurs ou plus, Mr. White activé)
+
+- [ ] C1 🔴 Une manche à l'oral, du premier indice aux résultats.
+- [ ] C2 🟠 Vote à égalité : personne n'est éliminé, un nouveau tour commence.
+- [ ] C3 🟠 Mr. White éliminé devine le mot : une bonne réponse fait gagner les
+      infiltrés.
+- [ ] C4 🟠 L'hôte éliminé garde « Passer au vote ».
+- [ ] C5 🟠 Le message d'élimination se remarque (il disparaît en 6 s et s'affiche
+      en haut de page) et sa croix se touche facilement.
+
+### Rank King (4 joueurs ou plus)
+
+- [ ] C6 🔴 Deux manches au moins : le Roi classe avec ▲ et ▼, les autres votent.
+      Le Roi a +1 par joueur qui trouve, chaque joueur qui trouve a +2.
+- [ ] C7 🟠 Changer son vote, puis laisser finir les 45 s sans que tous votent.
+- [ ] C8 🟠 Classer 7 joueurs reste facile sur le plus petit téléphone.
+
+### When I Dream (4 joueurs ou plus)
+
+- [ ] C9 🔴 Une partie depuis l'accueil jusqu'aux scores, nuit de 2 minutes
+      complète.
+- [ ] C10 🟠 Le rêveur a les yeux fermés : personne n'a besoin de son téléphone
+      pour continuer.
+- [ ] C11 🟠 Zoomer avec deux doigts est possible, mais ne gêne pas en jeu.
+- [ ] C12 🟠 « ← Retour aux jeux » ramène à l'accueil.
+
+### Blind Test à tous
+
+- [ ] C13 🔴 Dix extraits avec la vraie playlist et la vraie enceinte. À la fin,
+      un point par bonne réponse, animateur absent du classement.
+
+## D. Incidents, pendant les parties B et C
+
+Verrouiller au moins 2 minutes, puis rallumer **sans recharger la page**.
+
+- [ ] D1 🔴 Joueur verrouillé dans Spyfall, Undercover ou Rank King : il retrouve
+      la manche en cours, sur iPhone et sur Android.
+- [ ] D2 🔴 Joueur verrouillé pendant un extrait de Blind Test, puis il buzze.
+- [ ] D3 🔴 Joueur verrouillé pendant la nuit de When I Dream. Si le retour
+      échoue après 2 minutes, réessayer avec 30 s et noter la différence.
+- [ ] D4 🟠 Une famille en or : l'appareil verrouillé en cours de manche.
+- [ ] D5 🟠 Hôte verrouillé 30 s : il reste hôte. Plus de 60 s : un autre joueur
+      devient hôte et en est averti.
+- [ ] D6 🟠 Page rechargée en pleine manche (jeu en réseau) : même joueur, même
+      rôle, mêmes points.
+- [ ] D7 🟠 Wi-Fi coupé 30 s puis remis : la partie reprend seule.
+- [ ] D8 🟠 Appel ou notification pendant une manche.
+- [ ] D9 🟠 Navigateur fermé, puis lien rouvert : le joueur retrouve sa place.
+- [ ] D10 🟠 « Quitter la partie » par un joueur, puis par l'hôte : la partie
+      continue avec les autres et la main passe.
+- [ ] D11 🟠 « Fin de la partie » en pleine manche : tout le monde voit le
+      classement, et la manche en cours ne rapporte rien.
+- [ ] D12 🟠 Deux joueurs avec le même pseudo, un pseudo très long, un pseudo avec
+      emoji : pas de confusion ni de débordement.
+- [ ] D13 ⚪ Retour arrière du téléphone en pleine partie, puis retour au jeu.
+- [ ] D14 ⚪ Deux parties en même temps (deux jeux différents) : aucun mélange.
+- [ ] D15 ⚪ Économie d'énergie activée sur un téléphone.
+
+Limite connue, ne pas la noter comme défaut : dans Time's Up, Qui suis-je ? et
+Une famille en or, **recharger la page perd la partie**.
+
+## E. Coup d'œil général
+
+- [ ] E1 🟠 Texte lisible dans la pièce de la soirée, lumière tamisée comprise.
+- [ ] E2 🟠 Un bouton désactivé se distingue d'un bouton actif.
+- [ ] E3 🟠 Quelqu'un qui ne connaît pas l'appli rejoint et joue sans aide.
+- [ ] E4 ⚪ Taille de police du téléphone réglée au maximum : rien d'inutilisable.
+
+## F. Répétition et gel
+
+- [ ] F1 🔴 Tous les 🔴 passent, défauts corrigés et retestés.
+- [ ] F2 🟠 Répétition : trois jeux de suite sans revenir à l'ordinateur.
+- [ ] F3 🔴 Ensuite, seulement des corrections bloquantes jusqu'au 31.
+- [ ] F4 🔴 Ne pas redéployer pendant une partie : les parties en cours sont
+      effacées.

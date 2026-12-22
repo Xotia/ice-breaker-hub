@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { openLobby, test } from "./players";
+import { openLobby, test, verifierRangs } from "./players";
 
 const PASSER = { name: "Passer au vote" };
 const MAX_ESSAIS = 6;
@@ -47,6 +47,19 @@ async function playTurn(
   }
 }
 
+/** La croix du résultat du vote se touche du doigt et ferme le message. */
+async function fermerBanniere(page: Page): Promise<void> {
+  const banniere = page.locator(".vote-resolved-banner");
+  const croix = banniere.getByRole("button", { name: "Fermer" });
+  await expect(croix).toBeVisible();
+  const boite = (await croix.boundingBox())!;
+  expect(boite.width).toBeGreaterThanOrEqual(44);
+  expect(boite.height).toBeGreaterThanOrEqual(44);
+  await croix.click();
+  // Délai court : la bannière s'efface aussi toute seule au bout de 6 s.
+  await expect(banniere).toHaveCount(0, { timeout: 1_000 });
+}
+
 type Suite = "manche-finie" | "tour-suivant";
 
 /** Attend la fin du vote : résultats de manche, ou nouveau tour (« Passer au vote » chez l'hôte). */
@@ -82,6 +95,10 @@ test("Undercover : l'hôte éliminé garde « Passer au vote » et la manche va 
     await playTurn(pages, pseudos, alive, 0);
     alive = alive.filter((i) => i !== 0);
 
+    if (essai === 1) {
+      await fermerBanniere(pages[1]);
+    }
+
     let suite = await attendreSuite(host);
     if (suite === "tour-suivant") {
       hoteEliminePuisSuite = true;
@@ -97,6 +114,11 @@ test("Undercover : l'hôte éliminé garde « Passer au vote » et la manche va 
       await playTurn(pages, pseudos, alive, cible);
       alive = alive.filter((i) => i !== cible);
       suite = await attendreSuite(host);
+    }
+
+    // Première manche : les civils marquent ensemble ou ne marquent pas.
+    if (essai === 1 && suite === "manche-finie") {
+      await verifierRangs(host);
     }
 
     // Résultats affichés dans tous les cas (y compris si l'élimination de

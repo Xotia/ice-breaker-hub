@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { openLobby, test } from "./players";
+import { openLobby, test, verifierRangs } from "./players";
 
 // La discussion dure SPYFALL_DISCUSSION_MS (8 s pour la suite, voir
 // playwright.config.ts), puis le vote s'ouvre seul.
@@ -100,6 +100,8 @@ test("Spyfall : partie complète, puis « Fin de la partie » mène tout le mond
 
   await host.getByRole("button", { name: "Lancer la partie" }).click();
   await jouerManche(pages, pseudos, host);
+  // À trois, deux joueurs sont toujours à égalité après une manche.
+  await verifierRangs(host);
 
   // Le non-hôte n'a pas « Fin de la partie ».
   await expect(pages[1].getByRole("button", FIN)).toHaveCount(0);

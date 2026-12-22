@@ -23,6 +23,7 @@
     "start": "npm run start:prod --workspace=apps/backend",
     "test:unit": "npm run test --workspace=apps/backend && npm run test --workspace=@when-i-dream/server",
     "test:e2e": "playwright test",
+    "test:soiree": "playwright test -c playwright.soiree.config.ts",
     "test": "npm run build && npm run test:unit && npm run test:e2e",
     "dev:when-i-dream": "npm run dev --workspace=@when-i-dream/web",
     "build:when-i-dream": "npm run build --workspace=@when-i-dream/server && npm run build --workspace=@when-i-dream/web"

@@ -59,6 +59,20 @@ export async function openLobby(
   return pages;
 }
 
+/**
+ * À points égaux, même rang (1, 1, 3), comme au Blind Test. Le classement doit
+ * contenir une égalité, sinon l'assertion ne prouverait rien.
+ */
+export async function verifierRangs(page: Page): Promise<void> {
+  await expect(async () => {
+    const textes = await page.locator(".scoreboard-points").allInnerTexts();
+    const points = textes.map((texte) => Number.parseInt(texte, 10));
+    expect(new Set(points).size).toBeLessThan(points.length);
+    const rangs = points.map((p) => String(1 + points.filter((autre) => autre > p).length));
+    expect(await page.locator(".scoreboard-rank").allInnerTexts()).toEqual(rangs);
+  }).toPass({ timeout: 10_000 });
+}
+
 export async function cutNetwork(page: Page, ms: number): Promise<void> {
   await page.context().setOffline(true);
   await page.waitForTimeout(ms);

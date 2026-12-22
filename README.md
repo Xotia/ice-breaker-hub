@@ -95,13 +95,22 @@ npm test
 Compile, puis lance les tests du serveur et les parties simulées (Playwright).
 La première fois : `npx playwright install chromium`.
 
+`npm run test:soiree` (à part, après `npm run build`) joue cinq parties à
+8 joueurs sur plusieurs navigateurs. La première fois :
+`npx playwright install chromium firefox webkit` (et, sous Linux,
+`sudo npx playwright install-deps firefox webkit`).
+
 ## Déploiement
 
 Sur le NAS, dans `/volume1/projects/ice-breaker-hub` :
 
 ```bash
-git pull && sudo docker compose up -d --build
+sudo docker compose up -d --build
 ```
+
+Ce dossier est aussi celui de la machine de dev : c'est la branche et les
+fichiers présents qui sont déployés. `git pull` n'est utile que pour un code
+poussé depuis une autre machine. Les parties en cours sont effacées.
 
 L'appli répond sur `http://<adresse du NAS>:3080`, santé sur `/health`. Elle
 reste sur le Wi-Fi de la maison : ne pas l'exposer sur Internet.

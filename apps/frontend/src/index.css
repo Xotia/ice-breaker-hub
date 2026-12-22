@@ -842,6 +842,29 @@ input[type="range"] {
   border: 2px solid var(--accent2);
 }
 
+/* Croix des bannières (erreurs, résultat d'un vote) : assez grande pour un doigt. */
+.error-banner-close {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+.vote-resolved-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radius);
+  background: var(--bg3);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
 .vote-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -1266,15 +1289,6 @@ input[type="range"] {
   border-radius: var(--radius);
   background: #7f1d1d;
   color: #fff; /* 9,6:1 */
-}
-.bt-page .error-banner-close {
-  min-width: 44px;
-  min-height: 44px;
-  background: transparent;
-  border: none;
-  color: inherit;
-  font-size: 1.2rem;
-  cursor: pointer;
 }
 .bt-page .scoreboard-rank {
   color: var(--text);

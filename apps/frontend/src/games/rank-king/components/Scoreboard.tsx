@@ -1,6 +1,7 @@
 // Classement cumulé de la session. Les joueurs sans point sont inclus.
 
 import type { IPlayer, IRankKingScore } from '@rank-king/shared';
+import { rang } from '../../../components/shared/rang';
 
 interface Props {
   scores: IRankKingScore[];
@@ -27,7 +28,7 @@ export default function Scoreboard({ scores, players, currentPlayerId }: Props) 
     <section className="card scoreboard">
       <h2 className="vote-title">Classement</h2>
       <ol className="scoreboard-list">
-        {rows.map((row, index) => {
+        {rows.map((row) => {
           const isLeader = topScore > 0 && row.points === topScore;
           const isMe = row.playerId === currentPlayerId;
           return (
@@ -37,7 +38,7 @@ export default function Scoreboard({ scores, players, currentPlayerId }: Props) 
                 isMe ? ' scoreboard-me' : ''
               }`}
             >
-              <span className="scoreboard-rank">{index + 1}</span>
+              <span className="scoreboard-rank">{rang(rows, row.points)}</span>
               <span className="scoreboard-avatar" aria-hidden="true">
                 {row.avatar}
               </span>
