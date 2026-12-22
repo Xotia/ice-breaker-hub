@@ -12,6 +12,8 @@
   --bg2: #1a1d2e;
   --bg3: #22263a;
   --accent: #e63946;
+  /* Même teinte, assombrie : texte blanc à 6,6:1 (WCAG AA). */
+  --accent-button: #b3202c;
   --accent2: #457b9d;
   --gold: #f4d03f;
   --text: #eaf0fb;
@@ -175,18 +177,18 @@ input[type="range"] {
 
 /* ===== BUTTONS ===== */
 .btn {
+  min-height: 44px;
   padding: 12px 24px;
   border: none;
   border-radius: 8px;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    opacity 0.2s,
-    transform 0.1s;
+  transition: transform 0.1s;
 }
+/* Voile sombre sous le texte : le survol ne fait jamais baisser son contraste. */
 .btn:hover:not(:disabled) {
-  opacity: 0.85;
+  box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.15);
   transform: translateY(-1px);
 }
 .btn:disabled {
@@ -194,15 +196,21 @@ input[type="range"] {
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--accent);
+  background: var(--accent-button);
   color: white;
+}
+/* Désactivé : rouge éteint et opaque, encore lisible (8,9:1). */
+.btn-primary:disabled {
+  background: #5a262c;
+  color: #e8d3d5;
+  opacity: 1;
 }
 .btn-secondary {
   background: var(--accent2);
   color: white;
 }
 .btn-success {
-  background: #27ae60;
+  background: #1e7a45; /* blanc : 5,4:1 */
   color: white;
 }
 .btn-danger {
@@ -293,8 +301,8 @@ input[type="range"] {
   flex-wrap: wrap;
 }
 .color-btn {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 3px solid transparent;
   cursor: pointer;
@@ -567,7 +575,7 @@ input[type="range"] {
 
 /* ===== ERROR ===== */
 .error {
-  color: var(--accent);
+  color: #ff9aa2; /* le rouge d'accent est sous 4,5:1 sur les cartes */
   font-size: 0.9rem;
 }
 
@@ -824,6 +832,11 @@ input[type="range"] {
 .scoreboard-leader {
   border: 2px solid var(--gold);
   background: rgba(244, 208, 63, 0.12);
+}
+/* Sur le fond doré, le gris passe sous 4,5:1. */
+.scoreboard-leader .scoreboard-rank,
+.scoreboard-leader .scoreboard-points {
+  color: var(--text);
 }
 .scoreboard-me {
   border: 2px solid var(--accent2);
@@ -1128,10 +1141,6 @@ input[type="range"] {
 }
 
 /* ===== QUI SUIS-JE ? ===== */
-/* Rouge assombri : le texte blanc atteint le contraste AA (R8). */
-.qsj .btn-primary {
-  background: #c1121f;
-}
 .qsj :focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;
@@ -1235,17 +1244,6 @@ input[type="range"] {
 }
 
 /* ===== BLIND TEST ===== */
-/* Contrastes AA (R8) limités à ce jeu : le texte blanc sur #e63946 n'est qu'à
-   4,2:1, il est traité pour les autres jeux à l'étape 10. */
-.bt-page .btn-primary {
-  background: #b3202c; /* blanc : 6,6:1 */
-}
-.bt-page .btn-success {
-  background: #1e7a45; /* blanc : 5,4:1 */
-}
-.bt-page .btn {
-  min-height: 44px;
-}
 .bt-page .player-badge {
   font-size: 0.8rem;
   font-weight: 600;
@@ -1364,9 +1362,6 @@ input[type="range"] {
   font-size: 1rem;
   color: var(--text);
 }
-.bt-page .error {
-  color: #ff9aa2; /* sur le fond de page : plus de 8:1 */
-}
 .bt-page h2,
 .bt-page p[role="status"],
 .bt-page .bt-status {
@@ -1374,14 +1369,6 @@ input[type="range"] {
 }
 
 /* ===== UNE FAMILLE EN OR ===== */
-/* Contrastes AA (R8) limités à ce jeu : le texte blanc sur #e63946 n'est qu'à
-   4,2:1. */
-.feo .btn {
-  min-height: 44px;
-}
-.feo .btn-primary {
-  background: #c1121f;
-}
 .feo .btn-secondary {
   background: #2f5d7c;
 }

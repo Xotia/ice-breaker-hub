@@ -28,6 +28,7 @@
     "build:when-i-dream": "npm run build --workspace=@when-i-dream/server && npm run build --workspace=@when-i-dream/web"
   },
   "devDependencies": {
+    "@axe-core/playwright": "~4.13.0",
     "@playwright/test": "^1.62.1",
     "concurrently": "^8.2.2"
   },

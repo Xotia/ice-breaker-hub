@@ -281,7 +281,12 @@ maj: 2026-12-17
 
 ## Étape 10 — Répétition générale et gel
 
-- **Statut** : à faire
+- **Statut** : en cours (22/12) : partie automatisée faite (contraste, audit
+  axe en 375 px, règles de l'accueil, Faux-Culte masqué, secours PC documenté
+  et essayé sur la machine de dev). Reste, à la main : tout
+  `docs/PLAN_TESTS_MANUELS.md` (dont l'essai du secours sur le PC et le
+  déploiement sur le NAS), la correction des défauts de la répétition, puis le
+  gel. Détail dans `docs/rapports/2026-12-22-etape-10.md`.
 - **Échéance** : 28 décembre
 - **Exigences** : E1 à E13 et E17, pour les jeux livrés (sans E6)
 - **Prérequis** : étapes 3, 3 bis et 4 validées ; les jeux non finis au 27 décembre

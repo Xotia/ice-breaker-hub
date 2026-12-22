@@ -13,13 +13,15 @@ interface GameEntry {
   badge?: string;
   /** Appli servie à part par le backend : chargement de page complet, pas de routeur. */
   external?: boolean;
+  /** Absent de l'accueil ; la route du jeu reste en place. */
+  hidden?: boolean;
 }
 
 const GAMES: GameEntry[] = [
   {
     id: "spyfall",
     title: "Spyfall",
-    description: "Trouvez l'espion avant qu'il ne découvre le lieu secret",
+    description: "Tous connaissent le lieu secret sauf l'imposteur : démasquez-le avant qu'il ne le devine.",
     emoji: "🕵️",
     path: "/spyfall",
     available: true,
@@ -28,7 +30,7 @@ const GAMES: GameEntry[] = [
     id: "undercover",
     title: "Undercover",
     description:
-      "Qui est l'infiltré ? Démasque les Undercover et Mr. White avant qu'ils ne devinent le mot des civils.",
+      "Chacun donne à voix haute un indice sur son mot secret, puis le vote élimine ceux qui n'ont pas le même mot que les autres.",
     emoji: "🎭",
     path: "/undercover",
     available: true,
@@ -55,7 +57,7 @@ const GAMES: GameEntry[] = [
     id: "tout-pile",
     title: "Tout Pile",
     description:
-      "Devine si la vraie réponse est plus, moins, ou pile — en équipe, sur un seul écran.",
+      "Une équipe donne un nombre, l'autre dit si la vraie réponse est plus, moins ou pile.",
     emoji: "🎯",
     path: "/tout-pile",
     available: true,
@@ -91,21 +93,21 @@ const GAMES: GameEntry[] = [
     id: "when-i-dream",
     title: "When I Dream",
     description:
-      "Le rêveur, les yeux fermés, devine les mots que les esprits lui soufflent — en vrai ou en mensonge.",
+      "Le rêveur, les yeux fermés, devine des mots à partir d'indices dont certains cherchent à le tromper.",
     emoji: "🌙",
     path: "/when-i-dream/",
     available: true,
     external: true,
   },
   {
-    // En pause : les cartes doivent être validées à la main (BESOIN.md, E6).
+    // En standby : les cartes doivent être validées à la main (BESOIN.md, E6).
     id: "fauxculte",
     title: "Faux-Culte",
     description: "Le quiz buzz des critiques de films cultes",
     emoji: "🎬",
     path: "/fauxculte",
     available: false,
-    badge: "En pause",
+    hidden: true,
   },
   {
     id: "coming-soon",
@@ -138,7 +140,7 @@ export default function HubPage() {
       )}
 
       <div className="game-grid">
-        {GAMES.map((game) => (
+        {GAMES.filter((game) => !game.hidden).map((game) => (
           <GameCard
             key={game.id}
             emoji={game.emoji}

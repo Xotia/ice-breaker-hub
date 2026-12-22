@@ -55,8 +55,9 @@ sur le même port : le serveur de jeu s'attache au serveur HTTP du hub
 
 ## Prérequis
 
-- Node.js
-- npm
+- Node.js 22 ou 24 (LTS), avec npm. Pas Node 20 : la base de données
+  (`better-sqlite3`) n'a pas de binaire prêt à l'emploi pour cette version, et
+  l'installation réclamerait alors des outils de compilation.
 
 ## Installation
 
@@ -112,8 +113,46 @@ reste sur le Wi-Fi de la maison : ne pas l'exposer sur Internet.
 | `DATABASE_PATH` | `data.sqlite` | Fichier SQLite |
 | `CORS_ORIGINS` | réseau local | Origines autorisées, séparées par des virgules |
 
-Secours sur un PC, sans Docker : `npm run build`, puis `npm start`, et
-`http://<adresse du PC>:3000`.
+## Secours sur le PC (Windows, sans Docker)
+
+Si le NAS tombe, le PC sert toute l'appli, sur le même Wi-Fi que les invités.
+
+### Avant la soirée (avec Internet)
+
+1. Installer Node.js 22 ou 24 LTS depuis <https://nodejs.org>.
+2. Ouvrir l'« Invite de commandes » dans le dossier du projet, à jour.
+3. `npm ci`
+4. `npm run build`
+5. Faire un essai complet (ci-dessous). Une fois ces étapes faites, le
+   lancement ne demande plus Internet. Après un `git pull`, refaire 3 et 4.
+
+### Lancer
+
+1. `npm start`, et laisser la fenêtre ouverte. Ctrl+C arrête le serveur.
+2. Trouver l'adresse du PC : `ipconfig`, ligne « Adresse IPv4 » de la carte
+   Wi-Fi (par exemple `192.168.1.20`).
+3. Donner aux invités `http://192.168.1.20:3000` (avec `http`, pas `https`).
+4. Sur le PC aussi, ouvrir les jeux avec cette adresse et non `localhost` :
+   sinon le QR code et les liens de partage ne s'affichent pas.
+
+Si le port 3000 est déjà pris : `set "PORT=3080"`, puis `npm start`, et
+remplacer 3000 par 3080 dans l'adresse et dans le pare-feu.
+
+### Pare-feu Windows
+
+Le Wi-Fi de la maison doit être en réseau « privé » (Paramètres, Réseau et
+Internet, propriétés du Wi-Fi). Au premier `npm start`, Windows peut demander
+s'il faut autoriser Node.js : cocher « Réseaux privés » seulement. Sans
+question ni accès depuis un téléphone, ajouter la règle dans une invite de
+commandes ouverte en administrateur :
+
+```bat
+netsh advfirewall firewall add rule name="Ice-Breaker" dir=in action=allow protocol=TCP localport=3000 profile=private
+```
+
+Vérifier depuis un téléphone que `http://<adresse du PC>:3000/health` affiche
+`{"status":"ok"}`. Pendant la soirée, régler le PC pour qu'il ne se mette pas
+en veille (secteur branché).
 
 ## Structure du projet
 
@@ -132,6 +171,8 @@ docs/                  # Documentation du projet
 
 ## Documentation
 
+- [docs/PLAN_TESTS_MANUELS.md](docs/PLAN_TESTS_MANUELS.md) — essais à faire à
+  la main avant la soirée
 - [docs/NOUVEAU_JEU.md](docs/NOUVEAU_JEU.md) — comment ajouter un nouveau jeu
   au hub
 - [docs/UNDERCOVER_RULES.md](docs/UNDERCOVER_RULES.md) — règles du jeu

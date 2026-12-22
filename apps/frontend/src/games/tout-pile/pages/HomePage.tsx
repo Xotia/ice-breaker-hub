@@ -8,14 +8,14 @@ import { APPROX_PERCENT } from "../config/scoring";
 import { useGameStore, type TeamId } from "../store/gameStore";
 
 const COLORS = [
-  "#e74c3c",
-  "#3498db",
-  "#2ecc71",
-  "#f39c12",
-  "#9b59b6",
-  "#1abc9c",
-  "#e67e22",
-  "#34495e",
+  { value: "#e74c3c", name: "Rouge" },
+  { value: "#3498db", name: "Bleu" },
+  { value: "#2ecc71", name: "Vert" },
+  { value: "#f39c12", name: "Orange" },
+  { value: "#9b59b6", name: "Violet" },
+  { value: "#1abc9c", name: "Turquoise" },
+  { value: "#e67e22", name: "Orange foncé" },
+  { value: "#34495e", name: "Bleu nuit" },
 ];
 
 interface TeamSetupCardProps {
@@ -44,12 +44,15 @@ function TeamSetupCard({ id, defaultLabel }: TeamSetupCardProps) {
       <div className="field">
         <span>Couleur</span>
         <div className="color-grid">
-          {COLORS.map((c) => (
+          {COLORS.map(({ value, name }) => (
             <button
-              key={c}
-              className={`color-btn ${team.color === c ? "selected" : ""}`}
-              style={{ background: c }}
-              onClick={() => setTeamColor(id, c)}
+              key={value}
+              type="button"
+              aria-label={name}
+              aria-pressed={team.color === value}
+              className={`color-btn ${team.color === value ? "selected" : ""}`}
+              style={{ background: value }}
+              onClick={() => setTeamColor(id, value)}
             />
           ))}
         </div>
