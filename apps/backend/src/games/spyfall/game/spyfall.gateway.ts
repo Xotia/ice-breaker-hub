@@ -37,7 +37,8 @@ interface SocketContext {
  * Gateway WebSocket du jeu Spyfall (namespace `/spyfall`).
  *
  * Le serveur fait autorité : il pilote la machine à états d'une manche
- * (ROLE_REVEAL → DISCUSSION → VOTE → BONUS_GUESS → ROUND_RESULTS), le timer de
+ * (ROLE_REVEAL → DISCUSSION → VOTE → BONUS_GUESS → ROUND_RESULTS ; la devinette
+ * n'a lieu que si l'imposteur est désigné par le vote), le timer de
  * discussion (`phaseEndsAt`) et le filtrage des rôles (l'imposteur ne reçoit
  * jamais le lieu, même dans le payload réseau — voir `SpyfallGameService`).
  *
@@ -199,7 +200,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     await this.broadcastPlayers(sessionId);
 
     // Si l'imposteur se déconnecte pendant la phase bonus, on ne reste pas bloqué :
-    // la manche se termine sans point bonus (GAME_RULES.md §Phase 3).
+    // la manche se termine sans point bonus.
     await this.autoSkipBonusIfImposterLeft(sessionId, player.id);
     // Le vote n'attendait peut-être plus que ce joueur.
     await this.resolveVoteIfComplete(sessionId);
@@ -451,7 +452,10 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     }
   }
 
-  /** Résout le vote et diffuse le résultat (appelé par l'hôte ou en auto). */
+  /**
+   * Résout le vote et diffuse le résultat (appelé par l'hôte ou en auto). Sans
+   * imposteur désigné, pas de devinette : la manche est aussitôt révélée.
+   */
   private async doResolveVotes(
     roundId: string,
     sessionId: string,
@@ -459,6 +463,9 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     this.clearDiscussionTimer(roundId);
     const result = await this.gameService.resolveVotes(roundId);
     this.server.to(sessionId).emit(SpyfallEvents.VOTE_RESOLVED, result);
+    if (!result.wasImposter) {
+      await this.endRound(roundId, sessionId);
+    }
   }
 
   /** Diffuse la progression du vote (qui a voté, jamais pour qui). */

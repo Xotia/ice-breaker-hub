@@ -21,7 +21,7 @@ const GAMES: GameEntry[] = [
   {
     id: "spyfall",
     title: "Spyfall",
-    description: "Tous connaissent le lieu secret sauf l'imposteur : démasquez-le avant qu'il ne le devine.",
+    description: "Tous connaissent le lieu secret sauf l'imposteur : démasquez-le sans lui souffler le lieu.",
     emoji: "🕵️",
     path: "/spyfall",
     available: true,

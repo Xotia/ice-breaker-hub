@@ -63,6 +63,22 @@ export async function openLobby(
   return pages;
 }
 
+/** Position de l'imposteur de Spyfall, d'après la carte de rôle de chaque page. */
+export async function trouverImposteur(pages: Page[]): Promise<number> {
+  let seul = -1;
+  await expect
+    .poll(async () => {
+      const cartes = await Promise.all(
+        pages.map((page) => page.locator(".role-card").innerText()),
+      );
+      const imposteurs = cartes.flatMap((carte, i) => (carte.includes("IMPOSTEUR") ? [i] : []));
+      seul = imposteurs.length === 1 ? imposteurs[0] : -1;
+      return seul;
+    })
+    .toBeGreaterThanOrEqual(0);
+  return seul;
+}
+
 /**
  * À points égaux, même rang (1, 1, 3), comme au Blind Test. Le classement doit
  * contenir une égalité, sinon l'assertion ne prouverait rien.

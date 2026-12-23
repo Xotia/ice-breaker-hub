@@ -137,18 +137,21 @@ test("Spyfall à 8", async () => {
   await expect(joueurs[7].getByRole("heading", { name: "Manche 1" })).toBeVisible();
   await verifierEcrans("spyfall-role");
 
+  // Tous contre l'imposteur : lui seul démasqué a droit à la devinette.
+  const imposteur = await trouverSeul((page) =>
+    // Expression régulière : la casse compte, la carte innocente dit « imposteur ».
+    page.locator(".role-card", { hasText: /IMPOSTEUR/ }).count(),
+  );
   await joueurs[0].getByRole("button", { name: "Démarrer la discussion" }).click();
   for (const page of joueurs) {
     await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible({ timeout: 30_000 });
   }
   await verifierEcrans("spyfall-vote");
   for (const [i, page] of joueurs.entries()) {
-    await page.locator(".vote-option", { hasText: PSEUDOS[i === 7 ? 0 : 7] }).click();
+    const pour = i === imposteur ? (imposteur + 1) % PSEUDOS.length : imposteur;
+    // Nom exact : « Ana » est aussi dans « Hana ».
+    await page.getByRole("button", { name: PSEUDOS[pour], exact: true }).click();
   }
-
-  const imposteur = await trouverSeul((page) =>
-    page.getByRole("heading", { name: "Devinez le lieu mystère" }).count(),
-  );
   await joueurs[imposteur].locator(".bonus-option").first().click();
   for (const page of joueurs) {
     await expect(page.getByText(/^Fin de la manche 1$/)).toBeVisible();

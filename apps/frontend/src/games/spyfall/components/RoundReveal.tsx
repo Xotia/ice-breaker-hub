@@ -3,7 +3,8 @@
 // Affiche tout ce qui était masqué pendant la partie :
 // - le lieu mystère de la manche ;
 // - qui était l'imposteur ;
-// - le résultat de la tentative bonus (lieu deviné ou non) ;
+// - qui le vote a désigné ;
+// - le résultat de sa devinette, s'il a été désigné ;
 // - le récapitulatif des points marqués sur cette manche ;
 // - la liste complète des joueurs avec leur rôle.
 //
@@ -72,19 +73,34 @@ export default function RoundReveal({ round, roles, players, voteResult }: Props
       {!round.cancelled && (
         <>
           <div className="role-field">
-            <span className="field-label">Tentative bonus de l'imposteur</span>
-            {!bonusAttempted ? (
-              <p className="reveal-bonus">Aucune tentative (imposteur absent).</p>
-            ) : bonusCorrect ? (
-              <p className="reveal-bonus vote-result-win">
-                ✅ Lieu deviné (« {round.guessedLocation} ») : +1 point bonus.
-              </p>
-            ) : (
-              <p className="reveal-bonus vote-result-lose">
-                ❌ Lieu raté (« {round.guessedLocation} ») : pas de point bonus.
-              </p>
-            )}
+            <span className="field-label">Résultat du vote</span>
+            <p className="reveal-bonus">
+              {round.accusedPlayerId ? (
+                <>
+                  <strong>{playerName(round.accusedPlayerId)}</strong> a été désigné.
+                </>
+              ) : (
+                "Aucune majorité : personne n'a été désigné."
+              )}
+            </p>
           </div>
+
+          {imposterDetected && (
+            <div className="role-field">
+              <span className="field-label">Tentative bonus de l'imposteur</span>
+              {!bonusAttempted ? (
+                <p className="reveal-bonus">Aucune tentative (imposteur absent).</p>
+              ) : bonusCorrect ? (
+                <p className="reveal-bonus vote-result-win">
+                  ✅ Lieu deviné (« {round.guessedLocation} ») : +1 point bonus.
+                </p>
+              ) : (
+                <p className="reveal-bonus vote-result-lose">
+                  ❌ Lieu raté (« {round.guessedLocation} ») : pas de point bonus.
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="role-field">
             <span className="field-label">Points de la manche</span>

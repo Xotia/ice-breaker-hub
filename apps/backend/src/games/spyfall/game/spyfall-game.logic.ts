@@ -160,7 +160,7 @@ export function tallyVotes(votes: readonly { votedPlayerId: string }[]): {
 }
 
 /**
- * Résout un vote et calcule les points (GAME_RULES.md §Phase 2, tableau récap) :
+ * Résout un vote et calcule les points :
  * - **imposteur découvert** (l'imposteur est le joueur explicitement désigné par le
  *   vote) → chaque innocent +1 ;
  * - **imposteur non découvert** (tout autre cas : innocent accusé à tort, égalité au

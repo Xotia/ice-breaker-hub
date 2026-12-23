@@ -277,7 +277,8 @@ export class SpyfallGameService {
 
   /**
    * Résout le vote : détermine l'accusé (majorité stricte), applique le scoring,
-   * puis passe en phase BONUS_GUESS.
+   * puis passe en BONUS_GUESS si l'imposteur est désigné (lui seul a droit à la
+   * devinette), sinon directement en ROUND_RESULTS.
    */
   async resolveVotes(roundId: string): Promise<VoteResolvedResult> {
     const round = await this.getRoundOrThrow(roundId);
@@ -303,13 +304,14 @@ export class SpyfallGameService {
       await this.addPoints(game.sessionId, playerId, delta);
     }
 
+    const phase = resolution.accusedIsImposter
+      ? SpyfallPhase.BONUS_GUESS
+      : SpyfallPhase.ROUND_RESULTS;
     await this.roundRepository.update(roundId, {
       accusedPlayerId: resolution.accusedPlayerId,
-      phase: SpyfallPhase.BONUS_GUESS,
+      phase,
     });
-    await this.gameRepository.update(game.id, {
-      status: SpyfallPhase.BONUS_GUESS,
-    });
+    await this.gameRepository.update(game.id, { status: phase });
 
     return {
       accusedPlayerId: resolution.accusedPlayerId,
@@ -383,7 +385,7 @@ export class SpyfallGameService {
 
   /**
    * Termine la phase bonus sans devinette (imposteur déconnecté) : passe en
-   * ROUND_RESULTS sans attribuer de point bonus. Voir GAME_RULES.md §Phase 3.
+   * ROUND_RESULTS sans attribuer de point bonus.
    */
   async skipBonusGuess(roundId: string): Promise<void> {
     const round = await this.getRoundOrThrow(roundId);

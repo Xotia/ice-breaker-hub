@@ -61,7 +61,10 @@ export enum SpyfallEvents {
   RESOLVE_VOTES = 'resolve-votes',
   /** S→C : résultat du vote — `{ accusedPlayerId, wasImposter, scores }` */
   VOTE_RESOLVED = 'vote-resolved',
-  /** C→S (imposteur) : devinette du lieu — `{ roundId, guessedLocation }` */
+  /**
+   * C→S (imposteur désigné par le vote) : devinette du lieu —
+   * `{ roundId, guessedLocation }`
+   */
   BONUS_GUESS = 'bonus-guess',
   /**
    * S→C : fin de manche, tout révélé — `{ round (location révélé), scores,

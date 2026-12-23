@@ -4,7 +4,7 @@
 //   ROLE_REVEAL → chaque joueur découvre son rôle ; l'hôte lance la discussion.
 //   DISCUSSION  → compte à rebours 5 min (dérivé de `phaseEndsAt`) + rôle rappelé.
 //   VOTE        → grille de vote ; résolution auto (tous ont voté) ou par l'hôte.
-//   BONUS_GUESS → résultat du vote + tentative de lieu par l'imposteur.
+//   BONUS_GUESS → imposteur désigné seulement : résultat du vote + sa devinette.
 //   ROUND_RESULTS → révélation de manche (écran dédié à l'étape 10).
 //
 // Le socket et la room sont normalement déjà actifs (connexion établie au lobby et

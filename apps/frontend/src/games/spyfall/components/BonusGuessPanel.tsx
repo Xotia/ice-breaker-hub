@@ -1,7 +1,8 @@
-// Tentative bonus de l'imposteur : deviner le lieu mystère (phase BONUS_GUESS).
+// Tentative bonus de l'imposteur : deviner le lieu mystère (phase BONUS_GUESS,
+// ouverte seulement si le vote l'a désigné).
 //
 // - Seul l'imposteur voit la grille des lieux ; les autres joueurs voient un écran
-//   d'attente (transparence : tout le monde sait que la devinette est en cours).
+//   d'attente (il est déjà démasqué : sa devinette ne le trahit pas).
 // - Un lieu correctement deviné rapporte +1 point bonus à l'imposteur (règle serveur).
 // - Après soumission, on désactive la grille en attendant la fin de manche.
 

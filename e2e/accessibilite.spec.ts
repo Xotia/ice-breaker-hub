@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { openLobby, openPhone, test } from "./players";
+import { openLobby, openPhone, test, trouverImposteur } from "./players";
 
 // Audit WCAG 2 A et AA des écrans principaux, en 375 px (config de la suite).
 // 127.0.0.2 reste sur la machine mais n'est pas tenu pour « local » par le
@@ -122,6 +122,8 @@ test("Accessibilité : Spyfall", async ({ browser }) => {
   await bouton(host, "Lancer la partie").click();
   await expect(host.getByRole("heading", { name: "Manche 1" })).toBeVisible();
   await auditer(host, "avant la discussion");
+  // Tous contre l'imposteur, pour auditer aussi sa devinette.
+  const imposteur = await trouverImposteur(pages);
   await bouton(host, "Démarrer la discussion").click();
   await auditer(host, "discussion");
   for (const page of pages) {
@@ -129,21 +131,13 @@ test("Accessibilité : Spyfall", async ({ browser }) => {
   }
   await auditer(host, "vote");
   for (const [i, page] of pages.entries()) {
-    await page.locator(".vote-option", { hasText: pseudos[i === 2 ? 0 : 2] }).click();
+    const pour = i === imposteur ? (imposteur + 1) % 3 : imposteur;
+    await page.locator(".vote-option", { hasText: pseudos[pour] }).click();
   }
-  const devinette = "Devinez le lieu mystère";
-  await expect
-    .poll(async () => {
-      const n = await Promise.all(pages.map((p) => p.getByRole("heading", { name: devinette }).count()));
-      return n.indexOf(1);
-    })
-    .toBeGreaterThanOrEqual(0);
-  for (const page of pages) {
-    if ((await page.getByRole("heading", { name: devinette }).count()) > 0) {
-      await auditer(page, "devinette du lieu");
-      await page.locator(".bonus-option").first().click();
-    }
-  }
+  const devin = pages[imposteur];
+  await expect(devin.getByRole("heading", { name: "Devinez le lieu mystère" })).toBeVisible();
+  await auditer(devin, "devinette du lieu");
+  await devin.locator(".bonus-option").first().click();
   await expect(host.getByText("Fin de la manche 1")).toBeVisible();
   await auditer(host, "résultats de manche");
   await terminer(host);

@@ -1,9 +1,6 @@
-// Résultat du vote (affiché à tous en phase BONUS_GUESS).
-//
-// Rappelle qui a été désigné et l'issue selon les règles :
-// - accusé = imposteur → les innocents marquent chacun 1 point ;
-// - accusé ≠ imposteur, ou aucune majorité (égalité / pas de vote) → l'imposteur
-//   n'est pas démasqué et marque 1 point.
+// Résultat du vote en phase BONUS_GUESS, donc quand l'imposteur est désigné :
+// les innocents marquent chacun 1 point, puis il tente sa devinette. Les autres
+// issues vont directement aux résultats de manche (voir RoundReveal).
 
 import type { IPlayer } from '@spyfall/shared';
 import type { VoteResult as VoteResultData } from '../store/gameStore';
@@ -33,15 +30,9 @@ export default function VoteResult({ result, players }: Props) {
         </p>
       )}
 
-      {result.wasImposter ? (
-        <p className="vote-result-outcome vote-result-win">
-          ✅ C'était bien l'imposteur ! Chaque innocent marque 1 point.
-        </p>
-      ) : (
-        <p className="vote-result-outcome vote-result-lose">
-          ❌ L'imposteur n'a pas été démasqué et marque 1 point.
-        </p>
-      )}
+      <p className="vote-result-outcome vote-result-win">
+        ✅ C'était bien l'imposteur ! Chaque innocent marque 1 point.
+      </p>
     </section>
   );
 }

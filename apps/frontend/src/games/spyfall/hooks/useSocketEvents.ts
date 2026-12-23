@@ -133,7 +133,9 @@ export function useSocketEvents(): void {
       store().setVoteResult({ accusedPlayerId, wasImposter });
       store().setScores(scores);
       const round = store().round;
-      if (round) {
+      // Imposteur non désigné : pas de devinette, `round-ended` suit et pose les
+      // résultats. Passer par BONUS_GUESS l'afficherait à tort un instant.
+      if (round && wasImposter) {
         store().setRound({ ...round, accusedPlayerId, phase: SpyfallPhase.BONUS_GUESS });
       }
     };

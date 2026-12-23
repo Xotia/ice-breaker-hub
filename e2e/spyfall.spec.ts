@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { openLobby, test, verifierRangs } from "./players";
+import { openLobby, openPhone, test, trouverImposteur, verifierRangs } from "./players";
 
 // La discussion dure SPYFALL_DISCUSSION_MS (8 s pour la suite, voir
 // playwright.config.ts), puis le vote s'ouvre seul.
@@ -40,54 +40,70 @@ async function verifierClassementFinal(
   }
 }
 
-/**
- * Mène une manche lancée jusqu'aux résultats : discussion, vote de tous contre
- * `cible` (la cible vote pour un autre), puis devinette de l'imposteur, quel
- * qu'il soit.
- */
-async function jouerManche(
-  pages: Page[],
-  pseudos: string[],
-  hote: Page,
-): Promise<void> {
+const DEVINETTE = "Devinez le lieu mystère";
+
+async function ouvrirVote(pages: Page[], hote: Page): Promise<void> {
   await hote.getByRole("button", DEMARRER).click();
   for (const page of pages) {
     await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible({
       timeout: 30_000,
     });
   }
+}
+
+async function voter(page: Page, pour: string): Promise<void> {
+  await page.locator(".vote-option", { hasText: pour }).click();
+}
+
+async function verifierResultats(pages: Page[], designe: string): Promise<void> {
+  for (const page of pages) {
+    await expect(page.getByText(/^Fin de la manche \d+$/)).toBeVisible();
+    await expect(page.locator(".round-reveal")).toContainText(designe);
+    await expect(page.locator(".scoreboard-row")).toHaveCount(pages.length);
+    await expect(page.getByRole("heading", { name: DEVINETTE })).toHaveCount(0);
+  }
+}
+
+/**
+ * Mène une manche lancée jusqu'aux résultats : discussion, vote de tous contre
+ * l'imposteur ou contre un innocent (`demasque`), la cible votant pour un autre.
+ * La devinette n'a lieu que si l'imposteur est démasqué.
+ */
+async function jouerManche(
+  pages: Page[],
+  pseudos: string[],
+  hote: Page,
+  demasque: boolean,
+): Promise<void> {
+  const imposteur = await trouverImposteur(pages);
+  const cible = demasque ? imposteur : (imposteur + 1) % pages.length;
+  await ouvrirVote(pages, hote);
   // Lisible sur fond sombre : un bouton n'hérite pas de la couleur du texte.
   await expect(pages[0].locator(".vote-option").first()).not.toHaveCSS(
     "color",
     "rgb(0, 0, 0)",
   );
-  const cible = pseudos[pseudos.length - 1];
   for (const [i, page] of pages.entries()) {
-    const pour = pseudos[i] === cible ? pseudos[0] : cible;
-    await page.locator(".vote-option", { hasText: pour }).click();
+    await voter(page, pseudos[i === cible ? (cible + 1) % pages.length : cible]);
   }
 
-  // Vote résolu : seul l'imposteur voit la grille des lieux.
-  const devinette = pages.map((p) =>
-    p.getByRole("heading", { name: "Devinez le lieu mystère" }),
-  );
-  await expect
-    .poll(async () => {
-      const visibles = await Promise.all(devinette.map((d) => d.count()));
-      return visibles.reduce((a, b) => a + b, 0);
-    })
-    .toBe(1);
-  const imposteur = pages[
-    (await Promise.all(devinette.map((d) => d.count()))).indexOf(1)
-  ];
-  // Lieux assez grands pour un doigt.
-  const lieu = imposteur.locator(".bonus-option").first();
-  expect((await lieu.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await lieu.click();
+  if (demasque) {
+    // Seul l'imposteur voit la grille des lieux ; les autres l'attendent.
+    for (const [i, page] of pages.entries()) {
+      await expect(page.getByText("C'était bien l'imposteur !")).toBeVisible();
+      await expect(page.getByRole("heading", { name: DEVINETTE })).toHaveCount(i === imposteur ? 1 : 0);
+    }
+    // Lieux assez grands pour un doigt.
+    const lieu = pages[imposteur].locator(".bonus-option").first();
+    expect((await lieu.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await lieu.click();
+  }
 
+  await verifierResultats(pages, `${pseudos[cible]} a été désigné.`);
   for (const page of pages) {
-    await expect(page.getByText(/^Fin de la manche \d+$/)).toBeVisible();
-    await expect(page.locator(".scoreboard-row")).toHaveCount(pages.length);
+    const tentative = page.getByText("Tentative bonus de l'imposteur");
+    await expect(tentative).toHaveCount(demasque ? 1 : 0);
+    await expect(page.getByText("Aucune tentative")).toHaveCount(0);
   }
 }
 
@@ -99,7 +115,7 @@ test("Spyfall : partie complète, puis « Fin de la partie » mène tout le mond
   const [host] = pages;
 
   await host.getByRole("button", { name: "Lancer la partie" }).click();
-  await jouerManche(pages, pseudos, host);
+  await jouerManche(pages, pseudos, host, true);
   // À trois, deux joueurs sont toujours à égalité après une manche.
   await verifierRangs(host);
 
@@ -154,7 +170,7 @@ test("Spyfall : l'hôte quitte en pleine manche, le suivant prend la main et la 
     await suivante.click();
     await expect(chloe.getByRole("heading", { name: "Manche 2" })).toBeVisible();
   }
-  await jouerManche(restants, ["Ben", "Chloe", "Dan"], ben);
+  await jouerManche(restants, ["Ben", "Chloe", "Dan"], ben, true);
 
   // Ana n'est plus dans la partie : la manche suivante se joue à trois.
   await ben.getByRole("button", MANCHE_SUIVANTE).click();
@@ -170,3 +186,58 @@ test("Spyfall : l'hôte quitte en pleine manche, le suivant prend la main et la 
     ).toBeVisible();
   }
 });
+
+test("Spyfall : imposteur non démasqué, aucune devinette et résultats pour tous", async ({
+  browser,
+}) => {
+  const pseudos = ["Ana", "Ben", "Chloe"];
+  const pages = await openLobby(browser, "spyfall", pseudos);
+  const [host] = pages;
+  await host.getByRole("button", { name: "Lancer la partie" }).click();
+  await jouerManche(pages, pseudos, host, false);
+  // Un rechargement retrouve les résultats, vote compris.
+  await pages[1].reload();
+  await verifierResultats([pages[1]].concat(pages[0], pages[2]), "a été désigné.");
+
+  // Vote clos par l'hôte sans aucune voix.
+  await host.getByRole("button", MANCHE_SUIVANTE).click();
+  await ouvrirVote(pages, host);
+  await host.getByRole("button", { name: "Clore le vote maintenant" }).click();
+  await verifierResultats(pages, "personne n'a été désigné.");
+});
+
+test("Spyfall : le départ du dernier votant termine le vote et révèle la manche", async ({
+  browser,
+}) => {
+  const pseudos = ["Ana", "Ben", "Chloe", "Dan"];
+  const pages = await openLobby(browser, "spyfall", pseudos);
+  const [host] = pages;
+  await host.getByRole("button", { name: "Lancer la partie" }).click();
+  const imposteur = await trouverImposteur(pages);
+  // Ni l'hôte ni l'imposteur : un innocent s'en va sans avoir voté.
+  const partant = imposteur === 3 ? 2 : 3;
+  const restants = pages.filter((_, i) => i !== partant);
+  const cible = [1, 2, 3].find((i) => i !== imposteur && i !== partant)!;
+  await ouvrirVote(pages, host);
+  for (const [i, page] of pages.entries()) {
+    if (i !== partant) await voter(page, pseudos[i === cible ? 0 : cible]);
+  }
+  await confirmerDepart(pages[partant]);
+  await verifierResultats(restants, `${pseudos[cible]} a été désigné.`);
+});
+
+for (const ecran of [
+  { viewport: { width: 375, height: 812 } },
+  { viewport: { width: 1280, height: 720 }, isMobile: false, hasTouch: false },
+]) {
+  const { width, height } = ecran.viewport;
+  test(`Fenêtre de confirmation centrée en ${width}x${height}`, async ({ browser }) => {
+    const page = await openPhone(browser, "/spyfall", ecran);
+    await page.getByLabel("Votre pseudo").fill("Ana");
+    await page.getByRole("button", { name: "Créer une partie" }).click();
+    await page.getByRole("button", FIN).click();
+    const boite = (await page.getByRole("dialog").boundingBox())!;
+    expect(Math.abs(boite.x + boite.width / 2 - width / 2)).toBeLessThanOrEqual(1);
+    expect(Math.abs(boite.y + boite.height / 2 - height / 2)).toBeLessThanOrEqual(1);
+  });
+}

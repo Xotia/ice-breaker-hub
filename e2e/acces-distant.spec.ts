@@ -189,33 +189,40 @@ async function verifierCleDiscrete(page: Page): Promise<void> {
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(KEY);
 }
 
-test("Invitation d'un jeu du hub : un téléphone neuf entre et rejoint par le seul lien", async ({
-  browser,
-}) => {
-  const host = await openPhone(browser, `/spyfall#cle=${KEY}`, { baseURL: PUBLIC_RESEAU });
-  await host.getByLabel("Votre pseudo").fill("Ana");
-  await host.getByRole("button", { name: "Créer une partie" }).click();
-  const code = await host.locator(".session-code").innerText();
-  await expect(host.getByText("où que vous soyez")).toBeVisible();
-  await verifierCleDiscrete(host);
+for (const [nom, jeu, compteur] of [
+  ["Spyfall", "spyfall", "Joueurs"],
+  ["Undercover", "undercover", "Joueurs"],
+  ["Rank King", "rank-king", "Joueurs"],
+  ["Blind Test", "blind-test", "Présents"],
+]) {
+  test(`Invitation de ${nom} : un téléphone neuf entre et rejoint par le seul lien`, async ({
+    browser,
+  }) => {
+    const host = await openPhone(browser, `/${jeu}#cle=${KEY}`, { baseURL: PUBLIC_RESEAU });
+    await host.getByLabel("Votre pseudo").fill("Ana");
+    await host.getByRole("button", { name: "Créer une partie" }).click();
+    const code = await host.locator(".session-code").innerText();
+    await expect(host.getByText("où que vous soyez")).toBeVisible();
+    await verifierCleDiscrete(host);
 
-  const lien = await copierLien(host);
-  expect(lien).toBe(`${PUBLIC_RESEAU}/spyfall?code=${code}#cle=${encodeURIComponent(KEY)}`);
-  await verifierQr(host, ".invite-qr", lien);
+    const lien = await copierLien(host);
+    expect(lien).toBe(`${PUBLIC_RESEAU}/${jeu}?code=${code}#cle=${encodeURIComponent(KEY)}`);
+    await verifierQr(host, ".invite-qr", lien);
 
-  // Contexte neuf : ni cookie ni stockage, comme un téléphone jamais venu.
-  const invite = await openPhone(browser, lien);
-  await expect(invite).toHaveURL(`${PUBLIC_RESEAU}/spyfall?code=${code}`);
-  await invite.getByLabel("Votre pseudo").fill("Ben");
-  await invite.getByRole("button", { name: "Rejoindre", exact: true }).click();
-  await expect(host.getByText("Joueurs (2)")).toBeVisible();
+    // Contexte neuf : ni cookie ni stockage, comme un téléphone jamais venu.
+    const invite = await openPhone(browser, lien);
+    await expect(invite).toHaveURL(`${PUBLIC_RESEAU}/${jeu}?code=${code}`);
+    await invite.getByLabel("Votre pseudo").fill("Ben");
+    await invite.getByRole("button", { name: "Rejoindre", exact: true }).click();
+    await expect(host.getByText(`${compteur} (2)`)).toBeVisible();
 
-  // Déjà connecté : le portail ne passe plus, la clé part quand même de l'adresse.
-  await invite.goto(lien);
-  await expect(invite).toHaveURL(`${PUBLIC_RESEAU}/spyfall?code=${code}`);
-  await invite.goto(`${PUBLIC_RESEAU}/#cle=${KEY}`);
-  await expect(invite).toHaveURL(`${PUBLIC_RESEAU}/`);
-});
+    // Déjà connecté : le portail ne passe plus, la clé part quand même de l'adresse.
+    await invite.goto(lien);
+    await expect(invite).toHaveURL(`${PUBLIC_RESEAU}/${jeu}?code=${code}`);
+    await invite.goto(`${PUBLIC_RESEAU}/#cle=${KEY}`);
+    await expect(invite).toHaveURL(`${PUBLIC_RESEAU}/`);
+  });
+}
 
 test("Invitation de When I Dream : un téléphone neuf entre et rejoint par le seul lien", async ({
   browser,

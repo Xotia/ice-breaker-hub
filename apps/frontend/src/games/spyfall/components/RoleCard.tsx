@@ -22,7 +22,7 @@ export default function RoleCard({ role }: Props) {
         <ul className="role-tips">
           <li>Écoutez pour deviner le lieu mystère.</li>
           <li>Posez des questions ouvertes, restez vague dans vos réponses.</li>
-          <li>À la fin, vous pourrez tenter de deviner le lieu pour un point bonus.</li>
+          <li>Démasqué par le vote, vous pourrez encore deviner le lieu pour un point.</li>
         </ul>
       </section>
     );
