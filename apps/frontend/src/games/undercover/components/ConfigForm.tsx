@@ -1,10 +1,9 @@
-// Formulaire de config de la partie (lobby, hôte uniquement).
+// Formulaire de config de la partie (hôte uniquement) : au lobby, et en fin de
+// manche si des départs ont rendu la config injouable.
 //
 // Émet `SET_CONFIG` à chaque changement (pas de bouton « valider » séparé —
 // le serveur diffuse `CONFIG_UPDATED` en retour, source de vérité). Validation
-// client-side mirroir de la règle serveur (`UndercoverGameService.startRound`) :
-// au moins 3 joueurs, et `undercoverCount + (mrWhiteEnabled?1:0) < playerCount`
-// (il doit rester au moins 1 civil).
+// client-side mirroir de la règle serveur : voir `lib/config.ts`.
 
 import { UndercoverEvents } from '@undercover/shared';
 import { socket } from '../services/socket';
@@ -68,7 +67,7 @@ export default function ConfigForm({ sessionId, config, playerCount }: Props) {
         <p className="error" role="alert">
           {playerCount < MIN_PLAYERS
             ? `Il faut au moins ${MIN_PLAYERS} joueurs pour démarrer.`
-            : `La config actuelle (${infiltratorCount} infiltré${infiltratorCount > 1 ? 's' : ''}) ne laisse aucun civil pour ${playerCount} joueurs.`}
+            : `Avec ${playerCount} joueurs, il faut au moins 1 infiltré et 2 civils (ici ${infiltratorCount} infiltré${infiltratorCount > 1 ? 's' : ''}).`}
         </p>
       )}
     </section>

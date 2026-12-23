@@ -533,8 +533,9 @@ maj: 2026-12-17
     l'appareil les questions déjà vues, pour qu'une nouvelle partie commence par
     les autres.
   - Signalements réunis au même endroit. Aujourd'hui ils restent sur l'appareil
-    qui a signalé (`/tout-pile/flags`, `localStorage`). À trancher : les envoyer
-    au serveur suppose un volume, car chaque déploiement efface la base.
+    qui a signalé (`/tout-pile/flags`, `localStorage`). Décidé par Kévin
+    le 2026-12-23 : les envoyer au NAS, dans un volume à part, car chaque
+    déploiement efface la base. Pas urgent.
 - **Déjà corrigé le 2026-12-23** : question q8 (Tokyo, « en millions »), réponse
   37 au lieu de 37000000. Aucune autre question ne mélange ces unités.
 - **Tests** : deux parties de suite sans question commune tant qu'il en reste ;
@@ -596,8 +597,10 @@ maj: 2026-12-17
     retard est ignoré.
   - Arbitre déconnecté ou parti : le rôle passe au joueur connecté suivant.
   - « Passer le mot » tire un autre mot (décidé par Kévin le 2026-12-23), alors
-    qu'aujourd'hui il passe seulement le tour d'indice. À confirmer : le mot passé
-    ne compte pour personne et n'entre pas dans le récit.
+    qu'aujourd'hui il passe seulement le tour d'indice. Le mot passé va côté
+    Croquemitaine, comme dans les règles du jeu (le Rêveur dit « Je passe », carte
+    côté bleu, 1 point par carte ; source ultraboardgames.com, lue le 2026-12-23).
+    Il n'entre pas dans le récit.
   - Le tour d'indice se fait donc à l'oral : l'appli indique seulement qui commence
     pour chaque mot. Mettre `RULES.md` à jour, historique compris.
 - **Mots cachés au Rêveur** : pendant son récit, il ne voit pas la liste, seulement
@@ -712,7 +715,7 @@ maj: 2026-12-17
 - **Prérequis** : étape 13 terminée
 - **Livrable** : au réglage de la partie, « Règle de l'émission » (par défaut,
   inchangée) ou « Chacun son tour ».
-- **« Chacun son tour »**, à confirmer par Kévin avant de coder :
+- **« Chacun son tour »**, confirmé par Kévin le 2026-12-23 :
   - après chaque réponse, bonne ou fausse, la main passe à l'autre équipe ;
   - les points d'une bonne réponse vont à l'équipe qui l'a donnée ;
   - trois fautes pour une équipe : elle ne joue plus de la manche, l'autre

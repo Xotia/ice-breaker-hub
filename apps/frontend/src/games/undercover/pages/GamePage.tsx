@@ -35,6 +35,9 @@ import DescriptionPanel from '../components/DescriptionPanel';
 import VotePanel from '../components/VotePanel';
 import VoteResolvedBanner from '../components/VoteResolvedBanner';
 import MrWhiteGuessPanel from '../components/MrWhiteGuessPanel';
+import MrWhiteGuessMessage from '../components/MrWhiteGuessMessage';
+import ConfigForm from '../components/ConfigForm';
+import { MIN_PLAYERS, isConfigValid } from '../lib/config';
 import RoundReveal from '../components/RoundReveal';
 import Scoreboard from '../components/Scoreboard';
 import GameEndedScreen from '../components/GameEndedScreen';
@@ -57,6 +60,7 @@ export default function GamePage() {
   const departedPlayers = useGameStore((s) => s.departedPlayers);
   const gameEnded = useGameStore((s) => s.gameEnded);
   const hostNotice = useGameStore((s) => s.hostNotice);
+  const config = useGameStore((s) => s.config);
 
   // Branche tous les listeners WebSocket (met à jour le store).
   useSocketEvents();
@@ -111,6 +115,9 @@ export default function GamePage() {
   }
 
   const isEliminated = myRole.eliminated;
+  // Après des départs, la configuration peut ne plus convenir : l'hôte la
+  // corrige ici, avant la manche suivante.
+  const configOk = isConfigValid(config, players.length);
 
   return (
     <main className="page">
@@ -125,6 +132,11 @@ export default function GamePage() {
       </div>
 
       <VoteResolvedBanner players={players} />
+
+      {/* Dans les résultats, c'est `RoundReveal` qui l'affiche. */}
+      {round.phase !== UndercoverPhase.ROUND_RESULTS && (
+        <MrWhiteGuessMessage guess={round.mrWhiteGuess} />
+      )}
 
       {round.phase === UndercoverPhase.ROLE_REVEAL && <RoleCard role={myRole} />}
 
@@ -183,9 +195,20 @@ export default function GamePage() {
             <p className="hint">Chargement des résultats de la manche…</p>
           )}
           <Scoreboard scores={scores} players={players} currentPlayerId={playerId} />
+          {isHost && !configOk && players.length >= MIN_PLAYERS && sessionId && (
+            <ConfigForm
+              sessionId={sessionId}
+              config={config}
+              playerCount={players.length}
+            />
+          )}
           <section className="card">
             {isHost ? (
-              <button className="btn btn-primary" onClick={handleNextRound}>
+              <button
+                className="btn btn-primary"
+                onClick={handleNextRound}
+                disabled={!configOk}
+              >
                 Manche suivante
               </button>
             ) : (

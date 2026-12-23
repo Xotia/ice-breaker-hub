@@ -871,6 +871,7 @@ export class UndercoverGateway implements OnGatewayDisconnect {
       phase: round.phase,
       currentTurnNumber: round.currentTurnNumber,
       turnOrder: round.turnOrder,
+      mrWhiteGuess: round.mrWhiteGuess ?? null,
     };
   }
 

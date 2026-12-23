@@ -4,6 +4,8 @@ import {
   assignRoles,
   checkWinner,
   ensureMrWhiteNotFirst,
+  isRoundConfigValid,
+  normalizeWord,
   resolveDeparture,
   resolveMrWhiteGuess,
   shuffle,
@@ -11,6 +13,7 @@ import {
   type RandomFn,
   type WordPair,
 } from './undercover-game.logic';
+import { UNDERCOVER_WORD_PAIRS } from '../data/undercover-word-pairs';
 
 const WORDS: WordPair = { civilian: 'Chat', undercover: 'Chien' };
 
@@ -173,7 +176,7 @@ describe('checkWinner', () => {
     expect(checkWinner(roles)).toBe('CIVILIANS');
   });
 
-  it('les infiltrés gagnent par parité (autant ou plus que les civils vivants)', () => {
+  it('les infiltrés gagnent quand il ne reste qu’un civil', () => {
     const roles = [
       { role: 'CIVILIAN' as const, eliminated: false },
       { role: 'CIVILIAN' as const, eliminated: true },
@@ -192,7 +195,7 @@ describe('checkWinner', () => {
     expect(checkWinner(roles)).toBeNull();
   });
 
-  it('les infiltrés gagnent par parité même sans undercover vivant, grâce à Mr. White (régression blocage 1v1)', () => {
+  it('les infiltrés gagnent à 1 contre 1 même sans undercover vivant, grâce à Mr. White (régression blocage)', () => {
     // Reproduction : 1 undercover éliminé au premier vote, il reste 1 civil +
     // 1 Mr. White vivants. Sans compter Mr. White dans la parité, ce cas
     // retournait `null` et bloquait la partie (2 joueurs restants ne peuvent
@@ -205,7 +208,7 @@ describe('checkWinner', () => {
     expect(checkWinner(roles)).toBe('INFILTRATORS');
   });
 
-  it('la partie continue si les infiltrés (mr. white inclus) n’ont pas encore la parité', () => {
+  it('la partie continue tant qu’il reste deux civils face à Mr. White', () => {
     const roles = [
       { role: 'CIVILIAN' as const, eliminated: false },
       { role: 'CIVILIAN' as const, eliminated: false },
@@ -213,6 +216,89 @@ describe('checkWinner', () => {
     ];
     expect(checkWinner(roles)).toBeNull();
   });
+});
+
+describe('victoire à 3, 5 et 8 joueurs', () => {
+  // « C » civil, « U » undercover, « W » Mr. White ; minuscule = éliminé ou parti.
+  const table = (composition: string) =>
+    [...composition].map((c, i) => ({
+      playerId: `p${i}`,
+      role: ({ C: 'CIVILIAN', U: 'UNDERCOVER', W: 'MRWHITE' } as const)[
+        c.toUpperCase() as 'C' | 'U' | 'W'
+      ],
+      eliminated: c !== c.toUpperCase(),
+    }));
+
+  it.each([
+    // 3 joueurs
+    ['CCU', null],
+    ['cCU', 'INFILTRATORS'],
+    ['CCu', 'CIVILIANS'],
+    ['CCW', null],
+    ['cCW', 'INFILTRATORS'],
+    // 5 joueurs
+    ['CCCUW', null],
+    ['cCCUW', null], // autant d'infiltrés que de civils : la manche continue
+    ['ccCUW', 'INFILTRATORS'],
+    ['CCCuW', null],
+    ['CCCUw', null],
+    ['CCCuw', 'CIVILIANS'],
+    ['ccCCU', null],
+    ['cccCU', 'INFILTRATORS'],
+    // 8 joueurs
+    ['CCCCCUUW', null],
+    ['cccCCUUW', null], // 3 infiltrés contre 2 civils
+    ['ccccCUUW', 'INFILTRATORS'],
+    ['CCCCCUuw', null],
+    ['CCCCCuuw', 'CIVILIANS'],
+    ['CCCCCCUU', null],
+    ['cccccCUU', 'INFILTRATORS'],
+    ['cccccUUW', 'INFILTRATORS'], // plus aucun civil
+  ])('%s → %s', (composition, winner) => {
+    expect(checkWinner(table(composition))).toBe(winner);
+  });
+
+  it.each([
+    ['CCCUW', 0, null],
+    ['cCCUW', 1, 'INFILTRATORS'],
+    ['CCCuW', 4, 'CIVILIANS'],
+    ['CCCCCUUW', 0, null],
+    ['cccCCUUW', 3, 'INFILTRATORS'],
+    ['CCCCCuuW', 7, 'CIVILIANS'],
+    ['CCU', 0, 'INFILTRATORS'],
+  ])('départ : %s, le joueur %i part → %s', (composition, leaver, winner) => {
+    expect(
+      resolveDeparture(
+        UndercoverPhase.DESCRIPTION,
+        table(composition),
+        `p${leaver}`,
+      ).winner,
+    ).toBe(winner);
+  });
+});
+
+describe('isRoundConfigValid', () => {
+  it.each([
+    [1, false, 3, true],
+    [0, true, 3, true],
+    [1, true, 3, false], // 1 seul civil : gagnée d'avance
+    [2, false, 3, false],
+    [1, true, 4, true],
+    [2, true, 5, true],
+    [3, true, 5, false],
+    [4, true, 8, true],
+    [6, false, 8, true],
+    [6, true, 8, false],
+    [0, false, 5, false], // aucun infiltré : gagnée d'avance
+    [-1, true, 5, false],
+    [1.5, false, 5, false],
+    ['1' as unknown as number, false, 5, false],
+  ])(
+    '%s undercover, Mr. White %s, %i joueurs → %s',
+    (undercover, mrWhite, players, valid) => {
+      expect(isRoundConfigValid(undercover, mrWhite, players)).toBe(valid);
+    },
+  );
 });
 
 describe('resolveMrWhiteGuess', () => {
@@ -226,6 +312,34 @@ describe('resolveMrWhiteGuess', () => {
 
   it('comparaison tolérante à la casse et aux espaces', () => {
     expect(resolveMrWhiteGuess('  chat ', 'Chat')).toBe(true);
+  });
+
+  it.each([
+    ['cafe', 'Café'],
+    ['CAFÉ', 'cafe'],
+    ['arc en ciel', 'Arc-en-ciel'],
+    ['arcenciel', 'Arc-en-ciel'],
+    ['lepee', 'L’Épée'],
+    ["l'epee", 'L’Épée'],
+    ['oeuf', 'Œuf'],
+  ])('accepte « %s » pour « %s »', (guess, word) => {
+    expect(resolveMrWhiteGuess(guess, word)).toBe(true);
+  });
+
+  it('ne tolère pas le pluriel', () => {
+    expect(resolveMrWhiteGuess('cafés', 'Café')).toBe(false);
+  });
+
+  it('ne confond aucun mot du paquet avec un autre', () => {
+    const words = new Set(
+      UNDERCOVER_WORD_PAIRS.flatMap((p) => [p.civilian, p.undercover]),
+    );
+    expect(new Set([...words].map(normalizeWord)).size).toBe(words.size);
+    for (const pair of UNDERCOVER_WORD_PAIRS) {
+      expect(normalizeWord(pair.civilian)).not.toBe(
+        normalizeWord(pair.undercover),
+      );
+    }
   });
 });
 

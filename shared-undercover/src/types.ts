@@ -69,6 +69,14 @@ export interface IUndercoverRound {
   phase: UndercoverPhase;
   currentTurnNumber: number;
   turnOrder: string[]; // playerId[], fixé pour toute la manche
+  /** Proposition de Mr. White dans cette manche ; `null` s'il n'a pas deviné. */
+  mrWhiteGuess: IUndercoverMrWhiteGuess | null;
+}
+
+/** Mot proposé par Mr. White éliminé, et le verdict. Jamais le mot des civils. */
+export interface IUndercoverMrWhiteGuess {
+  guessedWord: string;
+  correct: boolean;
 }
 
 /**

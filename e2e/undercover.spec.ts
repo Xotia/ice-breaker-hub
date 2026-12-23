@@ -135,3 +135,88 @@ test("Undercover : l'hôte éliminé garde « Passer au vote » et la manche va 
     `aucune manche n'a continué après l'élimination de l'hôte en ${MAX_ESSAIS} essais`,
   ).toBe(true);
 });
+
+/** Vrai si l'écran du téléphone déborde en largeur. */
+function deborde(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+}
+
+test("Undercover à 5 : Mr. White se trompe, la manche continue et tous voient sa proposition", async ({
+  browser,
+}) => {
+  const pseudos = ["Ana", "Ben", "Chloe", "Dan", "Eva"];
+  const pages = await openLobby(browser, "undercover", pseudos);
+  const host = pages[0];
+  // Case pilotée par le serveur : elle ne change qu'à sa réponse.
+  await host.getByLabel("Inclure Mr. White").click();
+  await expect(host.getByLabel("Inclure Mr. White")).toBeChecked();
+  await host.getByRole("button", { name: "Lancer la partie" }).click();
+
+  const cartes = () =>
+    Promise.all(pages.map((page) => page.locator(".role-card-compact").innerText()));
+  for (const page of pages) {
+    await expect(page.locator(".role-card-compact")).toBeVisible();
+  }
+  const roles = await cartes();
+  const white = roles.findIndex((carte) => carte.includes("Mr. White"));
+  const under = roles.findIndex((carte) => carte.includes("Undercover"));
+  const civils = [0, 1, 2, 3, 4].filter((i) => i !== white && i !== under);
+  await pages[1].setViewportSize({ width: 320, height: 640 });
+
+  // Première élimination : Mr. White, qui propose un mot faux de 100 caractères.
+  let alive = [0, 1, 2, 3, 4];
+  await playTurn(pages, pseudos, alive, white);
+  alive = alive.filter((i) => i !== white);
+  const proposition = "z".repeat(100);
+  await pages[white].getByRole("textbox").fill(proposition);
+  await pages[white].getByRole("button", { name: "Deviner" }).click();
+
+  const annonce = `Mr. White a proposé « ${proposition} » : mauvaise réponse.`;
+  for (const [i, page] of pages.entries()) {
+    await expect(page.getByText(/Tour 2/)).toBeVisible();
+    // Bandeau d'élimination encore là : il ne cache pas l'annonce.
+    await expect(page.locator(".vote-resolved-banner")).toBeVisible();
+    await expect(page.getByText(annonce)).toBeInViewport();
+    await expect(page.getByText(/Mot des civils/)).toHaveCount(0);
+    expect(await page.locator(".role-card-compact").innerText()).toBe(roles[i]);
+  }
+  expect(await deborde(pages[1])).toBe(false);
+  await pages[1].reload();
+  await expect(pages[1].getByText(annonce)).toBeVisible();
+
+  // Deuxième élimination : un civil. Il en reste deux, la manche continue.
+  await playTurn(pages, pseudos, alive, civils[0]);
+  alive = alive.filter((i) => i !== civils[0]);
+  for (const [i, page] of pages.entries()) {
+    await expect(page.getByText(/Tour 3/)).toBeVisible();
+    await expect(page.getByText(annonce)).toBeVisible();
+    expect(await page.locator(".role-card-compact").innerText()).toBe(roles[i]);
+  }
+
+  // L'Undercover éliminé : les civils gagnent, l'annonce est dans les résultats.
+  await playTurn(pages, pseudos, alive, under);
+  for (const page of pages) {
+    await expect(page.getByText("Les Civils gagnent !")).toBeVisible();
+    await expect(page.getByText(annonce)).toHaveCount(1);
+  }
+  expect(await deborde(pages[1])).toBe(false);
+  await pages[1].reload();
+  await expect(pages[1].getByText(annonce)).toBeVisible();
+
+  // À 3, Undercover + Mr. White ne laissent qu'un civil : l'hôte corrige.
+  for (const page of pages.slice(3)) {
+    await page.getByRole("button", { name: "Quitter la partie" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Oui, quitter" }).click();
+  }
+  const suivante = host.getByRole("button", { name: /manche suivante/i });
+  await expect(suivante).toBeDisabled();
+  await host.getByLabel("Inclure Mr. White").click();
+  await suivante.click();
+  for (const page of pages.slice(0, 3)) {
+    await expect(page.getByRole("heading", { name: "Manche 2" })).toBeVisible();
+    await expect(page.getByText(/Tour 1/)).toBeVisible();
+    await expect(page.getByText(/Mr\. White a proposé/)).toHaveCount(0);
+  }
+});

@@ -20,13 +20,14 @@ import { UndercoverRole } from '../entities/undercover-role.entity';
 import { UndercoverVote } from '../entities/undercover-vote.entity';
 import { UndercoverScore } from '../entities/undercover-score.entity';
 import { UNDERCOVER_WORD_PAIRS } from '../data/undercover-word-pairs';
-import { MIN_PLAYERS } from './undercover.constants';
+import { MIN_PLAYERS, MRWHITE_GUESS_MAX_LENGTH } from './undercover.constants';
 import {
   allVotersHaveVoted,
   assignRoles,
   checkVoteAllowed,
   checkWinner,
   ensureMrWhiteNotFirst,
+  isRoundConfigValid,
   pickRandom,
   resolveDeparture,
   resolveMrWhiteGuess,
@@ -152,11 +153,15 @@ export class UndercoverGameService {
         `Au moins ${MIN_PLAYERS} joueurs sont requis pour démarrer une manche`,
       );
     }
-    const infiltratorCount =
-      game.undercoverCount + (game.mrWhiteEnabled ? 1 : 0);
-    if (infiltratorCount >= players.length) {
+    if (
+      !isRoundConfigValid(
+        game.undercoverCount,
+        game.mrWhiteEnabled,
+        players.length,
+      )
+    ) {
       throw new BadRequestException(
-        'La configuration (undercover + Mr. White) doit laisser au moins 1 civil',
+        'La configuration doit compter au moins 1 infiltré et laisser au moins 2 civils',
       );
     }
 
@@ -184,6 +189,7 @@ export class UndercoverGameService {
         civilianWord,
         undercoverWord,
         winner: null,
+        mrWhiteGuess: null,
       }),
     );
 
@@ -475,14 +481,26 @@ export class UndercoverGameService {
       );
     }
 
-    const correct = resolveMrWhiteGuess(guess, round.civilianWord);
+    // Texte libre affiché à tous : borné ici, pas seulement dans le champ.
+    const guessedWord = typeof guess === 'string' ? guess.trim() : '';
+    if (!guessedWord || guessedWord.length > MRWHITE_GUESS_MAX_LENGTH) {
+      throw new BadRequestException(
+        `La devinette doit faire de 1 à ${MRWHITE_GUESS_MAX_LENGTH} caractères`,
+      );
+    }
+
+    const correct = resolveMrWhiteGuess(guessedWord, round.civilianWord);
+    // Gardée sur la manche : le message survit à un rechargement.
+    await this.roundRepository.update(roundId, {
+      mrWhiteGuess: { guessedWord, correct },
+    });
 
     if (correct) {
       const winner: UndercoverWinner = 'INFILTRATORS';
       await this.finishRound(round, game, winner, roles);
       return {
         correct,
-        guessedWord: guess,
+        guessedWord,
         winner,
         nextPhase: UndercoverPhase.ROUND_RESULTS,
         currentTurnNumber: round.currentTurnNumber,
@@ -495,7 +513,7 @@ export class UndercoverGameService {
       await this.finishRound(round, game, winner, roles);
       return {
         correct,
-        guessedWord: guess,
+        guessedWord,
         winner,
         nextPhase: UndercoverPhase.ROUND_RESULTS,
         currentTurnNumber: round.currentTurnNumber,
@@ -513,7 +531,7 @@ export class UndercoverGameService {
     });
     return {
       correct,
-      guessedWord: guess,
+      guessedWord,
       winner: null,
       nextPhase: UndercoverPhase.DESCRIPTION,
       currentTurnNumber: nextTurn,

@@ -3,6 +3,7 @@
 
 import type { IPlayer, IUndercoverRole } from '@undercover/shared';
 import type { RevealedRound } from '../store/gameStore';
+import MrWhiteGuessMessage from './MrWhiteGuessMessage';
 
 interface Props {
   round: RevealedRound;
@@ -34,6 +35,8 @@ export default function RoundReveal({ round, roles, players, winner }: Props) {
             : '🏆 Les Infiltrés gagnent !'}
         </p>
       )}
+
+      <MrWhiteGuessMessage guess={round.mrWhiteGuess} />
 
       <div className="role-field">
         <span className="field-label">Mot des civils</span>

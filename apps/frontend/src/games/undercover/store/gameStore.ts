@@ -45,13 +45,6 @@ export interface VoteResolvedState {
   tie: boolean;
 }
 
-/** Résultat d'une devinette Mr. White (payload `mrwhite-guess-result`). */
-export interface MrWhiteGuessResultState {
-  playerId: string;
-  correct: boolean;
-  guessedWord: string;
-}
-
 /** Manche entièrement révélée (payload `round-ended`.round). */
 export type RevealedRound = IUndercoverRound & {
   civilianWord: string;
@@ -73,9 +66,6 @@ interface GameStore {
   // --- Vote ---
   voteState: VoteState;
   voteResolved: VoteResolvedState | null;
-
-  // --- Mr. White ---
-  mrWhiteGuessResult: MrWhiteGuessResultState | null;
 
   // --- Fin de manche ---
   revealedRound: RevealedRound | null;
@@ -106,7 +96,6 @@ interface GameStore {
   setVoteState: (voteState: VoteState) => void;
   clearVoteState: () => void;
   setVoteResolved: (voteResolved: VoteResolvedState | null) => void;
-  setMrWhiteGuessResult: (result: MrWhiteGuessResultState | null) => void;
   setRoundEnded: (payload: {
     round: RevealedRound;
     roles: IUndercoverRole[];
@@ -140,7 +129,6 @@ const initialRoundState = {
   eliminatedPlayerIds: [] as string[],
   voteState: EMPTY_VOTE_STATE,
   voteResolved: null,
-  mrWhiteGuessResult: null,
   revealedRound: null,
   revealedRoles: [] as IUndercoverRole[],
   winner: null,
@@ -172,7 +160,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setVoteState: (voteState) => set({ voteState }),
   clearVoteState: () => set({ voteState: EMPTY_VOTE_STATE }),
   setVoteResolved: (voteResolved) => set({ voteResolved }),
-  setMrWhiteGuessResult: (mrWhiteGuessResult) => set({ mrWhiteGuessResult }),
   setRoundEnded: ({ round, roles, winner, scores, departedPlayers }) =>
     set({
       revealedRound: round,

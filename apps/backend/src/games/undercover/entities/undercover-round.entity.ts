@@ -7,7 +7,10 @@ import {
   PrimaryColumn,
 } from 'typeorm';
 import { UndercoverPhase } from '@undercover/shared';
-import type { UndercoverWinner } from '@undercover/shared';
+import type {
+  IUndercoverMrWhiteGuess,
+  UndercoverWinner,
+} from '@undercover/shared';
 import { UndercoverGame } from './undercover-game.entity';
 import { UndercoverRole } from './undercover-role.entity';
 import { UndercoverVote } from './undercover-vote.entity';
@@ -50,6 +53,10 @@ export class UndercoverRound {
   // des rôles vivants ne l'indiquerait pas encore.
   @Column({ type: 'text', nullable: true })
   winner: UndercoverWinner | null;
+
+  // Proposition de Mr. White, annoncée à tous jusqu'à la fin de la manche.
+  @Column({ type: 'simple-json', nullable: true })
+  mrWhiteGuess: IUndercoverMrWhiteGuess | null;
 
   @ManyToOne(() => UndercoverGame, (game) => game.rounds)
   @JoinColumn({ name: 'gameId' })

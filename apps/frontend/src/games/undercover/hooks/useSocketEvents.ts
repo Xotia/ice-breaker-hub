@@ -173,8 +173,14 @@ export function useSocketEvents(): void {
       }
     };
 
-    const onMrWhiteGuessResult = (payload: MrWhiteGuessResultPayload) => {
-      store().setMrWhiteGuessResult(payload);
+    const onMrWhiteGuessResult = ({
+      guessedWord,
+      correct,
+    }: MrWhiteGuessResultPayload) => {
+      const round = store().round;
+      if (round) {
+        store().setRound({ ...round, mrWhiteGuess: { guessedWord, correct } });
+      }
     };
 
     const onRoundEnded = (payload: RoundEndedPayload) => {

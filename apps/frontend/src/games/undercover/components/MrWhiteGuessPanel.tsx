@@ -9,7 +9,6 @@
 import { useState } from 'react';
 import { UndercoverEvents } from '@undercover/shared';
 import { socket } from '../services/socket';
-import { useGameStore } from '../store/gameStore';
 
 interface Props {
   isMrWhite: boolean;
@@ -20,7 +19,6 @@ export default function MrWhiteGuessPanel({ isMrWhite, roundId }: Props) {
   const [guess, setGuess] = useState('');
   // Une seule devinette par manche : l'envoi se désactive dès la première.
   const [submitted, setSubmitted] = useState(false);
-  const result = useGameStore((s) => s.mrWhiteGuessResult);
 
   function handleSubmit() {
     const trimmed = guess.trim();
@@ -35,14 +33,6 @@ export default function MrWhiteGuessPanel({ isMrWhite, roundId }: Props) {
   return (
     <section className="card mrwhite-guess-panel">
       <h2 className="vote-title">Devinette de Mr. White</h2>
-
-      {result && (
-        <p className={result.correct ? 'vote-result-win' : 'vote-result-lose'}>
-          {result.correct
-            ? `✅ « ${result.guessedWord} » — Mr. White a deviné le mot civil !`
-            : `❌ « ${result.guessedWord} » — ce n'était pas le bon mot.`}
-        </p>
-      )}
 
       {isMrWhite ? (
         <div className="field-row">

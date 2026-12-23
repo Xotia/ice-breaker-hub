@@ -879,6 +879,11 @@ input[type="range"] {
   overflow-wrap: anywhere;
 }
 
+.mrwhite-guess-message {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .vote-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));

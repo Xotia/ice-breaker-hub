@@ -142,11 +142,15 @@ distance ». Tout le monde passe par le lien public.
 
 ### Undercover (5 joueurs ou plus, Mr. White activé)
 
-- [ ] C1 🔴 Une manche à l'oral, du premier indice aux résultats.
+- [ ] C1 🔴 Une manche à l'oral, du premier indice aux résultats, avec au moins
+      deux éliminations : après la première, mêmes mots et mêmes rôles.
 - [ ] C2 🟠 Vote à égalité : personne n'est éliminé, un nouveau tour commence.
-- [ ] C3 🟠 Mr. White éliminé devine le mot : une bonne réponse fait gagner les
-      infiltrés.
-- [ ] C4 🟠 L'hôte éliminé garde « Passer au vote ».
+- [ ] C3 🟠 Mr. White éliminé propose un mot. Tous voient « Mr. White a proposé
+      « MOT » » avec le verdict, au tour suivant et dans les résultats, même
+      après un rechargement. S'il se trompe, la manche continue sans montrer le
+      mot des civils ; s'il trouve (accents facultatifs), les infiltrés gagnent.
+- [ ] C4 🟠 L'hôte éliminé garde « Passer au vote », et la manche continue tant
+      qu'il reste un infiltré et au moins deux civils.
 - [ ] C5 🟠 Le message d'élimination se remarque (il disparaît en 6 s et s'affiche
       en haut de page) et sa croix se touche facilement.
 

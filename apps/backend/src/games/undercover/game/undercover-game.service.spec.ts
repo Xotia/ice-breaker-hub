@@ -105,10 +105,20 @@ function createFixture(options: {
     {} as PlayerService,
     sessionService as unknown as SessionService,
   );
-  return { service, round, roleRepo, voteRepo, scoreRepo, builder, insert };
+  return {
+    service,
+    round,
+    roundRepo,
+    roleRepo,
+    voteRepo,
+    scoreRepo,
+    builder,
+    insert,
+  };
 }
 
-const ROLES = [
+/** Rôles neufs à chaque appel : le service les modifie (élimination, départ). */
+const baseRoles = () => [
   role('c1', 'CIVILIAN'),
   role('c2', 'CIVILIAN'),
   role('c3', 'CIVILIAN'),
@@ -120,7 +130,7 @@ describe('UndercoverGameService', () => {
     it('enregistre un vote valide par une écriture atomique', async () => {
       const { service, builder, insert } = createFixture({
         phase: UndercoverPhase.VOTE,
-        roles: ROLES,
+        roles: baseRoles(),
       });
       await service.castVote('R', 1, 'c1', 'u1');
       expect(builder.orUpdate).toHaveBeenCalledWith(
@@ -133,7 +143,7 @@ describe('UndercoverGameService', () => {
     it('refuse hors de la phase de vote', async () => {
       const { service, insert } = createFixture({
         phase: UndercoverPhase.DESCRIPTION,
-        roles: ROLES,
+        roles: baseRoles(),
       });
       await expect(service.castVote('R', 1, 'c1', 'u1')).rejects.toThrow(
         BadRequestException,
@@ -144,7 +154,7 @@ describe('UndercoverGameService', () => {
     it('refuse un tour déjà résolu', async () => {
       const { service } = createFixture({
         phase: UndercoverPhase.VOTE,
-        roles: ROLES,
+        roles: baseRoles(),
       });
       await expect(service.castVote('R', 0, 'c1', 'u1')).rejects.toThrow(
         'Ce tour de vote est terminé',
@@ -180,7 +190,7 @@ describe('UndercoverGameService', () => {
       ['une cible sans rôle', [], 'c1', 'inconnu'],
       ['un vote pour soi', [], 'c1', 'c1'],
     ])('refuse %s', async (_label, extra, voter, target) => {
-      const base = ROLES.filter(
+      const base = baseRoles().filter(
         (r) => !extra.some((e) => e.playerId === r.playerId),
       );
       const { service, insert } = createFixture({
@@ -198,7 +208,7 @@ describe('UndercoverGameService', () => {
     it('refuse hors de la phase de vote : pas de double résolution', async () => {
       const { service } = createFixture({
         phase: UndercoverPhase.DESCRIPTION,
-        roles: ROLES,
+        roles: baseRoles(),
       });
       await expect(service.resolveVotes('R', 1)).rejects.toThrow(
         BadRequestException,
@@ -208,7 +218,7 @@ describe('UndercoverGameService', () => {
     it('refuse un autre numéro de tour', async () => {
       const { service } = createFixture({
         phase: UndercoverPhase.VOTE,
-        roles: ROLES,
+        roles: baseRoles(),
       });
       await expect(service.resolveVotes('R', 2)).rejects.toThrow(
         BadRequestException,
@@ -218,7 +228,7 @@ describe('UndercoverGameService', () => {
     it("n'attribue aucun point une fois la partie terminée", async () => {
       const { service, scoreRepo } = createFixture({
         phase: UndercoverPhase.VOTE,
-        roles: ROLES,
+        roles: baseRoles(),
         votes: [
           { voterId: 'c1', votedPlayerId: 'u1' },
           { voterId: 'c2', votedPlayerId: 'u1' },
@@ -237,11 +247,41 @@ describe('UndercoverGameService', () => {
     it('refuse hors de la phase de devinette', async () => {
       const { service } = createFixture({
         phase: UndercoverPhase.VOTE,
-        roles: [...ROLES, role('w1', 'MRWHITE', { eliminated: true })],
+        roles: [...baseRoles(), role('w1', 'MRWHITE', { eliminated: true })],
       });
       await expect(
         service.submitMrWhiteGuess('R', 'w1', 'chat'),
       ).rejects.toThrow("Ce n'est pas le moment de deviner");
+    });
+  });
+
+  describe('réponse de Mr. White', () => {
+    const guessing = () =>
+      createFixture({
+        phase: UndercoverPhase.MRWHITE_GUESS,
+        roles: [...baseRoles(), role('w1', 'MRWHITE', { eliminated: true })],
+      });
+
+    it('garde la proposition sur la manche, qui continue', async () => {
+      const { service, roundRepo, scoreRepo } = guessing();
+      const result = await service.submitMrWhiteGuess('R', 'w1', '  lion ');
+      expect(roundRepo.update).toHaveBeenCalledWith('R', {
+        mrWhiteGuess: { guessedWord: 'lion', correct: false },
+      });
+      expect(result.nextPhase).toBe(UndercoverPhase.DESCRIPTION);
+      expect(scoreRepo.save).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['vide', '   '],
+      ['trop longue', 'a'.repeat(101)],
+      ['qui n’est pas un texte', 42 as unknown as string],
+    ])('refuse une proposition %s', async (_label, guess) => {
+      const { service, roundRepo } = guessing();
+      await expect(
+        service.submitMrWhiteGuess('R', 'w1', guess),
+      ).rejects.toThrow('de 1 à 100 caractères');
+      expect(roundRepo.update).not.toHaveBeenCalled();
     });
   });
 
@@ -261,7 +301,7 @@ describe('UndercoverGameService', () => {
     it('marque le rôle parti, même après la fin de la manche', async () => {
       const { service, roleRepo } = createFixture({
         phase: UndercoverPhase.ROUND_RESULTS,
-        roles: ROLES,
+        roles: baseRoles(),
       });
       const result = await service.handleDeparture('S', 'c1');
       expect(roleRepo.update).toHaveBeenCalledWith('role-c1', {
@@ -273,7 +313,7 @@ describe('UndercoverGameService', () => {
     it('compte un départ en manche comme une élimination et le marque parti', async () => {
       const { service, roleRepo, voteRepo } = createFixture({
         phase: UndercoverPhase.VOTE,
-        roles: ROLES,
+        roles: baseRoles(),
       });
       await service.handleDeparture('S', 'c1');
       expect(roleRepo.update).toHaveBeenCalledWith('role-c1', {

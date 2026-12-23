@@ -30,7 +30,7 @@ même s'ils ne se connaissent pas entre eux en jeu.
 - **Civils** : identifier et éliminer par le vote tous les Undercover et
   Mr. White.
 - **Undercover** : décrire un mot différent du mot des civils sans se faire
-  démasquer, jusqu'à égaler ou dépasser en nombre les civils survivants.
+  démasquer, jusqu'à ce qu'il ne reste qu'un Civil.
 - **Mr. White** : improviser sans aucun indice sur le mot, se fondre dans le
   groupe, et — s'il est démasqué — deviner le mot des civils pour gagner
   instantanément.
@@ -57,14 +57,16 @@ joueurs : c'est un choix manuel de l'hôte.
 **Contraintes** :
 
 - Minimum **3 joueurs**.
-- La configuration doit toujours laisser au moins **1 Civil** (nombre
-  d'Undercover + Mr. White < nombre total de joueurs).
+- La configuration compte au moins **1 Infiltré** (Undercover ou Mr. White) et
+  laisse au moins **2 Civils** : sinon la manche serait gagnée dès la
+  distribution. Si des départs la rendent injouable, l'hôte la corrige en fin
+  de manche, avant de lancer la suivante.
 
 ## Déroulement d'une manche
 
 Une **manche** correspond à une distribution de mots et de rôles. Elle peut
-contenir **plusieurs tours** d'indices/vote successifs, jusqu'à ce
-qu'une faction gagne.
+contenir **plusieurs tours** d'indices/vote successifs, avec les mêmes mots et
+les mêmes rôles, jusqu'à ce qu'une faction gagne.
 
 ### 1. Révélation des rôles
 
@@ -94,26 +96,32 @@ chaque joueur actif désigne simultanément un suspect. La résolution est
 - **Majorité claire** : le joueur désigné est éliminé.
   - Si l'éliminé est **Mr. White**, il a une chance unique de deviner le
     mot des civils.
+    - La comparaison ignore les majuscules, les accents, les espaces, les tirets
+      et les apostrophes (« cafe » vaut « Café »). Le pluriel compte.
     - **Bonne réponse** → victoire immédiate des Infiltrés (Undercover +
       Mr. White).
     - **Mauvaise réponse** → la partie vérifie la condition de victoire
       normale (voir ci-dessous).
+    - Dans les deux cas, tous les joueurs voient « Mr. White a proposé
+      « MOT » : bonne réponse ! » (ou « mauvaise réponse. »), jusqu'à la fin de
+      la manche et dans ses résultats, même après un rechargement. Le mot des
+      civils n'est révélé qu'en fin de manche. La proposition est limitée à
+      100 caractères.
   - Sinon, la partie vérifie directement la condition de victoire normale.
 
 ## Conditions de victoire
 
 - **Les Civils gagnent** quand tous les Undercover et Mr. White (s'il est
   en jeu) ont été éliminés.
-- **Les Infiltrés gagnent** dès que leur nombre cumulé de survivants
-  (Undercover + Mr. White) est **supérieur ou égal** au nombre de Civils
-  survivants — y compris si le dernier Infiltré restant est justement
-  Mr. White, pas seulement les Undercover.
+- **Les Infiltrés gagnent** quand il ne reste qu'**1 Civil** (ou aucun) parmi
+  les vivants, avec au moins un Undercover ou Mr. White en jeu, ou quand
+  Mr. White trouve le mot des civils.
+- **Sinon la manche continue**, avec les mêmes mots et les mêmes rôles, même
+  si les Infiltrés sont aussi nombreux ou plus nombreux que les Civils.
 
-> **Victoire par parité** : si à un moment il ne reste qu'1 Civil et
-> 1 Mr. White (ou 1 Undercover), les Infiltrés gagnent immédiatement. Pas
-> besoin d'un nouveau tour de vote, qui de toute façon ne pourrait jamais
-> éliminer personne entre 2 joueurs à égalité. C'est pour cette raison que
-> la partie se termine parfois « brusquement », sans vote final.
+> À 3 joueurs avec 1 Undercover, éliminer un Civil termine la manche. Des votes
+> à égalité répétés ouvrent un nouveau tour à chaque fois ; l'hôte peut toujours
+> mettre fin à la partie.
 
 ## Score
 
@@ -158,8 +166,8 @@ classement final.
 
 Un départ **en pleine manche compte comme une élimination** :
 
-- la victoire est recalculée (les infiltrés peuvent gagner par parité, les
-  civils si le dernier infiltré part) ;
+- la victoire est recalculée (les infiltrés gagnent s'il ne reste qu'un civil,
+  les civils si le dernier infiltré part) ;
 - les votes du tour en cours qui visaient le partant sont supprimés : ceux
   qui avaient voté pour lui revotent ; son propre vote est supprimé ;
 - le vote se termine tout de suite s'il n'attendait plus que lui ;
@@ -217,11 +225,11 @@ l'**Undercover**.
 ### Vérification de victoire
 
 Survivants : Joueur 1 (Civil), Joueur 3 (Civil), Joueur 4 (Mr. White).
-2 Civils contre 1 Infiltré → aucune faction n'a encore gagné, une nouvelle
-manche de description/vote démarre entre les survivants.
+Il reste 2 Civils et 1 Infiltré → aucune faction n'a encore gagné, un nouveau
+tour de description/vote démarre entre les survivants.
 
 Si, à un tour ultérieur, il ne restait plus qu'1 Civil et Mr. White, les
-Infiltrés gagneraient immédiatement par parité, sans nouveau vote.
+Infiltrés gagneraient immédiatement, sans nouveau vote.
 
 ## Conseils stratégiques
 
@@ -240,8 +248,8 @@ Infiltrés gagneraient immédiatement par parité, sans nouveau vote.
   dans l'ordre le permet, pour ajuster la vôtre.
 - Restez proche du champ lexical général sans copier une description déjà
   entendue mot pour mot.
-- Visez la parité : chaque Civil éliminé (par erreur de vote ou confusion)
-  vous rapproche de la victoire par parité.
+- Chaque Civil éliminé (par erreur de vote ou confusion) vous rapproche de la
+  victoire : il suffit qu'il n'en reste qu'un.
 
 ### Pour Mr. White
 

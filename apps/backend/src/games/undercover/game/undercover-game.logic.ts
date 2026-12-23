@@ -186,9 +186,8 @@ export function tallyVotes(
 /**
  * Détermine si une faction a gagné à l'état courant des rôles :
  * - plus aucun infiltré (undercover + mr. white) vivant → CIVILIANS ;
- * - les infiltrés vivants sont au moins aussi nombreux que les civils vivants
- *   → INFILTRATORS ;
- * - sinon la partie continue (`null`).
+ * - il reste un civil au plus, avec au moins un infiltré → INFILTRATORS ;
+ * - sinon la manche continue, avec les mêmes mots et rôles (`null`).
  */
 export function checkWinner(
   roles: readonly { role: UndercoverRoleName; eliminated: boolean }[],
@@ -201,22 +200,47 @@ export function checkWinner(
   if (aliveUndercover === 0 && aliveMrWhite === 0) {
     return 'CIVILIANS';
   }
-  if (aliveUndercover + aliveMrWhite >= aliveCivilians) {
+  if (aliveCivilians <= 1) {
     return 'INFILTRATORS';
   }
   return null;
+}
+
+/**
+ * Une manche ne doit pas être gagnée dès la distribution : au moins 1 infiltré
+ * et 2 civils. `undercoverCount` vient du client : entier positif ou nul exigé.
+ */
+export function isRoundConfigValid(
+  undercoverCount: number,
+  mrWhiteEnabled: boolean,
+  playerCount: number,
+): boolean {
+  if (!Number.isInteger(undercoverCount) || undercoverCount < 0) {
+    return false;
+  }
+  const infiltratorCount = undercoverCount + (mrWhiteEnabled ? 1 : 0);
+  return infiltratorCount >= 1 && playerCount - infiltratorCount >= 2;
 }
 
 // ---------------------------------------------------------------------------
 // Devinette Mr. White
 // ---------------------------------------------------------------------------
 
-/** Normalise un mot pour une comparaison tolérante (casse / espaces). */
-function normalizeWord(word: string): string {
-  return word.trim().toLocaleLowerCase();
+/**
+ * Forme d'un mot pour une comparaison tolérante : casse, accents, ligatures,
+ * espaces, tirets et apostrophes ignorés. Le pluriel compte.
+ */
+export function normalizeWord(word: string): string {
+  return word
+    .toLocaleLowerCase('fr')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
+    .replace(/[\s\p{Pd}'’]/gu, '');
 }
 
-/** Compare la devinette de Mr. White au mot civil réel (casse/espaces tolérés). */
+/** Compare la devinette de Mr. White au mot civil réel (voir `normalizeWord`). */
 export function resolveMrWhiteGuess(
   guess: string,
   civilianWord: string,
