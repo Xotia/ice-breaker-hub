@@ -112,8 +112,9 @@ Ce dossier est aussi celui de la machine de dev : c'est la branche et les
 fichiers présents qui sont déployés. `git pull` n'est utile que pour un code
 poussé depuis une autre machine. Les parties en cours sont effacées.
 
-L'appli répond sur `http://<adresse du NAS>:3080`, santé sur `/health`. Elle
-reste sur le Wi-Fi de la maison : ne pas l'exposer sur Internet.
+L'appli répond sur `http://<adresse du NAS>:3080`, santé sur `/health`. Ce port
+reste sur le Wi-Fi de la maison : ne jamais l'exposer sur Internet. Pour jouer à
+distance, voir « Jouer à distance ».
 
 | Variable | Défaut | Rôle |
 |---|---|---|
@@ -121,6 +122,79 @@ reste sur le Wi-Fi de la maison : ne pas l'exposer sur Internet.
 | `PORT` | 3000 | Port du serveur |
 | `DATABASE_PATH` | `data.sqlite` | Fichier SQLite |
 | `CORS_ORIGINS` | réseau local | Origines autorisées, séparées par des virgules |
+| `PUBLIC_ACCESS_KEY` | aucune | Clé du lien d'accès à distance (32 caractères au moins), dans `.env` |
+| `PUBLIC_PORT` | 3001 | Port public, derrière le portail ; ouvert seulement avec la clé |
+
+## Jouer à distance (Tailscale Funnel)
+
+Funnel publie un second port de l'appli, derrière un portail : sans le lien
+d'accès, rien ne répond à part `/health`. Le port 3080 ne change pas. Toute
+personne qui a le lien peut entrer et le transmettre.
+
+Toutes les commandes se lancent sur le NAS, dans `/volume1/projects/ice-breaker-hub`.
+
+### 1. Créer la clé (une fois)
+
+```bash
+(umask 077; printf 'PUBLIC_ACCESS_KEY=%s\n' "$(openssl rand -hex 32)" > .env)
+```
+
+La commande remplace un `.env` existant. Ce fichier n'est ni versionné ni copié
+dans l'image.
+
+### 2. Déployer
+
+```bash
+sudo docker compose up -d --build
+sudo docker compose logs hub | grep -i "port public"
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3081/sessions
+```
+
+Attendu : « Port public ouvert sur 3001. », puis `401`.
+
+### 3. Publier
+
+```bash
+sudo docker exec tailscale_tailscale-1 tailscale funnel --bg --https=10000 http://127.0.0.1:3081
+sudo docker exec tailscale_tailscale-1 tailscale funnel status
+```
+
+Ne viser que le port 3081, jamais 3080 : celui-ci n'a pas de portail. `status`
+doit montrer 10000 en plus de 443 (Jellyfin) et 8443 (Aimant), inchangés.
+
+### 4. Envoyer le lien
+
+```
+https://dxp2800-5e60.tail8e0bb4.ts.net:10000/#cle=<la clé de .env>
+```
+
+Vérifier d'abord depuis un téléphone en 4G : sans `#cle=…`, un message demande
+le lien ; avec, l'accueil s'ouvre. La session dure 30 jours par appareil.
+
+Depuis l'accès public, **l'invitation d'une partie suffit** : le QR code et les
+boutons Copier, WhatsApp, SMS ou Partager donnent un lien qui contient la clé.
+Qui le reçoit ou le scanne entre dans l'appli, avec le code déjà rempli, et garde
+l'accès 30 jours. **Qui a une invitation a donc l'accès** : ne la publier nulle
+part, et changer la clé après la soirée si elle a circulé.
+
+L'invitation reprend l'adresse de celui qui invite : un hôte sur le Wi-Fi donne
+une adresse locale, inutilisable à distance. Avec des joueurs à distance, l'hôte
+passe par le lien public, même à la maison. Ajouter un appel vocal ou vidéo à
+côté.
+
+### Retirer (après la soirée)
+
+```bash
+sudo docker exec tailscale_tailscale-1 tailscale funnel --https=10000 off
+sudo docker exec tailscale_tailscale-1 tailscale funnel status
+```
+
+Ne jamais utiliser `funnel reset` : il efface aussi Jellyfin et Aimant.
+
+### Changer la clé
+
+Refaire 1, puis `sudo docker compose up -d` (et non `restart`, qui ne relit pas
+`.env`). Tous les appareils sont déconnectés, et les parties en cours effacées.
 
 ## Secours sur le PC (Windows, sans Docker)
 

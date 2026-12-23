@@ -4,7 +4,7 @@ titre: Ice-Breaker — jeux de soirée
 phase: controle
 valide: oui
 cree: 2026-12-07
-maj: 2026-12-10
+maj: 2026-12-23
 ---
 
 # Ice-Breaker — besoin
@@ -82,6 +82,12 @@ Kévin, sur son Wi-Fi.
 - **E20** — L'appli est joignable hors de la maison par Tailscale, sur un port
   dédié, sans gêner les autres applis du NAS ni l'accès par le Wi-Fi (demandé
   par Kévin le 2026-12-23, étape 12 du plan).
+- **E21** — Dans Spyfall, l'imposteur ne devine le lieu que s'il est démasqué par
+  le vote ; le chrono est facultatif et réglé par l'hôte ; chaque joueur peut
+  marquer ses suspects et barrer des lieux sur son écran, pour lui seul ; le lieu
+  et l'activité sont affichés en grand (demandé par Kévin le 2026-12-23, étape 13).
+- **E22** — Le pseudo saisi dans un jeu en réseau est repris dans les autres, When
+  I Dream compris (demandé par Kévin le 2026-12-23, étape 14, pas urgent).
 - **E19** — Éventuel, non planifié : Spyfall, « decks » alternatifs, vus par
   Kévin sur spyfall.co le 10 décembre. Deck « Animaux » (« trouver le chasseur
   parmi les animaux ») : sans doute un animal secret partagé par les joueurs,
@@ -105,15 +111,15 @@ Kévin, sur son Wi-Fi.
 | Q1 Périmètre | 10 jeux, pour le 31 décembre 2026 | décidé |
 | Q2 Transport | `github`, dépôt à créer | décidé |
 | Q3 Stack | Celle du hub : React, NestJS, Socket.IO, SQLite | décidé |
-| Q4 Hébergement | NAS en Docker, joint par le Wi-Fi de la maison, sans Funnel ; le PC (`launch.bat`) en secours | décidé |
+| Q4 Hébergement | NAS en Docker, joint par le Wi-Fi de la maison et, à distance, par Tailscale Funnel (port 10000, derrière un portail) ; le PC (`launch.bat`) en secours | décidé |
 | Q5 Accès | Invités avec code de partie et pseudo | décidé |
-| Q6 Secrets | Aucun à ce jour | décidé |
+| Q6 Secrets | Un seul : la clé du lien d'accès à distance, dans `.env` sur le NAS, jamais versionnée | décidé |
 | Q7 Configuration | Variables d'environnement (`CORS_ORIGINS`, `VITE_API_URL` existent) | décidé |
 | Q8 Socle du dépôt | Privé | décidé |
 | Q9 Données et sauvegarde | Parties jetables ; questions et cartes versionnées | décidé |
 | Q10 Langue | Français seulement | décidé |
 | Q11 Usage | Le 31 au soir, les invités ouvrent la page sur leur téléphone et enchaînent les jeux | décidé |
-| Q12 Modèle de menace | Protéger le NAS ; pas de protection contre un invité qui triche | décidé |
+| Q12 Modèle de menace | Protéger le NAS ; à distance, n'admettre que les porteurs du lien. Pas de protection contre un invité qui triche, porteur du lien compris | décidé |
 
 ## Données personnelles
 
@@ -126,8 +132,8 @@ Pseudo et avatar, le temps d'une partie.
 | R1 | Du code existe avant ce besoin | Reprise d'un hub existant |
 | R4 | L'étape 1 est la revue des jeux, le déploiement vient à l'étape 2 | Demande de Kévin, l'appli tourne déjà en local |
 | R6 | Habillage actuel gardé jusqu'au 31 décembre | Délai |
-| R11 | Pas de compte pour les invités | Seuls un pseudo et un avatar sont stockés |
-| R11 | `http` au lieu de `https` (confirmé par Kévin le 2026-12-08) | Wi-Fi de la maison seulement, rien d'exposé sur Internet, aucun mot de passe |
+| R11 | Pas de compte pour les invités ; à distance, un lien secret commun, sans mot de passe | Seuls un pseudo et un avatar sont stockés |
+| R11 | `http` au lieu de `https` (confirmé par Kévin le 2026-12-08) | Port local seulement : sur le Wi-Fi de la maison. L'accès par Internet passe en `https` (Funnel) et par le portail |
 
 ## Couverture de la grille (R14)
 
@@ -152,6 +158,8 @@ Pseudo et avatar, le temps d'une partie.
   révise.
 - Accès par Funnel, réservé aux personnes à qui Kévin envoie un lien secret. Ni
   mot de passe à taper, ni compte par joueur.
+- Étape 12 : Q4, Q6, Q12 et les exceptions R11 révisées (voir
+  `docs/decisions/0004-acces-distant-funnel-portail.md`).
 
 ### 2026-12-10
 - Tout Pile, tolérance : chaque question est « exacte » (années, petits

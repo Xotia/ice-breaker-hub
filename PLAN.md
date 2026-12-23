@@ -327,7 +327,8 @@ maj: 2026-12-17
 
 ## Étape 12 — Jouer à distance par Tailscale
 
-- **Statut** : à faire, dans une session à part
+- **Statut** : en cours (portail publié, G1 validé le 2026-12-23 ; invitation
+  qui ouvre l'accès à redéployer ; restent les tests G2 à G9)
 - **Échéance** : à fixer par Kévin, après le 31 décembre de préférence : le
   portail change du code (gel de l'étape 10). Ne dépend pas de l'étape 11.
 - **Exigences** : E20
@@ -408,3 +409,112 @@ maj: 2026-12-17
   `.gitignore`, `.dockerignore`, `.env.example`, `apps/backend/src/main.ts`,
   `apps/backend/src/common/`, `apps/frontend/src/hub/InvitePanel.tsx`,
   `apps/when-i-dream/web/src/components/InvitePanel.tsx`
+
+## Étape 13 — Spyfall : règle de la devinette, chrono facultatif, aides et interface
+
+- **Statut** : à faire, dans une session à part. Demandée par Kévin le
+  2026-12-23, après une partie à 5 appareils.
+- **Échéance** : 28 décembre (gel de l'étape 10). Ne dépend pas de l'étape 11.
+  Les lots sont dans l'ordre de priorité : s'arrêter après n'importe lequel
+  laisse un jeu complet.
+- **Exigences** : E5, E21
+- **Prérequis** : étape 12 commitée. Le dossier de travail est aussi celui du
+  déploiement : pas de build sur le NAS pendant le développement.
+
+### Lot 1 — Corrections
+
+- **Devinette de l'imposteur** : seulement s'il est désigné par le vote.
+  Aujourd'hui `resolveVotes` (`spyfall-game.service.ts`) passe toujours en
+  `BONUS_GUESS` : l'imposteur non démasqué cherche dans la liste, et se trahit
+  devant les autres. À faire : imposteur désigné, phase `BONUS_GUESS` ; innocent
+  désigné, égalité ou aucun vote, directement `ROUND_RESULTS` avec
+  la révélation complète (`round-ended`).
+  - Les points ne changent pas : imposteur désigné, +1 par innocent, puis +1 à
+    l'imposteur s'il trouve le lieu ; sinon +1 à l'imposteur.
+  - Le serveur refuse une devinette hors de ce cas. `RoundReveal` ne doit plus
+    dire « Aucune tentative (imposteur absent) » quand il n'y avait pas droit.
+  - Vérifier les départs et coupures pendant le vote et la devinette.
+- **Fenêtre de confirmation centrée** en hauteur et en largeur, sur PC et
+  téléphone. Cause : le `margin: 0` global de `index.css` annule le centrage
+  natif de `<dialog>` ; `.confirm-dialog` doit reprendre `margin: auto`. La
+  fenêtre est commune à tous les jeux en réseau.
+- **QR codes** : rien à développer, les cinq jeux en réseau visibles utilisent
+  déjà l'invitation avec clé et code (étape 12). Étendre le test « téléphone
+  neuf », fait pour un jeu du hub et When I Dream, à Spyfall, Undercover, Rank
+  King et Blind Test.
+
+### Lot 2 — Chrono facultatif
+
+- Réglage de l'hôte dans la salle d'attente, visible de tous : **sans chrono par
+  défaut**, ou 3, 5, 8 ou 10 minutes. Même modèle que le `ConfigForm`
+  d'Undercover, valeur contrôlée par le serveur. Il vaut pour toutes les manches.
+- Bouton « Passer au vote » pour l'hôte, **avec ou sans chrono** : sans lui, une
+  manche sans chrono ne finirait jamais. Confirmation avant de couper la
+  discussion. Un hôte qui part ou se coupe passe la main, comme ailleurs.
+- Avec chrono, le vote s'ouvre à la fin du temps, comme aujourd'hui. Un clic au
+  même instant ne doit ouvrir qu'un vote, et le minuteur du serveur est annulé.
+- Adapter `SPYFALL_DISCUSSION_MS`, dont dépendent les tests, et les textes qui
+  parlent du chrono.
+
+### Lot 3 — Aides pendant la discussion et le vote
+
+- **Soupçons** : toucher un joueur de la liste pose ou retire un repère « suspect »
+  (icône et texte, pas la couleur seule). Pas sur soi-même. Repère rappelé sur
+  l'écran de vote, sans voter à la place du joueur.
+- **Liste des lieux** : bouton « Afficher la liste des lieux », pour **tous** les
+  joueurs, repliée au départ. Toucher un lieu le barre, retoucher le rétablit.
+  Lieux barrés repris dans la devinette de l'imposteur, toujours sélectionnables.
+  - Même aspect pour l'imposteur et les innocents : le vrai lieu n'est pas mis en
+    avant chez les innocents, sinon un écran aperçu donne la réponse.
+  - 54 lieux : grille compacte, lisible à 320 px, cibles d'au moins 44 px.
+- Repères et lieux barrés restent **sur l'appareil**, jamais envoyés au serveur.
+  Gardés après un rechargement, remis à zéro à chaque manche.
+
+### Lot 4 — Interface
+
+- Lieu et activité au centre, en grand et en couleur, avec une hiérarchie nette :
+  le lieu d'abord, l'activité ensuite. Tenir les noms longs à 320 px.
+- Imposteur : plus de liste à puces. Un titre fort, une phrase d'objectif et, au
+  plus, trois conseils courts mis en forme.
+- **Décidé par Kévin le 2026-12-23** : même mise en page et même couleur de fond
+  pour les deux rôles, sinon l'écran de l'imposteur se repère de loin dans la
+  même pièce. Un bouton « Masquer mon rôle » cache la carte.
+- Captures montrées à Kévin avant de finir ce lot.
+- Contraste AA, y compris les textes gris actuels ; `e2e/accessibilite.spec.ts`
+  couvre les nouveaux écrans.
+
+### Tests et fichiers
+
+- **Tests** : unitaires sur le vote (désigné, innocent désigné, égalité, aucun
+  vote), la devinette refusée et le réglage du chrono ; e2e d'une manche sans
+  chrono, d'une manche avec, d'un imposteur non démasqué (aucun écran de
+  devinette chez personne), des repères gardés après rechargement et absents des
+  messages réseau ; fenêtre centrée en 375 et 1280 px. `npm test` et
+  `npm run test:soiree` (adapter la partie de Spyfall). Manuel (Kévin) : une
+  partie dans la même pièce ; peut-on deviner l'imposteur en regardant les gens
+  utiliser leur téléphone ?
+- **Fichiers** : `apps/backend/src/games/spyfall/`, `shared-spyfall/src/`,
+  `apps/frontend/src/games/spyfall/`, `apps/frontend/src/hub/ConfirmDialog.tsx`,
+  `apps/frontend/src/index.css`, `e2e/spyfall.spec.ts`,
+  `e2e/acces-distant.spec.ts`, `e2e-soiree/soiree.spec.ts`,
+  `docs/PLAN_TESTS_MANUELS.md`
+
+## Étape 14 — Garder son pseudo d'un jeu à l'autre
+
+- **Statut** : à faire, pas urgent (demandé par Kévin le 2026-12-23)
+- **Échéance** : après le 31 décembre
+- **Exigences** : E22
+- **Prérequis** : étape 13 terminée
+- **Constat** : Spyfall, Undercover, Rank King et Blind Test partagent déjà le
+  pseudo et l'avatar (`AuthContext.tsx`, `localStorage`). When I Dream a son
+  propre front et ne les lit pas : on y ressaisit son pseudo.
+- **Livrable** : When I Dream préremplit le pseudo du hub et y enregistre celui
+  qu'on y saisit, sans toucher à l'identité de joueur du hub (`playerId`,
+  `sessionId`). Le pseudo reste modifiable. Les limites de longueur des deux
+  côtés sont compatibles. Jeux sur un seul téléphone : non concernés.
+- **Limite** : la mémoire est propre au navigateur et à l'adresse. Passer du
+  Wi-Fi au lien public, ou en navigation privée, demande de le ressaisir.
+- **Tests** : e2e d'un pseudo saisi dans Spyfall et retrouvé dans When I Dream,
+  puis l'inverse ; stockage vide ou indisponible.
+- **Fichiers** : `apps/frontend/src/hub/AuthContext.tsx`,
+  `apps/when-i-dream/web/src/`, `e2e/when-i-dream.spec.ts`

@@ -1,4 +1,4 @@
-import { expect, test as base, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test as base, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 
 /** Contextes ouverts par `openPhone`, fermés après chaque test (voir `test`). */
 const openContexts = new Set<BrowserContext>();
@@ -26,8 +26,12 @@ export const test = base.extend<{ closePhones: void }>({
  * Ouvre un joueur dans son propre contexte : l'identité est dans
  * `localStorage`. `localhost` est coupé, comme depuis un vrai téléphone.
  */
-export async function openPhone(browser: Browser, path: string): Promise<Page> {
-  const context = await browser.newContext();
+export async function openPhone(
+  browser: Browser,
+  path: string,
+  options?: BrowserContextOptions,
+): Promise<Page> {
+  const context = await browser.newContext(options);
   openContexts.add(context);
   await context.route(/^https?:\/\/localhost/, (route) => route.abort());
   const page = await context.newPage();

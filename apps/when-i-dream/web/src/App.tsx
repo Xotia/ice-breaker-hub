@@ -79,7 +79,15 @@ export default function App() {
       />
     );
   } else if (room.status === "finished") {
-    screen = <GameOverScreen room={room} isHost={isHost} onRematch={rematch} />;
+    screen = (
+      <GameOverScreen
+        room={room}
+        isHost={isHost}
+        error={error}
+        onRematch={rematch}
+        onLeave={leaveRoom}
+      />
+    );
   } else {
     screen = null;
   }

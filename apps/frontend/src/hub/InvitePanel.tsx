@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { copyText } from "./copyText";
+import { useInviteUrl } from "./useInviteUrl";
 
 const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 
@@ -15,7 +16,8 @@ export default function InvitePanel({ gamePath, code }: Props) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
     "idle",
   );
-  const inviteUrl = `${window.location.origin}${gamePath}?code=${code}`;
+  const baseUrl = `${window.location.origin}${gamePath}?code=${code}`;
+  const { url: inviteUrl, isPublic } = useInviteUrl(baseUrl);
   const isLocal = LOCAL_HOSTS.includes(window.location.hostname);
   const shareText = `Rejoins ma partie (code ${code}) : ${inviteUrl}`;
   // Le partage natif n'existe qu'en https : en http sur le Wi-Fi, on passe
@@ -40,6 +42,7 @@ export default function InvitePanel({ gamePath, code }: Props) {
   }
 
   async function handleCopyLink() {
+    if (!inviteUrl) return;
     setLinkState((await copyText(inviteUrl)) ? "copied" : "failed");
     setTimeout(() => setLinkState("idle"), 2500);
   }
@@ -63,6 +66,8 @@ export default function InvitePanel({ gamePath, code }: Props) {
           Pour afficher le QR code, ouvrez l'appli avec l'adresse du réseau
           plutôt que {window.location.hostname}.
         </p>
+      ) : !inviteUrl ? (
+        <p className="hint">Préparation du lien…</p>
       ) : (
         <>
           <QRCodeSVG
@@ -70,11 +75,12 @@ export default function InvitePanel({ gamePath, code }: Props) {
             value={inviteUrl}
             size={168}
             marginSize={3}
-            title={inviteUrl}
+            title={baseUrl}
           />
           <p className="hint">
-            Scannez avec l'appareil photo, sur le même Wi-Fi, ou saisissez le
-            code.
+            {isPublic
+              ? "Scannez avec l'appareil photo, où que vous soyez. Ce QR code et ce lien donnent accès à l'appli : seulement pour vos invités."
+              : "Scannez avec l'appareil photo, sur le même Wi-Fi, ou saisissez le code."}
           </p>
           <div className="share-row">
             <button className="btn share-btn share-copy" onClick={handleCopyLink}>

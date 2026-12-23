@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { copyText } from "../copyText";
+import { useInviteUrl } from "../hooks/useInviteUrl";
 
 const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 
@@ -10,7 +11,8 @@ type CopyState = "idle" | "copied" | "failed";
 export function InvitePanel({ code }: { code: string }) {
   const [codeState, setCodeState] = useState<CopyState>("idle");
   const [linkState, setLinkState] = useState<CopyState>("idle");
-  const inviteUrl = `${window.location.origin}${import.meta.env.BASE_URL}?code=${code}`;
+  const baseUrl = `${window.location.origin}${import.meta.env.BASE_URL}?code=${code}`;
+  const { url: inviteUrl, isPublic } = useInviteUrl(baseUrl);
   const isLocal = LOCAL_HOSTS.includes(window.location.hostname);
   const shareText = `Rejoins ma partie de When I Dream (code ${code}) : ${inviteUrl}`;
   // Le partage natif n'existe qu'en https : en http sur le Wi-Fi, on passe
@@ -56,6 +58,8 @@ export function InvitePanel({ code }: { code: string }) {
           Pour afficher le QR code, ouvrez l'appli avec l'adresse du réseau plutôt que{" "}
           {window.location.hostname}.
         </p>
+      ) : !inviteUrl ? (
+        <p className="lobby__hint">Préparation du lien…</p>
       ) : (
         <>
           <QRCodeSVG
@@ -63,10 +67,12 @@ export function InvitePanel({ code }: { code: string }) {
             value={inviteUrl}
             size={168}
             marginSize={3}
-            title={inviteUrl}
+            title={baseUrl}
           />
           <p className="lobby__hint">
-            Scannez avec l'appareil photo, sur le même Wi-Fi, ou saisissez le code.
+            {isPublic
+              ? "Scannez avec l'appareil photo, où que vous soyez. Ce QR code et ce lien donnent accès à l'appli : seulement pour vos invités."
+              : "Scannez avec l'appareil photo, sur le même Wi-Fi, ou saisissez le code."}
           </p>
           <div className="invite__share-row">
             <button

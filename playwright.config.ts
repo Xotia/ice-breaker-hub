@@ -1,6 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
 const PORT = 3100;
+// Port public, derrière le portail (e2e/acces-distant.spec.ts). Clé de test.
+const PUBLIC_PORT = 3101;
 
 // Un seul serveur pour toute la suite, sur l'application compilée, avec une
 // base en mémoire. `127.0.0.1` et non `localhost` : voir e2e/players.ts.
@@ -24,6 +26,8 @@ export default defineConfig({
     // Discussion de Spyfall raccourcie à 8 s : le vote s'ouvre sans attendre 5 min.
     env: {
       PORT: String(PORT),
+      PUBLIC_PORT: String(PUBLIC_PORT),
+      PUBLIC_ACCESS_KEY: "cle-des-tests-e2e-0123456789abcdef",
       DATABASE_PATH: ":memory:",
       SPYFALL_DISCUSSION_MS: "8000",
       // Nuit de When I Dream raccourcie à 8 s (120 s en vrai).

@@ -1,6 +1,8 @@
 import type { Server as HttpServer } from "node:http";
 import { Server } from "socket.io";
 import {
+  MAX_PLAYERS,
+  MIN_PLAYERS,
   SOCKET_EVENTS,
   type ActionAck,
   type DayRecountPayload,
@@ -56,13 +58,27 @@ export function attachWhenIDream(httpServer: HttpServer): void {
   }
 
   io.on("connection", (socket) => {
+    // When I Dream tourne dans le processus du hub : une exception dans un
+    // gestionnaire (message mal formé, accusé absent) ne doit pas l'arrêter.
+    function on<A extends unknown[]>(event: string, handler: (...args: A) => void): void {
+      socket.on(event, (...args: unknown[]) => {
+        try {
+          handler(...(args as A));
+        } catch (error) {
+          console.error(`[socket] ${event} :`, error);
+          const ack = args.at(-1);
+          if (typeof ack === "function") ack({ error: "Action impossible." });
+        }
+      });
+    }
+
     console.log(`[socket] client connected: ${socket.id}`);
 
-    socket.on(SOCKET_EVENTS.PING, () => {
+    on(SOCKET_EVENTS.PING, () => {
       socket.emit(SOCKET_EVENTS.PONG);
     });
 
-    socket.on(
+    on(
       SOCKET_EVENTS.ROOM_CREATE,
       (payload: RoomCreatePayload, ack: (res: RoomAck) => void) => {
         const name = payload?.name?.trim();
@@ -79,7 +95,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       },
     );
 
-    socket.on(SOCKET_EVENTS.ROOM_JOIN, (payload: RoomJoinPayload, ack: (res: RoomAck) => void) => {
+    on(SOCKET_EVENTS.ROOM_JOIN, (payload: RoomJoinPayload, ack: (res: RoomAck) => void) => {
       const name = payload?.name?.trim();
       const code = payload?.code?.trim();
       if (!name || !code) {
@@ -99,7 +115,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       broadcastRoomState(room);
     });
 
-    socket.on(
+    on(
       SOCKET_EVENTS.SESSION_RESUME,
       (payload: SessionResumePayload, ack: (res: SessionResumeAck) => void) => {
         const token = payload?.token;
@@ -127,7 +143,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       },
     );
 
-    socket.on(SOCKET_EVENTS.ROOM_LEAVE, (ack?: (res: ActionAck) => void) => {
+    on(SOCKET_EVENTS.ROOM_LEAVE, (ack?: (res: ActionAck) => void) => {
       const session = findSession(socket.id);
       unbindSocket(socket.id);
       if (session) {
@@ -142,7 +158,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       ack?.({ ok: true });
     });
 
-    socket.on(SOCKET_EVENTS.ROOM_START, (ack: (res: ActionAck) => void) => {
+    on(SOCKET_EVENTS.ROOM_START, (ack: (res: ActionAck) => void) => {
       const session = findSession(socket.id);
       if (!session) {
         ack({ error: "Vous ne faites partie d'aucune partie." });
@@ -171,7 +187,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       }
     });
 
-    socket.on(SOCKET_EVENTS.PLAYER_READY, (ack: (res: ActionAck) => void) => {
+    on(SOCKET_EVENTS.PLAYER_READY, (ack: (res: ActionAck) => void) => {
       const session = findSession(socket.id);
       if (!session) {
         ack({ error: "Vous ne faites partie d'aucune partie." });
@@ -186,7 +202,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       ack({ ok: true });
     });
 
-    socket.on(SOCKET_EVENTS.NIGHT_PASS, (ack: (res: ActionAck) => void) => {
+    on(SOCKET_EVENTS.NIGHT_PASS, (ack: (res: ActionAck) => void) => {
       const session = findSession(socket.id);
       if (!session) {
         ack({ error: "Vous ne faites partie d'aucune partie." });
@@ -209,7 +225,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       }
     });
 
-    socket.on(SOCKET_EVENTS.NIGHT_MARK_FOUND, (ack: (res: ActionAck) => void) => {
+    on(SOCKET_EVENTS.NIGHT_MARK_FOUND, (ack: (res: ActionAck) => void) => {
       const session = findSession(socket.id);
       if (!session) {
         ack({ error: "Vous ne faites partie d'aucune partie." });
@@ -230,7 +246,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       }
     });
 
-    socket.on(SOCKET_EVENTS.NIGHT_MARK_WRONG, (ack: (res: ActionAck) => void) => {
+    on(SOCKET_EVENTS.NIGHT_MARK_WRONG, (ack: (res: ActionAck) => void) => {
       const session = findSession(socket.id);
       if (!session) {
         ack({ error: "Vous ne faites partie d'aucune partie." });
@@ -251,7 +267,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       }
     });
 
-    socket.on(
+    on(
       SOCKET_EVENTS.DAY_RECOUNT_SUBMIT,
       (payload: DayRecountPayload, ack: (res: ActionAck) => void) => {
         const session = findSession(socket.id);
@@ -271,7 +287,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       },
     );
 
-    socket.on(SOCKET_EVENTS.ROOM_NEXT_ROUND, (ack: (res: ActionAck) => void) => {
+    on(SOCKET_EVENTS.ROOM_NEXT_ROUND, (ack: (res: ActionAck) => void) => {
       const session = findSession(socket.id);
       if (!session) {
         ack({ error: "Vous ne faites partie d'aucune partie." });
@@ -297,7 +313,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       }
     });
 
-    socket.on(SOCKET_EVENTS.ROOM_REMATCH, (ack: (res: ActionAck) => void) => {
+    on(SOCKET_EVENTS.ROOM_REMATCH, (ack: (res: ActionAck) => void) => {
       const session = findSession(socket.id);
       if (!session) {
         ack({ error: "Vous ne faites partie d'aucune partie." });
@@ -307,6 +323,17 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       const player = room.players.find((p) => p.id === playerId);
       if (!player?.isHost) {
         ack({ error: "Seul l'hôte peut relancer une partie." });
+        return;
+      }
+      const actifs = room.players.filter((p) => p.connection !== "left").length;
+      if (room.status !== "finished") {
+        ack({ error: "La partie n'est pas terminée." });
+        return;
+      }
+      if (actifs < MIN_PLAYERS || actifs > MAX_PLAYERS) {
+        ack({
+          error: `Il faut entre ${MIN_PLAYERS} et ${MAX_PLAYERS} joueurs pour rejouer (actuellement ${actifs}).`,
+        });
         return;
       }
       const assignments = rematchGame(room);
@@ -319,7 +346,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       }
     });
 
-    socket.on(
+    on(
       SOCKET_EVENTS.ROOM_FORCE_DROP,
       (payload: ForceDropPayload, ack: (res: ActionAck) => void) => {
         const session = findSession(socket.id);
@@ -346,7 +373,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       },
     );
 
-    socket.on("disconnect", () => {
+    on("disconnect", () => {
       console.log(`[socket] client disconnected: ${socket.id}`);
       const result = markDisconnected(socket.id);
       if (!result) return;
@@ -360,11 +387,15 @@ export function attachWhenIDream(httpServer: HttpServer): void {
   // deletes long-empty rooms (docs/steps/08-polish.md #2). `.unref()` so this timer never
   // keeps the process (or the test runner) alive on its own.
   setInterval(() => {
-    const changes = sweepRooms(Date.now());
-    for (const { room, deleted } of changes) {
-      if (!deleted) {
-        broadcastRoomState(room);
+    try {
+      const changes = sweepRooms(Date.now());
+      for (const { room, deleted } of changes) {
+        if (!deleted) {
+          broadcastRoomState(room);
+        }
       }
+    } catch (error) {
+      console.error("[sweep]", error);
     }
   }, 5_000).unref();
 }

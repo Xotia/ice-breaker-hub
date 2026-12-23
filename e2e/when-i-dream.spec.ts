@@ -126,3 +126,25 @@ test("When I Dream : l'hôte copie le code de la partie", async ({ browser }) =>
   await expect(host.getByRole("button", { name: "✓ Copié !" })).toBeVisible();
   expect(await host.title()).toBe(code);
 });
+
+test("When I Dream : « Rejouer » à trois après un départ explique pourquoi, sans bloquer", async ({
+  browser,
+}) => {
+  const erreurs: string[] = [];
+  const pages = await ouvrirSalon(browser, erreurs);
+  const reveur = await lancerJusqueALaNuit(pages);
+  const [host] = pages;
+  const parti = pages.slice(1).reverse().find((page) => page !== reveur)!;
+  await parti.close();
+
+  await expect(host.getByTestId("day-screen")).toBeVisible({ timeout: 30_000 });
+  await host.getByRole("button", { name: "Continuer sans lui" }).click();
+  await reveur.getByTestId("day-submit-recount-button").click();
+  await host.getByTestId("day-next-round-button").click();
+
+  await host.getByRole("button", { name: "Rejouer" }).click();
+  await expect(host.getByRole("alert")).toContainText("Il faut entre 4 et 10 joueurs pour rejouer (actuellement 3)");
+  await host.getByRole("button", { name: "Quitter la partie" }).click();
+  await expect(host.getByTestId("home-create-button")).toBeVisible();
+  expect(erreurs, erreurs.join("\n")).toEqual([]);
+});

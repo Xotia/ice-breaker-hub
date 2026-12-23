@@ -5,5 +5,12 @@ services:
     build: .
     container_name: ice-breaker-hub
     restart: unless-stopped
+    mem_limit: 512m
+    pids_limit: 200
     ports:
       - "${HUB_PORT:-3080}:3000"
+      # Port public, visé par Tailscale Funnel : joignable du NAS seulement.
+      - "127.0.0.1:3081:3001"
+    environment:
+      # Lue dans `.env`. Vide : le port public reste fermé.
+      PUBLIC_ACCESS_KEY: "${PUBLIC_ACCESS_KEY:-}"

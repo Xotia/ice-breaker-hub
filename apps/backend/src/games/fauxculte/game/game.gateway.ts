@@ -15,6 +15,10 @@ import { getAllowedOrigins } from '../../../common/cors';
 const TIMER_SECONDS = 30;
 const ANSWER_SECONDS = 15;
 
+/** Un rejet dans un minuteur n'a personne pour le recevoir : il est journalisé. */
+const logTimerError = (error: unknown) =>
+  console.error('Faux-Culte, minuteur :', error);
+
 interface ActiveTimer {
   interval: NodeJS.Timeout;
   remaining: number;
@@ -202,7 +206,7 @@ export class GameGateway implements OnGatewayDisconnect {
 
     // Expire after ANSWER_SECONDS
     const answerTimeout = setTimeout(() => {
-      void (async () => {
+      (async () => {
         clearInterval(answerInterval);
         if (timer.activeBuzzId === buzz.id) {
           timer.activeBuzzId = undefined;
@@ -217,7 +221,7 @@ export class GameGateway implements OnGatewayDisconnect {
             this.resumeTimer(data.sessionId, data.gameId, data.turnId);
           }
         }
-      })();
+      })().catch(logTimerError);
     }, ANSWER_SECONDS * 1000);
     timer.answerTimeout = answerTimeout;
   }
@@ -302,7 +306,7 @@ export class GameGateway implements OnGatewayDisconnect {
     };
 
     const interval = setInterval(() => {
-      void (async () => {
+      (async () => {
         timerState.remaining--;
         this.server
           .to(sessionId)
@@ -323,7 +327,7 @@ export class GameGateway implements OnGatewayDisconnect {
           });
           await this.checkAndMaybeEndGame(sessionId, gameId);
         }
-      })();
+      })().catch(logTimerError);
     }, 1000);
 
     timerState.interval = interval;
@@ -337,7 +341,7 @@ export class GameGateway implements OnGatewayDisconnect {
     clearInterval(timer.interval);
 
     const interval = setInterval(() => {
-      void (async () => {
+      (async () => {
         timer.remaining--;
         this.server
           .to(sessionId)
@@ -358,7 +362,7 @@ export class GameGateway implements OnGatewayDisconnect {
           });
           await this.checkAndMaybeEndGame(sessionId, gameId);
         }
-      })();
+      })().catch(logTimerError);
     }, 1000);
 
     timer.interval = interval;

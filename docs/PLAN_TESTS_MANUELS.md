@@ -14,6 +14,29 @@ le navigateur. Une fenêtre normale et une fenêtre privée font deux joueurs su
 le même appareil ; un autre navigateur en ajoute un. Deux onglets de la même
 fenêtre ne font qu'un seul joueur.
 
+## Priorité avant le 24 : jouer à distance
+
+Un téléphone en 4G (Wi-Fi coupé), après les étapes de `README.md`, « Jouer à
+distance ». Tout le monde passe par le lien public.
+
+- [x] G1 🔴 En 4G, l'adresse sans `#cle=` n'ouvre qu'un message ; le lien
+      complet, envoyé par WhatsApp ou SMS, ouvre l'accueil, sur iPhone et
+      Android. Validé le 2026-12-23.
+- [ ] G9 🔴 Après redéploiement : un téléphone qui n'a jamais ouvert le lien
+      d'accès (ou navigation privée), en 4G, scanne le QR code d'une partie : il
+      arrive dans la salle avec le code rempli. Un jeu du hub et When I Dream.
+      Même essai avec le lien envoyé par WhatsApp.
+- [ ] G2 🔴 Spyfall : un joueur en 4G et deux sur le Wi-Fi, de l'invitation aux
+      résultats.
+- [ ] G3 🔴 When I Dream : même répartition, jusqu'aux scores.
+- [ ] G4 🔴 En 4G, téléphone verrouillé 2 minutes : retour dans la partie sans
+      recharger.
+- [ ] G5 🔴 Jellyfin et Aimant répondent toujours, avant et après la publication.
+- [ ] G6 🟠 Après le retrait du port 10000, le lien ne répond plus.
+- [ ] G7 ⚪ Un appareil qui utilisait une ancienne appli sur le port 10000 voit
+      bien Ice-Breaker (sinon, effacer les données du site).
+- [ ] G8 ⚪ Redémarrer le NAS : le lien refonctionne.
+
 ## A. Seul, avec un iPhone et un Android
 
 ### Mise en place
