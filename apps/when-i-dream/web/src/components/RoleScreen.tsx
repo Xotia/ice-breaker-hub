@@ -6,6 +6,7 @@ import { SideIcon } from "./SideIcon";
 interface RoleScreenProps {
   room: Room;
   role: RoleAssignment | null;
+  myId: string | null;
   onReady: () => void;
 }
 
@@ -16,7 +17,7 @@ const SPIRIT_BLURB: Record<Exclude<RoleAssignment["role"], "dreamer">, string> =
     "Tu gagnes des points si les cartes Fée et Croquemitaine s'équilibrent en fin de manche.",
 };
 
-export function RoleScreen({ room, role, onReady }: RoleScreenProps) {
+export function RoleScreen({ room, role, myId, onReady }: RoleScreenProps) {
   const [ready, setReady] = useState(false);
 
   function handleReady(): void {
@@ -25,6 +26,7 @@ export function RoleScreen({ room, role, onReady }: RoleScreenProps) {
   }
 
   const dreamer = room.players.find((p) => p.id === room.dreamerId);
+  const arbiter = room.players.find((p) => p.id === room.arbiterId);
 
   return (
     <div className="role">
@@ -72,6 +74,14 @@ export function RoleScreen({ room, role, onReady }: RoleScreenProps) {
             {role.dreamWord}
           </p>
         </>
+      )}
+
+      {role && arbiter && (
+        <p className="role__dreamer-announce" data-testid="role-arbiter">
+          {arbiter.id === myId
+            ? "Tu es l'arbitre pour toute la nuit : tu garderas les boutons."
+            : `Arbitre de la nuit : ${arbiter.name}.`}
+        </p>
       )}
 
       <button

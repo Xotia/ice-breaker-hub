@@ -96,9 +96,9 @@ Une manche se compose de deux phases : **Nuit** puis **Jour**.
 2. Une carte de Rêve est tirée et révèle 4 Éléments possibles ; un seul Élément est visible/actif
    pour cette manche (les esprits voient tous le même Élément).
 3. Le sablier de 2 minutes est lancé.
-4. Pour chaque mot, **un seul esprit est l'arbitre**. L'application indique son nom : il
-   commence les indices, puis les autres esprits enchaînent à l'oral (ordre de table), chacun
-   avec **un indice d'un seul mot** décrivant l'Élément actif :
+4. **Un seul esprit est l'arbitre pour toute la nuit** : celui qui suit le Rêveur dans l'ordre
+   des joueurs. L'application indique son nom. Les indices tournent à l'oral autour de la table,
+   chacun avec **un indice d'un seul mot** décrivant l'Élément actif :
    - L'indice ne peut pas être dérivé du mot de l'Élément (même racine).
    - L'indice ne peut pas sonner comme l'Élément ni en être une traduction directe.
    - Il n'y a **aucune limite de temps individuelle** par indice : seul le sablier global de
@@ -110,16 +110,19 @@ Une manche se compose de deux phases : **Nuit** puis **Jour**.
    - **« Passer le mot »** (le Rêveur dit « Je passe », ou le mot est abandonné) → la carte est
      placée côté **Croquemitaine** et **un autre mot est tiré**.
    - Si le temps s'écoule, la carte en cours est placée côté Croquemitaine.
-6. Chaque bouton tire un nouveau mot, et l'arbitre passe au joueur suivant (ordre de table,
-   jamais le Rêveur). Il ne recommence pas par le même d'une manche à l'autre. Un arbitre
-   déconnecté ou parti est remplacé par le suivant.
+6. Chaque bouton tire un nouveau mot ; l'arbitre reste le même. Il change seulement quand le
+   Rêveur change. Juste après un nouveau mot, les boutons restent inactifs un court instant
+   (0,8 s) pour qu'un second appui involontaire ne juge pas le mot suivant.
+7. Un arbitre déconnecté ou parti est aussitôt remplacé par le joueur connecté suivant. Le
+   remplaçant garde les boutons jusqu'à la fin de la manche, même si le premier revient, sauf
+   s'il part à son tour.
 
 Le Rêveur ne reçoit aucun mot de l'application pendant la Nuit et son récit.
 
 ### Phase de Jour
 
 1. Le Rêveur retire son masque et raconte son rêve à voix haute, en essayant de citer tous les
-   Éléments qu'il a devinés (placés côté Fée). Il ne voit pas la liste. Le dernier arbitre de la
+   Éléments qu'il a devinés (placés côté Fée). Il ne voit pas la liste. L'arbitre de la
    Nuit coche les mots cités puis valide ; les autres esprits voient les coches en direct. La
    liste est montrée au Rêveur avec les scores. Si aucun mot n'a été trouvé, l'arbitre
    continue simplement.
@@ -178,3 +181,7 @@ départagée — voir ci-dessus).
   « Passer le mot » met le mot côté Croquemitaine et en tire un autre (il ne passe plus
   seulement le tour d'indice, donné à l'oral) ; le Rêveur ne voit pas les mots pendant son
   récit ; le dernier arbitre coche les mots cités (le Rêveur ne saisit plus de nombre).
+- 2026-12-23 — Précision de Kévin, qui remplace « un arbitre par mot » : l'arbitre ne change
+  plus à chaque mot. Le joueur qui suit le Rêveur garde les trois boutons pendant toute sa
+  nuit puis coche le récit ; il change seulement avec le Rêveur. En cas d'absence, le suivant
+  connecté le remplace jusqu'à la fin de la manche.

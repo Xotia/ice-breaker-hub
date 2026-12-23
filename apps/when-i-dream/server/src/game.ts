@@ -27,8 +27,6 @@ interface GameState {
   usedDreamCardIds: Set<string>;
   /** Players who already started a round as Dreamer. */
   dreamedIds: Set<string>;
-  /** Last arbiter, kept from one round to the next so it is not always the same who starts. */
-  lastArbiterId: string | null;
   /** The word drawn for the current round's active (not yet resolved) dream element. */
   activeDreamWord: string;
   /** Every dream card resolved so far this round, in resolution order. */
@@ -59,7 +57,7 @@ function connectionOf(room: Room, playerId: string) {
 }
 
 /** First spirit of the round after `afterId`, in table order: an online one, otherwise one
- *  who may still come back. */
+ *  who may still come back. The arbiter of a round is the one following the Dreamer. */
 function nextArbiterId(room: Room, game: GameState, afterId: string | null): string | null {
   const order = game.dreamerOrder;
   const start = order.indexOf(afterId ?? "");
@@ -71,11 +69,6 @@ function nextArbiterId(room: Room, game: GameState, afterId: string | null): str
     spirits.find((id) => connectionOf(room, id) !== "left") ??
     null
   );
-}
-
-function setArbiter(room: Room, game: GameState, arbiterId: string | null): void {
-  room.arbiterId = arbiterId;
-  if (arbiterId) game.lastArbiterId = arbiterId;
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -99,7 +92,6 @@ export function initGame(room: Room): void {
     assignments: new Map(),
     usedDreamCardIds: new Set(),
     dreamedIds: new Set(),
-    lastArbiterId: null,
     activeDreamWord: "",
     resolvedCards: [],
   });
@@ -161,7 +153,7 @@ export function startRound(room: Room): Map<string, RoleAssignment> {
   gameState.assignments = assignments;
   gameState.activeDreamWord = dreamCard.word;
   gameState.resolvedCards = [];
-  setArbiter(room, gameState, nextArbiterId(room, gameState, gameState.lastArbiterId ?? dreamerId));
+  room.arbiterId = nextArbiterId(room, gameState, dreamerId);
   return assignments;
 }
 
@@ -243,7 +235,7 @@ function buildDayState(gameState: GameState): DayState {
 /**
  * The three night actions. Only the arbiter may act, and only on the current word: a double
  * or late tap carries an old number and is ignored. Resolves the word to `side`, then draws
- * the next word and hands it to the next arbiter — unless the hourglass has run out.
+ * the next word, with the same arbiter — unless the hourglass has run out.
  */
 function resolveWord(
   room: Room,
@@ -259,7 +251,7 @@ function resolveWord(
     return { ok: true };
   }
   if (playerId !== room.arbiterId) {
-    return { error: "Seul l'arbitre du mot peut faire cela." };
+    return { error: "Seul l'arbitre peut faire cela." };
   }
 
   gameState.resolvedCards.push({ word: gameState.activeDreamWord, side });
@@ -275,7 +267,6 @@ function resolveWord(
   gameState.usedDreamCardIds.add(dreamCard.id);
   gameState.activeDreamWord = dreamCard.word;
   room.night.wordNumber = ++wordCounter;
-  setArbiter(room, gameState, nextArbiterId(room, gameState, room.arbiterId));
 
   const updatedAssignments = new Map<string, RoleAssignment>();
   for (const [spiritPlayerId, assignment] of gameState.assignments) {
@@ -377,6 +368,7 @@ export function cancelRound(room: Room): void {
 /**
  * Called after every change of the room (including departures and disconnections), so that no
  * round waits for someone who is not there: hands the arbitration to the next online spirit,
+ * who keeps it until the end of the round (unless they drop too),
  * starts the night once everyone present is ready, and scores a recount nobody can validate.
  */
 export function settleRound(room: Room, onNightExpire: () => void): void {
@@ -386,10 +378,10 @@ export function settleRound(room: Room, onNightExpire: () => void): void {
   if (!room.day?.scored) {
     const current = room.arbiterId;
     if (!current || connectionOf(room, current) !== "online") {
-      const next = nextArbiterId(room, gameState, current ?? gameState.lastArbiterId);
+      const next = nextArbiterId(room, gameState, current ?? room.dreamerId);
       // Nobody online: the absent arbiter keeps the role, unless they are gone for good.
-      if (!current || connectionOf(room, current) === "left") setArbiter(room, gameState, next);
-      else if (next && connectionOf(room, next) === "online") setArbiter(room, gameState, next);
+      if (!current || connectionOf(room, current) === "left") room.arbiterId = next;
+      else if (next && connectionOf(room, next) === "online") room.arbiterId = next;
     }
   }
   if (!room.night && isReadyToStartNight(room)) {

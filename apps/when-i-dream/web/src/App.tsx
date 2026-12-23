@@ -54,7 +54,7 @@ export default function App() {
       />
     );
   } else if (room.status === "in-progress" && !room.night) {
-    screen = <RoleScreen room={room} role={role} onReady={setReady} />;
+    screen = <RoleScreen room={room} role={role} myId={playerId} onReady={setReady} />;
   } else if (room.status === "in-progress" && room.night && !room.day) {
     screen = (
       <NightScreen

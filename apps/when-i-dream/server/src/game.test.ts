@@ -237,7 +237,7 @@ describe("arbitre", () => {
     ["trouvé", markWordFound, "fairy"],
     ["mauvaise réponse", markWordWrong, "boogeyman"],
     ["passer le mot", passWord, "boogeyman"],
-  ] as const)("%s : résout la carte, tire un autre mot et change d'arbitre", (_, action, side) => {
+  ] as const)("%s : résout la carte, tire un autre mot, même arbitre", (_, action, side) => {
     const room = nightRoom();
     expect(room.arbiterId).toBe("p2");
     const before = { number: word(room), dreamWord: spiritWord(room) };
@@ -247,17 +247,37 @@ describe("arbitre", () => {
     expect(room.night!.resolvedCards).toEqual([{ side }]);
     expect(word(room)).not.toBe(before.number);
     expect(spiritWord(room)).not.toBe(before.dreamWord);
-    expect(room.arbiterId).toBe("p3");
+    expect(room.arbiterId).toBe("p2");
   });
 
-  it("tourne dans l'ordre des joueurs sans jamais passer par le Rêveur", () => {
+  it("garde les boutons toute la nuit, puis coche le récit", () => {
     const room = nightRoom();
-    const seen = [room.arbiterId];
-    for (let i = 0; i < 3; i++) {
-      passWord(room, room.arbiterId!, word(room));
+    markWordFound(room, "p2", word(room));
+    markWordWrong(room, "p2", word(room));
+    passWord(room, "p2", word(room));
+    expect(room.night!.resolvedCards).toHaveLength(3);
+    room.night!.endsAt = Date.now() - 1;
+    markWordFound(room, "p2", word(room));
+    expect(room.arbiterId).toBe("p2");
+    expect(setWordChecked(room, "p2", 1, true)).toEqual({ ok: true });
+    expect(submitRecount(room, "p2")).toEqual({ ok: true });
+  });
+
+  it("change quand le Rêveur change : le joueur qui le suit dans l'ordre", () => {
+    const room = nightRoom();
+    const seen: (string | null)[] = [];
+    for (let round = 1; round <= 4; round++) {
       seen.push(room.arbiterId);
+      passWord(room, room.arbiterId!, word(room));
+      room.night!.endsAt = Date.now() - 1;
+      passWord(room, room.arbiterId!, word(room));
+      submitRecount(room, room.arbiterId!);
+      if (round < 4) {
+        advanceRound(room);
+        startNight(room, () => {});
+      }
     }
-    expect(seen).toEqual(["p2", "p3", "p4", "p2"]);
+    expect(seen).toEqual(["p2", "p3", "p4", "p1"]);
   });
 
   it("refuse le Rêveur et les autres esprits, sans effet", () => {
@@ -269,14 +289,15 @@ describe("arbitre", () => {
     expect(room.arbiterId).toBe("p2");
   });
 
-  it("ignore un appui en double ou en retard, même du nouvel arbitre", () => {
+  it("un double appui du même arbitre ne juge pas deux mots", () => {
     const room = nightRoom();
     const first = word(room);
     markWordFound(room, "p2", first);
-    markWordFound(room, "p2", first);
-    markWordWrong(room, "p3", first);
+    expect(markWordFound(room, "p2", first)).toEqual({ ok: true });
+    markWordWrong(room, "p2", first);
     expect(room.night!.resolvedCards).toEqual([{ side: "fairy" }]);
-    expect(room.arbiterId).toBe("p3");
+    expect(markWordWrong(room, "p2", word(room))).toEqual(expect.objectContaining({ ok: true }));
+    expect(room.night!.resolvedCards).toHaveLength(2);
   });
 
   it("ignore un numéro d'une manche précédente", () => {
@@ -289,15 +310,34 @@ describe("arbitre", () => {
     expect(room.night!.resolvedCards).toEqual([]);
   });
 
-  it("passe au suivant connecté quand l'arbitre se déconnecte ou part", () => {
-    const room = nightRoom();
-    player(room, "p2").connection = "reconnecting";
-    settleRound(room, () => {});
-    expect(room.arbiterId).toBe("p3");
+  it.each(["reconnecting", "left"] as const)(
+    "%s : le suivant connecté prend le relais et le garde, même si l'arbitre prévu revient",
+    (connection) => {
+      const room = nightRoom();
+      player(room, "p2").connection = connection;
+      settleRound(room, () => {});
+      expect(room.arbiterId).toBe("p3");
 
-    player(room, "p3").connection = "left";
-    settleRound(room, () => {});
-    expect(room.arbiterId).toBe("p4");
+      player(room, "p2").connection = "online";
+      settleRound(room, () => {});
+      markWordFound(room, "p3", word(room));
+      markWordWrong(room, "p3", word(room));
+      expect(room.night!.resolvedCards).toHaveLength(2);
+      expect(room.arbiterId).toBe("p3");
+      expect(markWordFound(room, "p2", word(room))).toEqual({ error: expect.any(String) });
+
+      // Le remplaçant part à son tour : le suivant.
+      player(room, "p3").connection = connection;
+      settleRound(room, () => {});
+      expect(room.arbiterId).toBe("p4");
+    },
+  );
+
+  it("arbitre prévu absent au début de la manche : le suivant connecté", () => {
+    const room = makeRoom(4);
+    player(room, "p2").connection = "reconnecting";
+    startGame(room);
+    expect(room.arbiterId).toBe("p3");
   });
 
   it("garde l'arbitre quand aucun autre esprit n'est connecté", () => {
@@ -305,15 +345,6 @@ describe("arbitre", () => {
     for (const p of room.players) p.connection = "reconnecting";
     settleRound(room, () => {});
     expect(room.arbiterId).toBe("p2");
-  });
-
-  it("ne recommence pas par le même à la manche suivante", () => {
-    const room = dayRoom(0);
-    expect(room.arbiterId).toBe("p2");
-    submitRecount(room, "p2");
-    advanceRound(room);
-    expect(room.dreamerId).toBe("p2");
-    expect(room.arbiterId).toBe("p3");
   });
 });
 
@@ -347,7 +378,7 @@ describe("mots cachés au Rêveur", () => {
   });
 });
 
-describe("récit coché par le dernier arbitre", () => {
+describe("récit coché par l'arbitre de la nuit", () => {
   it("seul l'arbitre coche et valide, avec un index existant", () => {
     const room = dayRoom(1);
     const arbiter = room.arbiterId!;

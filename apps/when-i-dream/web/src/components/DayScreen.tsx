@@ -106,8 +106,8 @@ export function DayScreen({
             <>
               <p className="day__notice">
                 {isArbiter
-                  ? "Coche les mots que le Rêveur cite, puis valide."
-                  : `${arbiterName} coche les mots cités.`}
+                  ? "Tu es l'arbitre : coche les mots que le Rêveur cite, puis valide."
+                  : `${arbiterName}, l'arbitre, coche les mots cités.`}
               </p>
               <ul className="day__word-list">
                 {day.fairyWords.map((word, index) => (

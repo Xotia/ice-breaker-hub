@@ -192,15 +192,19 @@ distance ». Tout le monde passe par le lien public.
 ### When I Dream (4 joueurs ou plus)
 
 - [ ] C9 🔴 Une partie à 4 ou plus, depuis l'accueil jusqu'aux scores, nuit de
-      2 minutes complète. Un seul téléphone a les trois boutons, et ce n'est pas le
-      même au mot suivant. « Passer le mot » change bien de mot.
+      2 minutes complète. Un seul téléphone a les trois boutons, celui du joueur
+      qui suit le Rêveur, et il les garde sur tous les mots ; les autres voient son
+      nom. À la manche suivante, c'est un autre. « Passer le mot » change bien de
+      mot. Un double appui nerveux ne juge qu'un mot, sans gêner le rythme.
       Aux scores, deux appuis rapides sur « Manche suivante » ne sautent aucun Rêveur.
 - [ ] C10 🟠 Le rêveur a les yeux fermés : personne n'a besoin de son téléphone
-      pour continuer. Pendant son récit, il ne voit aucun mot ; le dernier arbitre
+      pour continuer. Pendant son récit, il ne voit aucun mot ; l'arbitre de la nuit
       coche, les autres voient les coches. La liste apparaît chez lui avec les scores.
 - [ ] C11 🟠 Zoomer avec deux doigts est possible, mais ne gêne pas en jeu.
 - [ ] C12 🟠 La petite porte en haut : « Non » reste dans la partie, « Oui » la
-      quitte. Faire partir l'arbitre, puis le Rêveur en pleine nuit (manche annulée),
+      quitte. Verrouiller le téléphone de l'arbitre en pleine nuit : le suivant
+      prend les boutons et les garde jusqu'à la fin de la manche, même au retour
+      du premier. Faire partir l'arbitre, puis le Rêveur en pleine nuit (manche annulée),
       puis l'hôte : la partie continue ou se termine, jamais bloquée. « ← Retour aux
       jeux » ramène ensuite à l'accueil.
 

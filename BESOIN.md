@@ -94,9 +94,9 @@ Kévin, sur son Wi-Fi.
   montre le tableau (demandé le 2026-12-23, étape 16, pas urgent).
 - **E25** — Qui suis-je ? : répondre en penchant le téléphone, sans toucher l'écran
   (demandé le 2026-12-23, étape 17, pas urgent).
-- **E26** — When I Dream : un seul joueur à la fois valide les mots ; le Rêveur ne
-  voit pas les mots pendant son récit ; un joueur coche ceux qu'il cite (demandé
-  le 2026-12-23, étape 18).
+- **E26** — When I Dream : un seul joueur valide les mots pendant toute la nuit
+  d'un Rêveur ; le Rêveur ne voit pas les mots pendant son récit ; ce même joueur
+  coche ceux qu'il cite (demandé le 2026-12-23, précisé le même jour, étape 18).
 - **E27** — Time's Up : sons de Qui suis-je ?, et cartes fixées par la manche 1 au
   lieu d'un nombre choisi (demandé le 2026-12-23, étape 19).
 - **E28** — Tous les jeux ont le même bouton « Quitter », une porte, avec

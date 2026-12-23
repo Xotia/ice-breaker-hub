@@ -305,16 +305,16 @@ test("When I Dream à 8", async () => {
     await expect(page.getByTestId("night-screen")).toBeVisible();
   }
   await verifierEcrans("when-i-dream-nuit");
-  // Hôte = Rêveur : le deuxième joueur arbitre le premier mot.
+  // Hôte = Rêveur : le deuxième joueur arbitre toute la nuit.
   await joueurs[1].getByTestId("night-mark-found-button").click();
   for (const page of joueurs) {
     await expect(page.getByTestId("day-screen")).toBeVisible({ timeout: 30_000 });
   }
 
-  // Un mot trouvé : le dernier arbitre de la nuit (le troisième joueur) coche et valide.
-  await joueurs[2].getByRole("checkbox").click();
+  // Un mot trouvé : le même arbitre coche et valide.
+  await joueurs[1].getByRole("checkbox").click();
   await verifierEcrans("when-i-dream-recit");
-  await joueurs[2].getByTestId("day-submit-recount-button").click();
+  await joueurs[1].getByTestId("day-submit-recount-button").click();
   for (const page of joueurs) {
     await expect(page.getByTestId("day-scores-section")).toBeVisible();
   }

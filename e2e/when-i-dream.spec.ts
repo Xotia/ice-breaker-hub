@@ -59,6 +59,9 @@ async function lancerJusqueALaNuit(pages: Page[]): Promise<Page> {
     if (role === "dreamer") reveur = page;
   }
   if (!reveur) throw new Error("Aucun rêveur parmi les joueurs.");
+  // L'hôte rêve le premier : le deuxième joueur arbitre toute la nuit.
+  await expect(pages[1].getByTestId("role-arbiter")).toContainText("Tu es l'arbitre pour toute la nuit");
+  await expect(pages[2].getByTestId("role-arbiter")).toContainText(`Arbitre de la nuit : ${PSEUDOS[1]}`);
   for (const page of pages) {
     await page.getByTestId("role-ready-button").click();
   }
@@ -68,7 +71,7 @@ async function lancerJusqueALaNuit(pages: Page[]): Promise<Page> {
   return reveur;
 }
 
-/** La page qui a les boutons du mot en cours : une seule à la fois. */
+/** La page qui a les boutons : une seule à la fois. */
 async function arbitre(pages: Page[]): Promise<Page> {
   let trouvees: Page[] = [];
   await expect
@@ -101,7 +104,7 @@ async function quitter(page: Page): Promise<void> {
   await expect(page.getByTestId("home-create-button")).toBeVisible();
 }
 
-test("When I Dream : un arbitre par mot, mots cachés au Rêveur, récit coché en direct", async ({
+test("When I Dream : un arbitre pour toute la nuit, mots cachés au Rêveur, récit coché en direct", async ({
   browser,
 }) => {
   const erreurs: string[] = [];
@@ -113,25 +116,38 @@ test("When I Dream : un arbitre par mot, mots cachés au Rêveur, récit coché 
   expect(reveur).toBe(pages[0]);
   const esprits = pages.filter((page) => page !== reveur);
 
+  const coche = pages[1];
+  const autre = pages[2];
+  await expect(coche.getByTestId("night-arbiter")).toContainText("Tu es l'arbitre pour toute la nuit");
+  await expect(autre.getByTestId("night-arbiter")).toContainText(`Arbitre de la nuit : ${PSEUDOS[1]}`);
+
   const mots: string[] = [];
-  const arbitres: Page[] = [];
-  for (const bouton of ["night-mark-found-button", "night-mark-found-button", "night-pass-button"]) {
-    const page = await arbitre(pages);
-    arbitres.push(page);
-    const mot = (await page.getByTestId("night-word").textContent()) ?? "";
+  const boutons = ["found", "found", "mark-wrong", "pass"];
+  for (const [rang, nom] of boutons.entries()) {
+    expect(await arbitre(pages)).toBe(coche);
+    const bouton = coche.getByTestId(
+      { found: "night-mark-found-button", "mark-wrong": "night-mark-wrong-button", pass: "night-pass-button" }[nom]!,
+    );
+    const mot = (await coche.getByTestId("night-word").textContent()) ?? "";
     mots.push(mot);
-    await page.getByTestId(bouton).click();
-    await expect(esprits[0].getByTestId("night-word")).not.toHaveText(mot);
+    await expect(bouton).toBeEnabled();
+    const boite = (await bouton.boundingBox())!;
+    await bouton.click();
+    await expect(autre.getByTestId("night-word")).not.toHaveText(mot);
+    if (rang === 0) {
+      // Second appui involontaire, le mot suivant déjà affiché : sans effet.
+      await expect(coche.getByTestId("night-word")).not.toHaveText(mot);
+      await expect(bouton).toBeDisabled();
+      await coche.mouse.click(boite.x + boite.width / 2, boite.y + boite.height / 2);
+    }
   }
-  expect(arbitres).toEqual(esprits);
 
   for (const page of pages) {
     await expect(page.getByTestId("day-screen")).toBeVisible({ timeout: 30_000 });
   }
-  // Le dernier arbitre de la nuit : le premier, revenu après les trois autres mots.
-  const [coche, autre] = [esprits[0], esprits[1]];
   const cases = coche.getByRole("checkbox");
   await expect(cases).toHaveCount(2);
+  await expect(autre.getByTestId("day-screen")).toContainText(`${PSEUDOS[1]}, l'arbitre, coche`);
   await expect(autre.getByRole("checkbox").first()).toBeDisabled();
   await expect(autre.getByTestId("day-submit-recount-button")).toHaveCount(0);
   await cases.nth(0).click();
@@ -158,6 +174,32 @@ test("When I Dream : un arbitre par mot, mots cachés au Rêveur, récit coché 
     `${mots[1]} — cité`,
   ]);
   await expect(reveur.getByTestId("day-scores-section")).toContainText("bonus tous les Éléments cités");
+
+  // Manche suivante : Ben rêve, l'arbitre devient la joueuse qui le suit.
+  await pages[0].getByTestId("day-next-round-button").click();
+  for (const page of pages) await page.getByTestId("role-ready-button").click();
+  for (const page of pages) await expect(page.getByTestId("night-screen")).toBeVisible();
+  expect(await arbitre(pages)).toBe(autre);
+  expect(erreurs, erreurs.join("\n")).toEqual([]);
+});
+
+test("When I Dream : l'arbitre déconnecté est relayé jusqu'à la fin de la manche", async ({
+  browser,
+}) => {
+  const erreurs: string[] = [];
+  const pages = await ouvrirSalon(browser, erreurs);
+  await lancerJusqueALaNuit(pages);
+  const [, prevu, remplacant] = pages;
+  expect(await arbitre(pages)).toBe(prevu);
+
+  // Un rechargement coupe la connexion : la suivante prend le relais, et le garde.
+  await prevu.reload();
+  await expect(prevu.getByTestId("night-arbiter")).toContainText(`Arbitre de la nuit : ${PSEUDOS[2]}`);
+  expect(await arbitre(pages)).toBe(remplacant);
+  const mot = (await remplacant.getByTestId("night-word").textContent()) ?? "";
+  await remplacant.getByTestId("night-mark-found-button").click();
+  await expect(remplacant.getByTestId("night-word")).not.toHaveText(mot);
+  expect(await arbitre(pages)).toBe(remplacant);
   expect(erreurs, erreurs.join("\n")).toEqual([]);
 });
 
@@ -217,7 +259,7 @@ test("When I Dream : du hub à une manche jusqu'aux scores", async ({ browser })
   for (const page of pages) {
     await expect(page.getByTestId("day-screen")).toBeVisible({ timeout: 30_000 });
   }
-  // Personne n'a rien fait : aucun mot trouvé, le premier arbitre continue.
+  // Personne n'a rien fait : aucun mot trouvé, l'arbitre continue.
   await expect(reveur.getByTestId("day-submit-recount-button")).toHaveCount(0);
   const esprit = pages.find((page) => page !== reveur)!;
   await expect(esprit.getByRole("checkbox")).toHaveCount(0);

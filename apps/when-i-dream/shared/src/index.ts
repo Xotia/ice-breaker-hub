@@ -32,8 +32,8 @@ export interface Room {
   round: number;
   /** Ids of players who pressed "Prêt" for the current round. */
   readyPlayerIds: string[];
-  /** The only spirit who validates the current word (and starts its clues); after the night,
-   *  the one who ticks the words cited by the Dreamer. Null when no spirit is left. */
+  /** The only spirit who validates the words, for the whole round: the one following the Dreamer
+   *  (or a replacement). After the night, ticks the words cited. Null when no spirit is left. */
   arbiterId: string | null;
   /** Night phase state for the current round, or null before it has started. */
   night: NightState | null;

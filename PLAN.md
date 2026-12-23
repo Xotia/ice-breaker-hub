@@ -591,21 +591,23 @@ maj: 2026-12-17
 - **Échéance** : 28 décembre (gel de l'étape 10)
 - **Exigences** : E26
 - **Prérequis** : étape 13 terminée et commitée
-- **Un arbitre par mot** : un seul joueur, jamais le Rêveur, a les boutons « Passer
-  le mot », « Le Rêveur a trouvé ! » et « Mauvaise réponse ». Les autres voient
-  son nom. L'arbitre change à chaque nouveau mot, dans l'ordre des joueurs.
-  - Aujourd'hui tous les esprits ont « trouvé » et « mauvaise réponse » : deux
-    appuis rapprochés valident deux mots. Le serveur choisit l'arbitre, refuse
-    les autres, et chaque appui porte le numéro du mot : un appui en double ou en
-    retard est ignoré.
-  - Arbitre déconnecté ou parti : le rôle passe au joueur connecté suivant.
+- **Un arbitre par nuit** (corrigé par Kévin le 2026-12-23 ; la première version
+  changeait d'arbitre à chaque mot) : le joueur qui suit le Rêveur dans l'ordre
+  des joueurs a les boutons « Passer le mot », « Le Rêveur a trouvé ! » et
+  « Mauvaise réponse » pendant toute la nuit, puis coche le récit. Les autres
+  voient son nom. Il change seulement quand le Rêveur change.
+  - Seul l'arbitre agit, et chaque appui porte le numéro du mot : un appui en
+    double ou en retard est ignoré. Les boutons restent inactifs 0,8 s après un
+    nouveau mot, contre le second appui involontaire.
+  - Arbitre déconnecté ou parti : le joueur connecté suivant prend le relais et
+    le garde jusqu'à la fin de la manche, sauf s'il part à son tour.
   - « Passer le mot » tire un autre mot (décidé par Kévin le 2026-12-23), alors
     qu'aujourd'hui il passe seulement le tour d'indice. Le mot passé va côté
     Croquemitaine, comme dans les règles du jeu (le Rêveur dit « Je passe », carte
     côté bleu, 1 point par carte ; source ultraboardgames.com, lue le 2026-12-23).
     Il n'entre pas dans le récit.
-  - Le tour d'indice se fait donc à l'oral : l'appli indique seulement qui commence
-    pour chaque mot. Mettre `RULES.md` à jour, historique compris.
+  - Les indices tournent à l'oral autour de la table : l'appli n'indique que
+    l'arbitre. Mettre `RULES.md` à jour, historique compris.
 - **Mots cachés au Rêveur** : pendant son récit, il ne voit pas la liste, seulement
   la consigne de raconter son rêve. Les autres la voient. Elle lui est montrée
   avec les scores.
@@ -613,14 +615,14 @@ maj: 2026-12-17
     `resolvedCards` sont aujourd'hui envoyés à tous dans l'état du salon. Le
     Rêveur ne doit les recevoir ni la nuit ni pendant le récit, y compris après
     un rechargement.
-- **Décompte du récit** : le dernier arbitre de la nuit coche les mots cités, puis
+- **Décompte du récit** : l'arbitre de la nuit coche les mots cités, puis
   valide. Les autres voient les coches en direct, sauf le Rêveur. Le Rêveur ne
   saisit plus de nombre. Bonus inchangé : +2 si tous les mots sont cochés. Aucun
   mot trouvé : simple bouton pour continuer.
 - **Quitter** : porte et confirmation sur tous les écrans du jeu (voir étape 20).
   Vérifier le départ du Rêveur, de l'arbitre et de l'hôte en pleine manche, et le
   passage sous 4 joueurs.
-- **Tests** : unitaires (rotation, refus, appuis simultanés, coupures, données
+- **Tests** : unitaires (arbitre par manche, relais, refus, appuis simultanés, coupures, données
   reçues par le Rêveur) ; e2e d'une manche avec coches ; `npm run test:soiree`
   adapté. Manuel (Kévin) : une partie à 4 ou plus.
 - **Fichiers** : `apps/when-i-dream/` (`shared/src/index.ts`, `server/src/game.ts`,

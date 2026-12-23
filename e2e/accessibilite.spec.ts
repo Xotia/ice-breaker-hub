@@ -373,7 +373,8 @@ test("Accessibilité : When I Dream", async ({ browser }) => {
   for (const page of pages) await page.getByTestId("role-ready-button").click();
   for (const page of pages) await expect(page.getByTestId("night-screen")).toBeVisible();
   await auditer(reveur, "nuit, Rêveur");
-  // Rêveur = l'hôte : Ben arbitre le premier mot, Chloé le suivant.
+  // Rêveur = l'hôte : Ben arbitre toute la nuit.
+  await expect(pages[1].getByTestId("night-mark-found-button")).toBeEnabled();
   await auditer(pages[1], "nuit, arbitre");
   await auditer(pages[2], "nuit, autre esprit");
   await pages[1].getByTestId("night-mark-found-button").click();
@@ -385,10 +386,10 @@ test("Accessibilité : When I Dream", async ({ browser }) => {
     await expect(page.getByTestId("day-screen")).toBeVisible({ timeout: 30_000 });
   }
   await auditer(reveur, "jour, récit du Rêveur");
-  await auditer(pages[2], "jour, arbitre qui coche");
-  await auditer(pages[1], "jour, attente");
-  await pages[2].getByRole("checkbox").click();
-  await pages[2].getByTestId("day-submit-recount-button").click();
+  await auditer(pages[1], "jour, arbitre qui coche");
+  await auditer(pages[2], "jour, attente");
+  await pages[1].getByRole("checkbox").click();
+  await pages[1].getByTestId("day-submit-recount-button").click();
   await expect(host.getByTestId("day-scores-section")).toBeVisible();
   await auditer(host, "jour, scores");
 });
