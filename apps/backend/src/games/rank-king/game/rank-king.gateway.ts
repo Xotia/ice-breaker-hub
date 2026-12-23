@@ -17,6 +17,8 @@ import {
 } from '@rank-king/shared';
 import { PlayerService } from '../../../auth/player/player.service';
 import { SessionService } from '../../../auth/session/session.service';
+import { refuseOtherGame } from '../../../auth/session/session-game';
+import { logGameEvent } from '../../../auth/membership/game-log';
 import { SessionMembershipService } from '../../../auth/membership/session-membership.service';
 import { SessionSerializer } from '../../../auth/membership/session-serializer';
 import { Player } from '../../../auth/entities/player.entity';
@@ -107,6 +109,9 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
       client.emit(RankKingEvents.ERROR, { message: 'Session introuvable' });
       return;
     }
+    if (refuseOtherGame(client, session, 'rank-king')) {
+      return;
+    }
     const player = await this.playerService.findById(data.playerId);
     if (!player || player.sessionId !== data.sessionId || player.leftAt) {
       client.emit(RankKingEvents.ERROR, {
@@ -131,6 +136,9 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
 
     await client.join(data.sessionId);
     await this.playerService.updateSocketId(data.playerId, client.id);
+    if (!this.contexts.has(client.id)) {
+      logGameEvent('rank-king', data.sessionId, 'connexion', data.playerId);
+    }
     this.contexts.set(client.id, {
       playerId: data.playerId,
       sessionId: data.sessionId,
@@ -184,6 +192,10 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
   }
 
   private async doDisconnect(client: Socket, sessionId: string): Promise<void> {
+    const ctx = this.contexts.get(client.id);
+    if (ctx) {
+      logGameEvent('rank-king', sessionId, 'coupure', ctx.playerId);
+    }
     this.contexts.delete(client.id);
     const player = await this.playerService.clearSocketId(client.id);
     if (!player || player.leftAt || (await this.isEnded(sessionId))) {
@@ -220,6 +232,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
         this.contexts.delete(client.id);
         await client.leave(ctx.sessionId);
         await this.processDeparture(ctx.sessionId, ctx.playerId);
+        logGameEvent('rank-king', ctx.sessionId, 'départ', ctx.playerId);
         ok = true;
       }),
     );
@@ -275,7 +288,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
         });
         return;
       }
-      await this.launchRound(ctx.sessionId);
+      await this.launchRound(ctx.sessionId, ctx.playerId);
     });
   }
 
@@ -297,7 +310,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
         await this.finishGame(ctx.sessionId);
         return;
       }
-      await this.launchRound(ctx.sessionId);
+      await this.launchRound(ctx.sessionId, ctx.playerId);
     });
   }
 
@@ -413,8 +426,12 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
   // -------------------------------------------------------------------------
 
   /** Démarre une manche : la manche à tous (sans thème), le thème au Roi seul. */
-  private async launchRound(sessionId: string): Promise<void> {
+  private async launchRound(
+    sessionId: string,
+    playerId: string,
+  ): Promise<void> {
     const round = await this.gameService.startRound(sessionId);
+    logGameEvent('rank-king', sessionId, 'manche', playerId);
     const game = (await this.gameService.findGame(sessionId)) as RankKingGame;
     const session = await this.sessionService.findOne(sessionId);
     const players = await this.getPlayers(

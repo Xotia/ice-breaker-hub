@@ -7,6 +7,7 @@ import {
 } from 'typeorm';
 import { Player } from './player.entity';
 import { Game } from '../../games/fauxculte/entities/game.entity';
+import type { GameId } from '../session/session-game';
 
 @Entity()
 export class Session {
@@ -15,6 +16,10 @@ export class Session {
 
   @CreateDateColumn()
   createdAt: Date;
+
+  /** Jeu qui a créé la session ; `null` si le créateur ne l'a pas dit. */
+  @Column({ type: 'varchar', nullable: true })
+  game: GameId | null;
 
   @Column({ nullable: true })
   hostPlayerId: string;

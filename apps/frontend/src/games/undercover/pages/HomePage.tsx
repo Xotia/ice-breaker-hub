@@ -1,26 +1,25 @@
 // Page d'accueil Undercover : créer ou rejoindre une partie.
 //
 // - « Créer » : POST /sessions puis POST /sessions/:id/players → identité → lobby.
-// - « Rejoindre » : vérifie l'existence du code puis POST players → lobby.
+// - « Rejoindre » : vérifie le code puis POST players → lobby du jeu de la partie.
 // L'identité (playerId, sessionId, pseudo, avatar) est persistée via AuthContext.
 
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../hub/AuthContext';
 import { codeInputProps, normalizeCode } from '../../../hub/sessionCode';
 import BackToHubButton from '../../../hub/BackToHubButton';
 import AvatarPicker from '../components/AvatarPicker';
 import { AVATARS } from '../lib/avatars';
-import { createSession, joinSession, sessionExists } from '../../../hub/sessionApi';
-import { useGameStore } from '../store/gameStore';
+import { useLobbyEntry } from '../../../hub/useLobbyEntry';
 
 const PSEUDO_MIN = 2;
 const PSEUDO_MAX = 20;
 const CODE_LENGTH = 5;
 
 export default function HomePage() {
-  const navigate = useNavigate();
-  const { setIdentity, pseudo: savedPseudo, avatar: savedAvatar } = useAuth();
+  const { createGame, joinByCode } = useLobbyEntry('undercover');
+  const { pseudo: savedPseudo, avatar: savedAvatar } = useAuth();
 
   const [pseudo, setPseudo] = useState(savedPseudo);
   const [avatar, setAvatar] = useState(savedAvatar || AVATARS[0]);
@@ -41,14 +40,6 @@ export default function HomePage() {
     return trimmed;
   }
 
-  /** Enregistre l'identité et redirige vers le lobby de la session. */
-  function enterLobby(playerId: string, sessionId: string, cleanPseudo: string) {
-    // Efface une éventuelle partie précédente, sinon le lobby y renverrait.
-    useGameStore.getState().reset();
-    setIdentity(playerId, sessionId, cleanPseudo, avatar);
-    navigate(`/undercover/session/${sessionId}/lobby`);
-  }
-
   async function handleCreate() {
     const cleanPseudo = validatePseudo();
     if (!cleanPseudo) return;
@@ -56,9 +47,7 @@ export default function HomePage() {
     setBusy(true);
     setError(null);
     try {
-      const sessionId = await createSession();
-      const { playerId } = await joinSession(sessionId, cleanPseudo, avatar);
-      enterLobby(playerId, sessionId, cleanPseudo);
+      await createGame(cleanPseudo, avatar);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur inattendue.');
     } finally {
@@ -79,12 +68,9 @@ export default function HomePage() {
     setBusy(true);
     setError(null);
     try {
-      if (!(await sessionExists(code))) {
+      if (!(await joinByCode(code, cleanPseudo, avatar))) {
         setError("Cette partie n'existe pas. Vérifiez le code.");
-        return;
       }
-      const { playerId } = await joinSession(code, cleanPseudo, avatar);
-      enterLobby(playerId, code, cleanPseudo);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur inattendue.');
     } finally {

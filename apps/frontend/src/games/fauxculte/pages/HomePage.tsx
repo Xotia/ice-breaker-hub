@@ -131,7 +131,7 @@ export default function HomePage() {
           <div className="btn-group">
             <button
               className="btn btn-primary"
-              onClick={() => submit(createSession)}
+              onClick={() => submit(() => createSession("fauxculte"))}
               disabled={loading}
             >
               {loading ? "Création…" : "🆕 Créer une session"}

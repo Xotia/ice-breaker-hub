@@ -2,6 +2,7 @@ import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Session } from '../entities/session.entity';
+import type { GameId } from './session-game';
 
 /** Alphabet alphanumérique excluant les caractères visuellement ambigus (0/O, 1/I/L). */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -34,10 +35,11 @@ export class SessionService {
     private readonly sessionRepository: Repository<Session>,
   ) {}
 
-  async create(): Promise<Session> {
+  async create(game: GameId | null = null): Promise<Session> {
     for (let attempt = 1; attempt <= MAX_CREATE_ATTEMPTS; attempt++) {
       const session = this.sessionRepository.create({
         id: generateSessionCode(),
+        game,
       });
       try {
         return await this.sessionRepository.save(session);

@@ -14,6 +14,8 @@ import {
 } from '@blind-test/shared';
 import { PlayerService } from '../../../auth/player/player.service';
 import { SessionService } from '../../../auth/session/session.service';
+import { refuseOtherGame } from '../../../auth/session/session-game';
+import { logGameEvent } from '../../../auth/membership/game-log';
 import { SessionMembershipService } from '../../../auth/membership/session-membership.service';
 import { SessionSerializer } from '../../../auth/membership/session-serializer';
 import { Player } from '../../../auth/entities/player.entity';
@@ -92,6 +94,9 @@ export class BlindTestGateway implements OnGatewayDisconnect {
       client.emit(BlindTestEvents.ERROR, { message: 'Session introuvable' });
       return;
     }
+    if (refuseOtherGame(client, session, 'blind-test')) {
+      return;
+    }
     const player = await this.playerService.findById(data.playerId);
     if (!player || player.sessionId !== data.sessionId || player.leftAt) {
       client.emit(BlindTestEvents.ERROR, {
@@ -116,6 +121,9 @@ export class BlindTestGateway implements OnGatewayDisconnect {
 
     await client.join(data.sessionId);
     await this.playerService.updateSocketId(data.playerId, client.id);
+    if (!this.contexts.has(client.id)) {
+      logGameEvent('blind-test', data.sessionId, 'connexion', data.playerId);
+    }
     this.contexts.set(client.id, {
       playerId: data.playerId,
       sessionId: data.sessionId,
@@ -167,6 +175,10 @@ export class BlindTestGateway implements OnGatewayDisconnect {
   }
 
   private async doDisconnect(client: Socket, sessionId: string): Promise<void> {
+    const ctx = this.contexts.get(client.id);
+    if (ctx) {
+      logGameEvent('blind-test', sessionId, 'coupure', ctx.playerId);
+    }
     this.contexts.delete(client.id);
     const player = await this.playerService.clearSocketId(client.id);
     if (!player || player.leftAt || (await this.isEnded(sessionId))) {
@@ -202,6 +214,7 @@ export class BlindTestGateway implements OnGatewayDisconnect {
         this.contexts.delete(client.id);
         await client.leave(ctx.sessionId);
         await this.processDeparture(ctx.sessionId, ctx.playerId);
+        logGameEvent('blind-test', ctx.sessionId, 'départ', ctx.playerId);
         ok = true;
       }),
     );
@@ -243,6 +256,7 @@ export class BlindTestGateway implements OnGatewayDisconnect {
         return;
       }
       await this.gameService.start(ctx.sessionId, ctx.playerId);
+      logGameEvent('blind-test', ctx.sessionId, 'manche', ctx.playerId);
       await this.emitState(ctx.sessionId);
     });
   }
@@ -296,9 +310,17 @@ export class BlindTestGateway implements OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: ExtractPayload,
   ): Promise<void> {
-    await this.animatorAction(client, (ctx) =>
-      this.gameService.next(ctx.sessionId, ctx.playerId, data?.extractNumber),
-    );
+    await this.animatorAction(client, async (ctx) => {
+      const started = await this.gameService.next(
+        ctx.sessionId,
+        ctx.playerId,
+        data?.extractNumber,
+      );
+      if (started) {
+        logGameEvent('blind-test', ctx.sessionId, 'manche', ctx.playerId);
+      }
+      return started;
+    });
   }
 
   /** L'hôte devient animateur quand l'animateur est déconnecté. */

@@ -172,6 +172,28 @@ serveur, `join-session` doit répondre `game-state-sync`.
 
 ---
 
+### Déclarer le jeu (jeux en réseau)
+
+**Règle : un code appartient au jeu qui l'a créé.** Un code d'un autre jeu saisi
+sur un accueil mène dans la salle du bon jeu. Sans cette déclaration, un joueur
+reste en salle d'attente quand la partie démarre.
+
+1. Serveur : ajoute le jeu à `GAME_NAMES`
+   ([`session-game.ts`](../apps/backend/src/auth/session/session-game.ts)) ;
+   `POST /sessions` refuse (400) un jeu inconnu.
+2. Serveur : dans `join-session`, juste après avoir trouvé la session, arrête-toi
+   si `refuseOtherGame(client, session, "mon-jeu")`. Journalise connexion,
+   coupure, départ et début de manche avec
+   [`logGameEvent`](../apps/backend/src/auth/membership/game-log.ts).
+3. Front : ajoute le jeu à `GAMES`
+   ([`games.ts`](../apps/frontend/src/hub/games.ts)) : ses avatars et la remise à
+   zéro de son store. La salle d'attente est `/mon-jeu/session/:id/lobby`.
+4. Front : la page d'entrée crée et rejoint avec
+   [`useLobbyEntry("mon-jeu")`](../apps/frontend/src/hub/useLobbyEntry.ts).
+5. Ajoute ton jeu à `e2e/jeu-de-la-session.spec.ts`.
+
+---
+
 ## 4. Enregistrer le jeu dans la `HubPage`
 
 Ouvre [`HubPage.tsx`](../apps/frontend/src/hub/HubPage.tsx) et ajoute une entrée
@@ -352,6 +374,7 @@ export class AppModule {}
 | Identité joueur                | `useAuth()` depuis `hub/AuthContext`                | Consommer (ne rien wrapper)                   |
 | Namespace WebSocket (back)     | `mon-jeu.gateway.ts`                                | `@WebSocketGateway({ namespace: 'mon-jeu' })` |
 | Namespace WebSocket (front)    | `services/socket.ts`                                | `createGameConnection("/mon-jeu")`            |
+| Jeu déclaré (code de partie)   | `session-game.ts` (back), `hub/games.ts` (front)    | Ajouter le jeu (voir §3)                      |
 | Carte sur le hub               | `hub/HubPage.tsx`                                   | Ajouter une entrée dans `GAMES`               |
 | Routes                         | `App.tsx`                                           | Ajouter les routes préfixées `/mon-jeu`       |
 | Retour au choix des jeux       | page d'entrée du jeu                                | `<BackToHubButton />` au-dessus du titre      |

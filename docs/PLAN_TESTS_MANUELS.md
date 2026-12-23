@@ -228,6 +228,9 @@ Verrouiller au moins 2 minutes, puis rallumer **sans recharger la page**.
 - [ ] D13 ⚪ Retour arrière du téléphone en pleine partie, puis retour au jeu.
 - [ ] D14 ⚪ Deux parties en même temps (deux jeux différents) : aucun mélange.
 - [ ] D15 ⚪ Économie d'énergie activée sur un téléphone.
+- [ ] D16 🔴 Créer une partie de Spyfall, puis, sur un autre téléphone, ouvrir
+      Undercover et y saisir ce code : on arrive dans la salle de Spyfall avec le
+      même pseudo, et on suit la partie au lancement.
 
 Limite connue, ne pas la noter comme défaut : dans Time's Up, Qui suis-je ? et
 Une famille en or, **recharger la page perd la partie**.

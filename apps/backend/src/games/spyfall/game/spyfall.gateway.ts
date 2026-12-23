@@ -18,6 +18,8 @@ import {
 } from '@spyfall/shared';
 import { PlayerService } from '../../../auth/player/player.service';
 import { SessionService } from '../../../auth/session/session.service';
+import { refuseOtherGame } from '../../../auth/session/session-game';
+import { logGameEvent } from '../../../auth/membership/game-log';
 import { SessionMembershipService } from '../../../auth/membership/session-membership.service';
 import { SessionSerializer } from '../../../auth/membership/session-serializer';
 import { Player } from '../../../auth/entities/player.entity';
@@ -103,6 +105,9 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       client.emit(SpyfallEvents.ERROR, { message: 'Session introuvable' });
       return;
     }
+    if (refuseOtherGame(client, session, 'spyfall')) {
+      return;
+    }
 
     // Un joueur parti ne se reconnecte pas : son identité n'a plus cours.
     const player = await this.playerService.findById(data.playerId);
@@ -130,6 +135,9 @@ export class SpyfallGateway implements OnGatewayDisconnect {
 
     await client.join(data.sessionId);
     await this.playerService.updateSocketId(data.playerId, client.id);
+    if (!this.contexts.has(client.id)) {
+      logGameEvent('spyfall', data.sessionId, 'connexion', data.playerId);
+    }
     this.contexts.set(client.id, {
       playerId: data.playerId,
       sessionId: data.sessionId,
@@ -191,6 +199,10 @@ export class SpyfallGateway implements OnGatewayDisconnect {
   }
 
   private async doDisconnect(client: Socket, sessionId: string): Promise<void> {
+    const ctx = this.contexts.get(client.id);
+    if (ctx) {
+      logGameEvent('spyfall', sessionId, 'coupure', ctx.playerId);
+    }
     this.contexts.delete(client.id);
     const player = await this.playerService.clearSocketId(client.id);
     if (!player || player.leftAt || (await this.isEnded(sessionId))) {
@@ -229,6 +241,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
         this.contexts.delete(client.id);
         await client.leave(ctx.sessionId);
         await this.processDeparture(ctx.sessionId, ctx.playerId);
+        logGameEvent('spyfall', ctx.sessionId, 'départ', ctx.playerId);
         ok = true;
       }),
     );
@@ -484,6 +497,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     }
     const game = await this.gameService.getOrCreateGame(sessionId);
     const round = await this.gameService.startRound(game.id);
+    logGameEvent('spyfall', sessionId, 'manche', ctx.playerId);
     const session = await this.sessionService.findOne(sessionId);
     const players = await this.getPlayers(
       sessionId,

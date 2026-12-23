@@ -1,19 +1,33 @@
 // Création et jointure de session, communes à tous les jeux en réseau.
 
+import type { GameId } from './games';
+
 /** Réponse de `POST /sessions/:id/players`. */
 export interface JoinResult {
   playerId: string;
   sessionId: string;
 }
 
-/** Crée une session vide et renvoie son code (5 caractères). */
-export async function createSession(): Promise<string> {
-  const res = await fetch('/sessions', { method: 'POST' });
+/** Crée une session vide pour ce jeu et renvoie son code (5 caractères). */
+export async function createSession(game: GameId): Promise<string> {
+  const res = await fetch('/sessions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ game }),
+  });
   if (!res.ok) {
     throw new Error('Impossible de créer la partie. Réessayez.');
   }
   const data: { id: string } = await res.json();
   return data.id;
+}
+
+/** Jeu d'une session (`null` s'il n'est pas connu), ou `null` si elle n'existe pas. */
+export async function findSession(sessionId: string): Promise<{ game: GameId | null } | null> {
+  const res = await fetch(`/sessions/${sessionId}`);
+  if (!res.ok) return null;
+  const session: { game: GameId | null } = await res.json();
+  return { game: session.game };
 }
 
 /** Vérifie qu'une session existe avant d'y faire rejoindre un joueur. */

@@ -8,6 +8,8 @@ import { io, type Socket } from "socket.io-client";
 
 const JOIN_EVENT = "join-session";
 const JOINED_EVENT = "game-state-sync";
+/** Refus définitif du serveur : se reconnecter n'y changerait rien. */
+const REFUSED_EVENT = "session-refused";
 const JOIN_TIMEOUT_MS = 4000;
 
 export interface GameConnection {
@@ -16,6 +18,8 @@ export interface GameConnection {
   enter: (playerId: string, sessionId: string) => void;
   leave: () => void;
   isReady: () => boolean;
+  /** Pourquoi le serveur a refusé la jointure, ou `null`. */
+  refusal: () => string | null;
   subscribe: (listener: () => void) => () => void;
 }
 
@@ -31,13 +35,24 @@ export function createGameConnection(namespace: string): GameConnection {
 
   let identity: { playerId: string; sessionId: string } | null = null;
   let ready = false;
+  let refused: { playerId: string; sessionId: string; message: string } | null = null;
   let joinTimer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
+
+  function notify() {
+    listeners.forEach((listener) => listener());
+  }
 
   function setReady(next: boolean) {
     if (ready === next) return;
     ready = next;
-    listeners.forEach((listener) => listener());
+    notify();
+  }
+
+  function setRefused(next: typeof refused) {
+    if (refused === next) return;
+    refused = next;
+    notify();
   }
 
   function reconnect() {
@@ -61,6 +76,13 @@ export function createGameConnection(namespace: string): GameConnection {
     clearTimeout(joinTimer);
     setReady(true);
   });
+  socket.on(REFUSED_EVENT, ({ message }: { message: string }) => {
+    if (!identity) return;
+    clearTimeout(joinTimer);
+    setRefused({ ...identity, message });
+    identity = null;
+    socket.disconnect();
+  });
 
   // Un téléphone déverrouillé peut croire à tort sa connexion encore vivante :
   // rejoindre à nouveau la vérifie et rattrape ce qui a été manqué.
@@ -76,14 +98,18 @@ export function createGameConnection(namespace: string): GameConnection {
       const isSame =
         identity?.playerId === playerId && identity.sessionId === sessionId;
       if (isSame && socket.active) return;
+      if (refused?.playerId === playerId && refused.sessionId === sessionId) return;
+      setRefused(null);
       identity = { playerId, sessionId };
       reconnect();
     },
     leave() {
       identity = null;
+      setRefused(null);
       socket.disconnect();
     },
     isReady: () => ready,
+    refusal: () => refused?.message ?? null,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
