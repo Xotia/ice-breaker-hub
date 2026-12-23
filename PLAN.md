@@ -710,7 +710,8 @@ maj: 2026-12-17
 
 ## Étape 22 — Une famille en or : alternance en option
 
-- **Statut** : à faire (demandé par Kévin le 2026-12-23)
+- **Statut** : en cours (23/12) : code et tests écrits ; reste la partie manuelle
+  de Kévin (A14 à A16)
 - **Échéance** : 28 décembre si le temps le permet, sinon après le 31
 - **Exigences** : E13, E30
 - **Prérequis** : étape 13 terminée

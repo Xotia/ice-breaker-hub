@@ -1,14 +1,27 @@
-// Accueil "Une famille en or" : noms des équipes et nombre de manches.
+// Accueil "Une famille en or" : noms des équipes, nombre de manches et règle.
 // Jeu 100 % local (l'appareil de l'animateur) : pas d'identité, pas de session.
 
 import { useNavigate } from "react-router-dom";
 import BackToHubButton from "../../../hub/BackToHubButton";
-import { MAX_ROUNDS } from "../lib/logic";
+import { MAX_ROUNDS, type Rule } from "../lib/logic";
 import { useGameStore } from "../store/gameStore";
+
+const RULES: { id: Rule; label: string; text: string }[] = [
+  {
+    id: "emission",
+    label: "Règle de l'émission",
+    text: "Une équipe garde la main jusqu'à 3 fautes, puis l'autre peut voler la cagnotte.",
+  },
+  {
+    id: "alternance",
+    label: "Chacun son tour",
+    text: "La main change après chaque réponse ; chacun garde ses points, 3 fautes et l'équipe s'arrête.",
+  },
+];
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { teamNames, rounds, setTeamName, setRounds, start } = useGameStore();
+  const { teamNames, rounds, rule, setTeamName, setRounds, setRule, start } = useGameStore();
 
   function handleStart() {
     start();
@@ -46,6 +59,27 @@ export default function HomePage() {
             ))}
           </select>
         </label>
+        <div className="field" role="group" aria-labelledby="feo-regle">
+          <span className="field-label" id="feo-regle">
+            Règle
+          </span>
+          {RULES.map(({ id, label, text }) => (
+            <div key={id} className="feo-rule">
+              <button
+                type="button"
+                aria-pressed={rule === id}
+                aria-describedby={`feo-regle-${id}`}
+                className={`btn ${rule === id ? "btn-primary" : "btn-secondary"}`}
+                onClick={() => setRule(id)}
+              >
+                {label}
+              </button>
+              <p className="hint" id={`feo-regle-${id}`}>
+                {text}
+              </p>
+            </div>
+          ))}
+        </div>
         <p className="hint">Les points sont fixés par le jeu : ce n'est pas un sondage.</p>
       </section>
 

@@ -14,6 +14,7 @@ import {
   undo,
   wrong,
   type GameState,
+  type Rule,
   type TeamIndex,
 } from "../lib/logic";
 
@@ -22,10 +23,12 @@ const DEFAULT_NAMES: [string, string] = ["Équipe A", "Équipe B"];
 interface Store {
   teamNames: [string, string];
   rounds: number;
+  rule: Rule;
   game: GameState | null;
 
   setTeamName: (team: TeamIndex, name: string) => void;
   setRounds: (n: number) => void;
+  setRule: (rule: Rule) => void;
 
   start: () => void;
   designate: (team: TeamIndex) => void;
@@ -46,6 +49,7 @@ function apply(fn: (g: GameState) => GameState) {
 export const useGameStore = create<Store>((set, get) => ({
   teamNames: [...DEFAULT_NAMES],
   rounds: DEFAULT_ROUNDS,
+  rule: "emission",
   game: null,
 
   setTeamName: (team, name) =>
@@ -55,14 +59,15 @@ export const useGameStore = create<Store>((set, get) => ({
       return { teamNames };
     }),
   setRounds: (rounds) => set({ rounds }),
+  setRule: (rule) => set({ rule }),
 
   start: () => {
-    const { teamNames, rounds } = get();
+    const { teamNames, rounds, rule } = get();
     const names: [string, string] = [
       teamNames[0].trim() || DEFAULT_NAMES[0],
       teamNames[1].trim() || DEFAULT_NAMES[1],
     ];
-    set({ game: createGame(QUESTIONS, names, rounds) });
+    set({ game: createGame(QUESTIONS, names, rounds, Math.random, rule) });
   },
   designate: (team) => set(apply((g) => designate(g, team))),
   reveal: (index) => set(apply((g) => reveal(g, index))),

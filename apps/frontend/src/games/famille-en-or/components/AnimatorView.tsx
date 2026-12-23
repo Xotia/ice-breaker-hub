@@ -6,6 +6,7 @@ import ConfirmDialog from "../../../hub/ConfirmDialog";
 import {
   currentQuestion,
   isLastRound,
+  isOut,
   otherTeam,
   roundSummary,
   type AnswerState,
@@ -46,7 +47,11 @@ export default function AnimatorView() {
         <div role="status" className="feo-instruction">
           {phase === "faceoff" && <p>Lis la question. Après le face-à-face, qui prend la main ?</p>}
           {phase === "play" && control !== null && (
-            <p>{teams[control]} a la main. Touche la réponse donnée, ou compte une faute.</p>
+            <p>
+              {teams[control]} a la main. Touche la réponse donnée, ou compte une faute.
+              {isOut(game, otherTeam(control)) &&
+                ` ${teams[otherTeam(control)]} ne joue plus de la manche.`}
+            </p>
           )}
           {phase === "steal" && control !== null && (
             <p>Vol : {teams[otherTeam(control)]} a une seule tentative.</p>
@@ -131,7 +136,11 @@ export default function AnimatorView() {
       {confirmEnd && (
         <ConfirmDialog
           title="Terminer la partie ?"
-          message="Les résultats s'affichent. La cagnotte d'une manche non terminée ne va à personne."
+          message={`Les résultats s'affichent. ${
+            game.rule === "alternance"
+              ? "Les points d'une manche non terminée ne sont pas comptés."
+              : "La cagnotte d'une manche non terminée ne va à personne."
+          }`}
           confirmLabel="Terminer"
           onConfirm={end}
           onCancel={() => setConfirmEnd(false)}

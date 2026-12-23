@@ -75,10 +75,13 @@ distance ». Tout le monde passe par le lien public.
 
 ### Une famille en or
 
-- [ ] A14 🟠 Une manche avec toutes les réponses trouvées : la cagnotte va à
-      l'équipe.
+- [ ] A14 🟠 « Règle de l'émission » (choisie par défaut), une manche avec toutes les
+      réponses trouvées : la cagnotte va à l'équipe.
 - [x] A15 🟠 Trois fautes puis vol réussi ; une autre manche avec vol raté.
-- [ ] A16 🟠 « Annuler » après une erreur de l'animateur.
+- [ ] A16 🟠 « Chacun son tour » : la main change après chaque réponse, les fautes
+      de chaque équipe se lisent sur les deux vues, une équipe à 3 fautes ne joue
+      plus, pas de vol, les points s'ajoutent en fin de manche. « Annuler » après
+      une erreur de l'animateur, dans les deux règles.
 - [x] A17 🔴 Tableau, sur l'appareil prévu pour la soirée : lisible à la distance
       des joueurs, aucune réponse masquée visible.
 

@@ -319,6 +319,16 @@ test("Accessibilité : Une famille en or", async ({ page }) => {
   await auditer(page, "animateur, fin de manche");
   await bouton(page, "Voir les résultats").click();
   await auditer(page, "résultats");
+
+  await bouton(page, "Rejouer").click();
+  await bouton(page, "Chacun son tour").click();
+  await auditer(page, "entrée, chacun son tour");
+  await bouton(page, "Commencer la partie").click();
+  await page.getByRole("button", { name: /^Main à / }).first().click();
+  for (let i = 0; i < 5; i++) await bouton(page, "Réponse fausse : une faute").click();
+  await auditer(page, "animateur, une équipe sortie");
+  await bouton(page, "Montrer le tableau").click();
+  await auditer(page, "tableau, chacun son tour");
 });
 
 test("Accessibilité : When I Dream", async ({ browser }) => {

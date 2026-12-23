@@ -10,6 +10,11 @@
 //   toute la cagnotte (points de la réponse compris) ; sinon la première la garde ;
 // - les réponses montrées après la fin de manche ne rapportent rien ;
 // - « Annuler » remonte les actions de la manche en cours.
+//
+// Option « Chacun son tour » : la main change après chaque réponse, les points
+// vont à l'équipe qui a trouvé (comptés en fin de manche), une équipe à 3 fautes
+// ne joue plus de la manche, pas de vol. La manche finit quand tout est trouvé
+// ou que les deux équipes sont sorties.
 
 import { shuffle, type Rng } from "../../times-up/lib/logic";
 import type { Question } from "../data/questions";
@@ -19,6 +24,7 @@ export const DEFAULT_ROUNDS = 5;
 export const MAX_ROUNDS = 20;
 
 export type TeamIndex = 0 | 1;
+export type Rule = "emission" | "alternance";
 export type Phase = "faceoff" | "play" | "steal" | "roundEnd" | "results";
 /** `scored` : points à la cagnotte ; `shown` : montrée après la manche, sans points. */
 export type AnswerState = "hidden" | "scored" | "shown";
@@ -27,7 +33,12 @@ export interface Round {
   phase: Phase;
   /** Équipe qui a la main ; `null` pendant le face-à-face. */
   control: TeamIndex | null;
+  /** Fautes de l'équipe qui a la main (règle de l'émission). */
   faults: number;
+  /** Fautes de chaque équipe (« Chacun son tour »). */
+  teamFaults: [number, number];
+  /** Points de la manche non terminée de chaque équipe (« Chacun son tour »). */
+  roundPoints: [number, number];
   answers: AnswerState[];
   pot: number;
   /** Équipe qui a remporté la cagnotte, en fin de manche. */
@@ -37,6 +48,7 @@ export interface Round {
 
 export interface GameState extends Round {
   teams: [string, string];
+  rule: Rule;
   /** Une question par manche, sans répétition. */
   questions: Question[];
   roundIndex: number;
@@ -53,6 +65,8 @@ function newRound(question: Question, scores: [number, number]): Round {
     phase: "faceoff",
     control: null,
     faults: 0,
+    teamFaults: [0, 0],
+    roundPoints: [0, 0],
     answers: question.answers.map(() => "hidden"),
     pot: 0,
     winner: null,
@@ -65,11 +79,12 @@ export function createGame(
   teams: [string, string],
   rounds: number,
   rng: Rng = Math.random,
+  rule: Rule = "emission",
 ): GameState {
   if (pool.length === 0) throw new Error("Aucune question à jouer");
   const count = Math.max(1, Math.min(Math.trunc(rounds), MAX_ROUNDS, pool.length));
   const questions = shuffle(pool, rng).slice(0, count);
-  return { ...newRound(questions[0], [0, 0]), teams, questions, roundIndex: 0, history: [] };
+  return { ...newRound(questions[0], [0, 0]), teams, rule, questions, roundIndex: 0, history: [] };
 }
 
 export function currentQuestion(state: GameState): Question {
@@ -77,8 +92,8 @@ export function currentQuestion(state: GameState): Question {
 }
 
 function snapshot(state: GameState): Round {
-  const { phase, control, faults, answers, pot, winner, scores } = state;
-  return { phase, control, faults, answers, pot, winner, scores };
+  const { phase, control, faults, teamFaults, roundPoints, answers, pot, winner, scores } = state;
+  return { phase, control, faults, teamFaults, roundPoints, answers, pot, winner, scores };
 }
 
 /** Applique une action annulable. */
@@ -90,6 +105,28 @@ function award(state: GameState, team: TeamIndex, pot: number): Partial<Round> {
   const scores: [number, number] = [...state.scores];
   scores[team] += pot;
   return { phase: "roundEnd", winner: team, pot, scores };
+}
+
+export function isOut(state: Round, team: TeamIndex): boolean {
+  return state.teamFaults[team] >= MAX_FAULTS;
+}
+
+/**
+ * « Chacun son tour », après une réponse : fin de manche (les points de la
+ * manche rejoignent les scores) ou main à l'autre équipe si elle joue encore.
+ */
+function alternate(state: GameState, change: Partial<Round>): GameState {
+  const next = { ...state, ...change };
+  const over = next.answers.every((a) => a === "scored") || (isOut(next, 0) && isOut(next, 1));
+  if (over) {
+    const scores: [number, number] = [
+      next.scores[0] + next.roundPoints[0],
+      next.scores[1] + next.roundPoints[1],
+    ];
+    return act(state, { ...change, scores, phase: "roundEnd" });
+  }
+  const other = otherTeam(state.control!);
+  return act(state, { ...change, control: isOut(next, other) ? state.control : other });
 }
 
 /** L'équipe désignée après le face-à-face prend la main. */
@@ -109,7 +146,13 @@ export function reveal(state: GameState, index: number): GameState {
   if (state.control === null || (state.phase !== "play" && state.phase !== "steal")) return state;
 
   answers[index] = "scored";
-  const pot = state.pot + currentQuestion(state).answers[index].points;
+  const { points } = currentQuestion(state).answers[index];
+  if (state.rule === "alternance") {
+    const roundPoints: [number, number] = [...state.roundPoints];
+    roundPoints[state.control] += points;
+    return alternate(state, { answers, roundPoints });
+  }
+  const pot = state.pot + points;
   if (state.phase === "steal") {
     return act(state, { answers, ...award(state, otherTeam(state.control), pot) });
   }
@@ -124,6 +167,11 @@ export function wrong(state: GameState): GameState {
   if (state.control === null) return state;
   if (state.phase === "steal") return act(state, award(state, state.control, state.pot));
   if (state.phase !== "play") return state;
+  if (state.rule === "alternance") {
+    const teamFaults: [number, number] = [...state.teamFaults];
+    teamFaults[state.control] += 1;
+    return alternate(state, { teamFaults });
+  }
   const faults = state.faults + 1;
   return act(state, { faults, phase: faults >= MAX_FAULTS ? "steal" : "play" });
 }
@@ -170,7 +218,12 @@ export function winners(state: GameState): TeamIndex[] {
 
 /** Annonce de fin de manche. */
 export function roundSummary(state: GameState): string {
+  const points = (n: number) => `${n} point${n > 1 ? "s" : ""}`;
+  if (state.rule === "alternance") {
+    if (state.phase !== "roundEnd") return "";
+    const [a, b] = state.teams.map((name, i) => `${name} marque ${points(state.roundPoints[i])}`);
+    return `${a}, ${b}.`;
+  }
   if (state.winner === null) return "";
-  const points = `${state.pot} point${state.pot > 1 ? "s" : ""}`;
-  return `${state.teams[state.winner]} gagne ${points}.`;
+  return `${state.teams[state.winner]} gagne ${points(state.pot)}.`;
 }

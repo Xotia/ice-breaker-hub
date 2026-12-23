@@ -31,6 +31,58 @@ function partie(rounds = 2): GameState {
   return createGame(POOL, ["Rouges", "Bleus"], rounds, () => 0);
 }
 
+const alternance = (team: 0 | 1 = 0) =>
+  designate(createGame(POOL, ["Rouges", "Bleus"], 2, () => 0, "alternance"), team);
+
+test("règle par défaut : celle de l'émission", () => {
+  expect(partie().rule).toBe("emission");
+});
+
+test("chacun son tour : la main change après chaque réponse, points à qui trouve", () => {
+  let g = reveal(alternance(), 0);
+  expect(g).toMatchObject({ control: 1, roundPoints: [40, 0], scores: [0, 0], pot: 0 });
+  g = wrong(g);
+  expect(g).toMatchObject({ control: 0, teamFaults: [0, 1], phase: "play" });
+  g = reveal(reveal(g, 1), 2);
+  expect(g).toMatchObject({ phase: "roundEnd", roundPoints: [70, 10], scores: [70, 10] });
+  expect(g.winner).toBeNull();
+  expect(roundSummary(g)).toBe("Rouges marque 70 points, Bleus marque 10 points.");
+  expect(wrong(g)).toBe(g);
+});
+
+test("chacun son tour : trois fautes, l'autre continue seule, sans vol", () => {
+  // Rouges : faute ; Bleus : bonne réponse ; et ainsi jusqu'à la 3e faute rouge.
+  let g = alternance();
+  g = reveal(wrong(g), 0);
+  g = wrong(wrong(g));
+  g = wrong(wrong(g));
+  expect(g.teamFaults).toEqual([3, 2]);
+  expect(g).toMatchObject({ phase: "play", control: 1 });
+  g = reveal(g, 1);
+  expect(g).toMatchObject({ phase: "play", control: 1, roundPoints: [0, 70] });
+  g = wrong(g);
+  expect(g).toMatchObject({ phase: "roundEnd", teamFaults: [3, 3], scores: [0, 70] });
+  expect(g.answers).toEqual(["scored", "scored", "hidden"]);
+});
+
+test("chacun son tour : annulation, manche suivante, fin anticipée", () => {
+  const main = alternance();
+  const apres = wrong(reveal(main, 0));
+  expect(undo(apres)).toMatchObject({ control: 1, teamFaults: [0, 0], roundPoints: [40, 0] });
+  expect(undo(undo(apres))).toEqual(main);
+  expect(endGame(apres)).toMatchObject({ phase: "results", scores: [0, 0] });
+  const finie = reveal(reveal(apres, 1), 2);
+  expect(finie.scores).toEqual([70, 10]);
+  expect(undo(finie)).toMatchObject({ phase: "play", scores: [0, 0] });
+  expect(nextRound(finie)).toMatchObject({
+    phase: "faceoff",
+    rule: "alternance",
+    teamFaults: [0, 0],
+    roundPoints: [0, 0],
+    scores: [70, 10],
+  });
+});
+
 const troisFautes = (g: GameState) => wrong(wrong(wrong(g)));
 
 test("sans main désignée, ni révélation ni faute", () => {
