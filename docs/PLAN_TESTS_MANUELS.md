@@ -163,12 +163,17 @@ distance ». Tout le monde passe par le lien public.
 
 ### When I Dream (4 joueurs ou plus)
 
-- [ ] C9 🔴 Une partie depuis l'accueil jusqu'aux scores, nuit de 2 minutes
-      complète.
+- [ ] C9 🔴 Une partie à 4 ou plus, depuis l'accueil jusqu'aux scores, nuit de
+      2 minutes complète. Un seul téléphone a les trois boutons, et ce n'est pas le
+      même au mot suivant. « Passer le mot » change bien de mot.
 - [ ] C10 🟠 Le rêveur a les yeux fermés : personne n'a besoin de son téléphone
-      pour continuer.
+      pour continuer. Pendant son récit, il ne voit aucun mot ; le dernier arbitre
+      coche, les autres voient les coches. La liste apparaît chez lui avec les scores.
 - [ ] C11 🟠 Zoomer avec deux doigts est possible, mais ne gêne pas en jeu.
-- [ ] C12 🟠 « ← Retour aux jeux » ramène à l'accueil.
+- [ ] C12 🟠 La petite porte en haut : « Non » reste dans la partie, « Oui » la
+      quitte. Faire partir l'arbitre, puis le Rêveur en pleine nuit (manche annulée),
+      puis l'hôte : la partie continue ou se termine, jamais bloquée. « ← Retour aux
+      jeux » ramène ensuite à l'accueil.
 
 ### Blind Test à tous
 

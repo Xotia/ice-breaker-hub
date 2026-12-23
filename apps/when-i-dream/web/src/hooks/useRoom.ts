@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import {
   SOCKET_EVENTS,
   type ActionAck,
-  type DayRecountPayload,
+  type DayCheckPayload,
   type ForceDropPayload,
+  type NightActionPayload,
   type RoleAssignedPayload,
   type RoleAssignment,
   type Room,
@@ -156,41 +157,42 @@ export function useRoom() {
     });
   }, []);
 
-  const passWord = useCallback(() => {
+  const nightAction = useCallback((event: string, wordNumber: number) => {
     setError(null);
-    const socket = getSocket();
-    socket.emit(SOCKET_EVENTS.NIGHT_PASS, (ack: ActionAck) => {
+    const payload: NightActionPayload = { wordNumber };
+    getSocket().emit(event, payload, (ack: ActionAck) => {
       if ("error" in ack) {
         setError(ack.error);
       }
     });
   }, []);
 
-  const markWordFound = useCallback(() => {
+  const passWord = useCallback(
+    (wordNumber: number) => nightAction(SOCKET_EVENTS.NIGHT_PASS, wordNumber),
+    [nightAction],
+  );
+  const markWordFound = useCallback(
+    (wordNumber: number) => nightAction(SOCKET_EVENTS.NIGHT_MARK_FOUND, wordNumber),
+    [nightAction],
+  );
+  const markWordWrong = useCallback(
+    (wordNumber: number) => nightAction(SOCKET_EVENTS.NIGHT_MARK_WRONG, wordNumber),
+    [nightAction],
+  );
+
+  const checkWord = useCallback((index: number, checked: boolean) => {
     setError(null);
-    const socket = getSocket();
-    socket.emit(SOCKET_EVENTS.NIGHT_MARK_FOUND, (ack: ActionAck) => {
+    const payload: DayCheckPayload = { index, checked };
+    getSocket().emit(SOCKET_EVENTS.DAY_CHECK, payload, (ack: ActionAck) => {
       if ("error" in ack) {
         setError(ack.error);
       }
     });
   }, []);
 
-  const markWordWrong = useCallback(() => {
+  const submitRecount = useCallback(() => {
     setError(null);
-    const socket = getSocket();
-    socket.emit(SOCKET_EVENTS.NIGHT_MARK_WRONG, (ack: ActionAck) => {
-      if ("error" in ack) {
-        setError(ack.error);
-      }
-    });
-  }, []);
-
-  const submitRecount = useCallback((citedCount: number) => {
-    setError(null);
-    const socket = getSocket();
-    const payload: DayRecountPayload = { citedCount };
-    socket.emit(SOCKET_EVENTS.DAY_RECOUNT_SUBMIT, payload, (ack: ActionAck) => {
+    getSocket().emit(SOCKET_EVENTS.DAY_RECOUNT_SUBMIT, (ack: ActionAck) => {
       if ("error" in ack) {
         setError(ack.error);
       }
@@ -242,6 +244,7 @@ export function useRoom() {
     passWord,
     markWordFound,
     markWordWrong,
+    checkWord,
     submitRecount,
     nextRound,
     rematch,

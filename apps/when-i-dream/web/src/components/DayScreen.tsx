@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import type { RoleAssignment, Room, RoundScoreBreakdown } from "@when-i-dream/shared";
+import { useEffect, useRef } from "react";
+import type { Room, RoundScoreBreakdown } from "@when-i-dream/shared";
 import { PlayerConnectionBadge } from "./PlayerConnectionBadge";
 import { ROLE_LABELS } from "../roleInfo";
 import { SideIcon } from "./SideIcon";
@@ -7,9 +7,10 @@ import { vibrate } from "../haptics";
 
 interface DayScreenProps {
   room: Room;
-  role: RoleAssignment | null;
+  myId: string | null;
   isHost: boolean;
-  onSubmitRecount: (citedCount: number) => void;
+  onCheckWord: (index: number, checked: boolean) => void;
+  onSubmitRecount: () => void;
   onNextRound: () => void;
   onForceDrop: (playerId: string) => void;
 }
@@ -36,13 +37,13 @@ function describeScore(roleLabel: string, breakdown: RoundScoreBreakdown): strin
 
 export function DayScreen({
   room,
-  role,
+  myId,
   isHost,
+  onCheckWord,
   onSubmitRecount,
   onNextRound,
   onForceDrop,
 }: DayScreenProps) {
-  const [citedCount, setCitedCount] = useState<number>(0);
   const day = room.day;
 
   // Haptic feedback when round scores are revealed — fires once on the false -> true
@@ -59,7 +60,10 @@ export function DayScreen({
     return <p className="day__loading">Chargement de la phase de Jour...</p>;
   }
 
-  const isDreamer = role?.role === "dreamer";
+  const isDreamer = myId === room.dreamerId;
+  const isArbiter = myId === room.arbiterId;
+  const arbiterName = room.players.find((p) => p.id === room.arbiterId)?.name ?? "...";
+  const foundCount = room.night?.resolvedCards.filter((card) => card.side === "fairy").length ?? 0;
 
   return (
     <div className="day" data-testid="day-screen">
@@ -67,7 +71,7 @@ export function DayScreen({
         <h2 className="day__heading">Rôles de la manche</h2>
         <ul className="day__players">
           {room.players.map((player) => {
-            const revealedRole = day.revealedRoles[player.id]?.role ?? "dreamer";
+            const revealedRole = day.revealedRoles[player.id];
             return (
               <li key={player.id} className="day__player">
                 <span>{player.name}</span>
@@ -75,7 +79,7 @@ export function DayScreen({
                   {(revealedRole === "fairy" || revealedRole === "boogeyman") && (
                     <SideIcon side={revealedRole} />
                   )}
-                  {ROLE_LABELS[revealedRole]}
+                  {revealedRole ? ROLE_LABELS[revealedRole] : "Sans rôle"}
                 </span>
                 <PlayerConnectionBadge player={player} isHost={isHost} onForceDrop={onForceDrop} />
               </li>
@@ -86,51 +90,72 @@ export function DayScreen({
 
       {!day.scored && (
         <section className="day__recount">
-          <h2 className="day__heading">Raconte ton rêve</h2>
-          {day.fairyWords.length === 0 && (
+          <h2 className="day__heading">{isDreamer ? "Raconte ton rêve" : "Le récit du Rêveur"}</h2>
+          {isDreamer && foundCount > 0 && (
+            <p className="day__story">
+              Raconte ton rêve à voix haute en citant les mots que tu as trouvés (il y en a{" "}
+              {foundCount}).
+            </p>
+          )}
+          {foundCount === 0 && (
             <p className="day__notice">
               Aucune carte côté Fée cette manche — pas de récit à valider.
             </p>
           )}
-          {day.fairyWords.length > 0 && (
-            <ul className="day__word-list">
-              {day.fairyWords.map((word) => (
-                <li key={word} className="day__word-list-item">
-                  {word}
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {isDreamer && (
+          {!isDreamer && foundCount > 0 && (
             <>
-              {day.fairyWords.length > 0 && (
-                <label className="day__recount-count">
-                  Combien de mots as-tu cités pendant ton récit ?
-                  <input
-                    type="number"
-                    min={0}
-                    max={day.fairyWords.length}
-                    value={citedCount}
-                    onChange={(e) => setCitedCount(Number(e.target.value))}
-                    data-testid="day-recount-count-input"
-                  />
-                </label>
-              )}
-              <button
-                type="button"
-                className="button button--primary"
-                onClick={() =>
-                  onSubmitRecount(day.fairyWords.length > 0 ? citedCount : 0)
-                }
-                data-testid="day-submit-recount-button"
-              >
-                Valider le récit
-              </button>
+              <p className="day__notice">
+                {isArbiter
+                  ? "Coche les mots que le Rêveur cite, puis valide."
+                  : `${arbiterName} coche les mots cités.`}
+              </p>
+              <ul className="day__word-list">
+                {day.fairyWords.map((word, index) => (
+                  <li key={index} className="day__word-list-item">
+                    <label className="day__check">
+                      <input
+                        type="checkbox"
+                        checked={day.checkedIndexes.includes(index)}
+                        disabled={!isArbiter}
+                        onChange={(event) => onCheckWord(index, event.target.checked)}
+                      />
+                      {word}
+                    </label>
+                  </li>
+                ))}
+              </ul>
             </>
           )}
 
-          {!isDreamer && <p className="day__notice">En attente du récit du Rêveur...</p>}
+          {isArbiter ? (
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={onSubmitRecount}
+              data-testid="day-submit-recount-button"
+            >
+              {foundCount > 0 ? "Valider le récit" : "Continuer"}
+            </button>
+          ) : (
+            <p className="day__notice">En attente de la validation de {arbiterName}.</p>
+          )}
+        </section>
+      )}
+
+      {day.cancelled && (
+        <p className="day__story">Le Rêveur a quitté : manche annulée, aucun point.</p>
+      )}
+
+      {day.scored && !day.cancelled && day.fairyWords.length > 0 && (
+        <section className="day__recount">
+          <h2 className="day__heading">Mots trouvés cette nuit</h2>
+          <ul className="day__word-list">
+            {day.fairyWords.map((word, index) => (
+              <li key={index} className="day__word-list-item">
+                {word} — {day.checkedIndexes.includes(index) ? "cité" : "oublié"}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

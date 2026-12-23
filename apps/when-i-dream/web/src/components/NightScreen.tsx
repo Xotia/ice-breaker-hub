@@ -11,9 +11,9 @@ interface NightScreenProps {
    *  the socket, since a reconnect gets a new socket.id but keeps the same player id. */
   myId: string | null;
   isHost: boolean;
-  onPass: () => void;
-  onMarkFound: () => void;
-  onMarkWrong: () => void;
+  onPass: (wordNumber: number) => void;
+  onMarkFound: (wordNumber: number) => void;
+  onMarkWrong: (wordNumber: number) => void;
   onForceDrop: (playerId: string) => void;
 }
 
@@ -62,12 +62,18 @@ export function NightScreen({
     wasEnded.current = night?.ended ?? false;
   }, [night?.ended]);
 
-  if (!night || !role) {
+  if (!night) {
     return <p className="night__loading">Chargement de la phase de Nuit...</p>;
+  }
+  if (!role) {
+    return (
+      <p className="night__loading">En attente de ton rôle. Revenu en cours de manche, tu reprends à la suivante.</p>
+    );
   }
 
   const isDreamer = role.role === "dreamer";
-  const activePlayer = room.players.find((p) => p.id === night.activeSpiritId);
+  const isArbiter = !isDreamer && room.arbiterId === myId;
+  const arbiter = room.players.find((p) => p.id === room.arbiterId);
   const fairyCount = night.resolvedCards.filter((card) => card.side === "fairy").length;
   const boogeymanCount = night.resolvedCards.filter((card) => card.side === "boogeyman").length;
   const disconnectedPlayers = room.players.filter((p) => p.connection !== "online");
@@ -103,39 +109,35 @@ export function NightScreen({
         </p>
       )}
 
-      {!isDreamer && !night.ended && (
-        <>
-          <p className="night__turn">
-            {night.activeSpiritId === myId
-              ? "C'est ton tour de donner un indice à voix haute."
-              : `Tour de ${activePlayer?.name ?? "..."}`}
-          </p>
-          <button
-            type="button"
-            className="button button--primary button--large"
-            disabled={night.activeSpiritId !== myId}
-            onClick={onPass}
-            data-testid="night-pass-button"
-          >
-            Passer le mot
-          </button>
-          <button
-            type="button"
-            className="button button--primary button--large"
-            onClick={onMarkFound}
-            data-testid="night-mark-found-button"
-          >
-            Le Rêveur a trouvé !
-          </button>
-          <button
-            type="button"
-            className="button button--large"
-            onClick={onMarkWrong}
-            data-testid="night-mark-wrong-button"
-          >
-            Mauvaise réponse
-          </button>
-        </>
+      {!night.ended && (
+        <p className="night__turn" data-testid="night-arbiter">
+          {isArbiter
+            ? "Tu es l'arbitre de ce mot : tu commences les indices."
+            : `Arbitre : ${arbiter?.name ?? "..."}, qui commence les indices.`}
+        </p>
+      )}
+
+      {isArbiter && !night.ended && (
+        <div className="night__actions">
+          <ArbiterButton
+            variant="found"
+            label="Le Rêveur a trouvé !"
+            help="Carte côté Fée, mot suivant."
+            onClick={() => onMarkFound(night.wordNumber)}
+          />
+          <ArbiterButton
+            variant="wrong"
+            label="Mauvaise réponse"
+            help="Carte côté Croquemitaine, mot suivant."
+            onClick={() => onMarkWrong(night.wordNumber)}
+          />
+          <ArbiterButton
+            variant="pass"
+            label="Passer le mot"
+            help="Sans réponse : côté Croquemitaine, autre mot."
+            onClick={() => onPass(night.wordNumber)}
+          />
+        </div>
       )}
 
       {isDreamer && !night.ended && (
@@ -147,6 +149,37 @@ export function NightScreen({
           Le sablier est terminé — révélation des rôles et du récit du Rêveur.
         </p>
       )}
+    </div>
+  );
+}
+
+const TEST_IDS = { found: "night-mark-found", wrong: "night-mark-wrong", pass: "night-pass" };
+
+function ArbiterButton({
+  variant,
+  label,
+  help,
+  onClick,
+}: {
+  variant: keyof typeof TEST_IDS;
+  label: string;
+  help: string;
+  onClick: () => void;
+}) {
+  return (
+    <div className="night__action">
+      <button
+        type="button"
+        className={`button button--large night__button--${variant}`}
+        onClick={onClick}
+        aria-describedby={`help-${variant}`}
+        data-testid={`${TEST_IDS[variant]}-button`}
+      >
+        {label}
+      </button>
+      <p className="night__help" id={`help-${variant}`}>
+        {help}
+      </p>
     </div>
   );
 }

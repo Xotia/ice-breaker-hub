@@ -594,3 +594,105 @@ body {
   flex-direction: column;
   gap: 0.35rem;
 }
+
+/* La petite porte « Quitter » : même place sur tous les écrans d'une partie. */
+.exit-door {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #64748b;
+  border-radius: 0.5rem;
+  background-color: #1e293b;
+  color: #f8fafc;
+  cursor: pointer;
+}
+
+.exit-door svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.exit-door + .app__title {
+  margin-top: 0;
+}
+
+.exit-dialog {
+  width: min(20rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border: 1px solid #64748b;
+  border-radius: 0.75rem;
+  background-color: #1e293b;
+  color: #f8fafc;
+  text-align: center;
+}
+
+.exit-dialog::backdrop {
+  background: rgb(2 6 23 / 75%);
+}
+
+.exit-dialog__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.night__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+}
+
+.night__action {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.night__button--found {
+  background-color: #facc15;
+  border-color: #facc15;
+  color: #422006;
+}
+
+.night__button--wrong {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+.night__button--pass {
+  background-color: transparent;
+  border: 2px dashed #94a3b8;
+}
+
+.night__help {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #cbd5e1;
+}
+
+.day__story {
+  margin: 0;
+  text-align: center;
+}
+
+.day__check {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+}
+
+.day__check input {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+}

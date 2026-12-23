@@ -47,9 +47,9 @@ test("When I Dream : messages mal formés ou sans accusé, le serveur survit", a
   const evenements = [
     "room:create", "room:join", "session:resume", "room:leave", "room:start",
     "player:ready", "night:pass", "night:mark-found", "night:mark-wrong",
-    "day:recount-submit", "room:next-round", "room:rematch", "room:force-drop",
+    "day:check", "day:recount-submit", "room:next-round", "room:rematch", "room:force-drop",
   ];
-  const charges = [[], [null], [{ name: 1 }], [{ code: 1 }], [{ name: "a", code: 1 }], [{ token: {} }]];
+  const charges = [[], [null], [{ name: 1 }], [{ code: 1 }], [{ name: "a", code: 1 }], [{ token: {} }], [{ wordNumber: {}, index: "0" }]];
   for (const event of evenements) {
     for (const args of charges) socket.emit(event, ...args);
   }

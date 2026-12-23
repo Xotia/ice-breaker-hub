@@ -5,7 +5,6 @@ interface GameOverScreenProps {
   isHost: boolean;
   error: string | null;
   onRematch: () => void;
-  onLeave: () => void;
 }
 
 /** Joins names with commas and a final "et", e.g. "X, Y et Z" (French list style). */
@@ -20,7 +19,7 @@ function scoreOf(room: Room, player: { id: string }): number {
   return room.scores[player.id] ?? 0;
 }
 
-export function GameOverScreen({ room, isHost, error, onRematch, onLeave }: GameOverScreenProps) {
+export function GameOverScreen({ room, isHost, error, onRematch }: GameOverScreenProps) {
   const { ranking, winnerIds } = computeGameRanking(room);
   const winnerSet = new Set(winnerIds);
   const winners = ranking.filter((player) => winnerSet.has(player.id));
@@ -66,10 +65,6 @@ export function GameOverScreen({ room, isHost, error, onRematch, onLeave }: Game
           Rejouer
         </button>
       )}
-
-      <button type="button" className="button button--ghost" onClick={onLeave}>
-        Quitter la partie
-      </button>
     </div>
   );
 }

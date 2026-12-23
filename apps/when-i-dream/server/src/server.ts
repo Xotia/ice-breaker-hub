@@ -5,8 +5,9 @@ import {
   MIN_PLAYERS,
   SOCKET_EVENTS,
   type ActionAck,
-  type DayRecountPayload,
+  type DayCheckPayload,
   type ForceDropPayload,
+  type NightActionPayload,
   type Room,
   type RoomAck,
   type RoomCreatePayload,
@@ -21,7 +22,7 @@ import {
   forceDropPlayer,
   joinRoom,
   markDisconnected,
-  removePlayer,
+  quitRoom,
   resumeSession,
   startRoom,
   sweepRooms,
@@ -31,16 +32,16 @@ import {
   advanceRound,
   getAssignment,
   initGame,
-  isReadyToStartNight,
   markReady,
   markWordFound,
   markWordWrong,
   passWord,
   rematchGame,
-  skipActiveSpirit,
-  startNight,
+  settleRound,
+  setWordChecked,
   startRound,
   submitRecount,
+  viewFor,
 } from "./game.js";
 
 /**
@@ -53,8 +54,12 @@ export function attachWhenIDream(httpServer: HttpServer): void {
     serveClient: false,
   });
 
+  /** Sent player by player: the Dreamer does not receive what the others do. */
   function broadcastRoomState(room: Room): void {
-    io.to(room.code).emit(SOCKET_EVENTS.ROOM_STATE, room);
+    settleRound(room, () => broadcastRoomState(room));
+    for (const player of room.players) {
+      io.to(player.id).emit(SOCKET_EVENTS.ROOM_STATE, viewFor(room, player.id));
+    }
   }
 
   io.on("connection", (socket) => {
@@ -138,7 +143,9 @@ export function attachWhenIDream(httpServer: HttpServer): void {
         }
         void socket.join(room.code);
         void socket.join(player.id);
-        ack({ room, playerId: player.id, role: getAssignment(room.code, player.id) });
+        settleRound(room, () => broadcastRoomState(room));
+        const view = viewFor(room, player.id);
+        ack({ room: view, playerId: player.id, role: getAssignment(room.code, player.id) });
         broadcastRoomState(room);
       },
     );
@@ -150,7 +157,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
         const { room, playerId } = session;
         void socket.leave(room.code);
         void socket.leave(playerId);
-        const updated = removePlayer(playerId);
+        const updated = quitRoom(playerId);
         if (updated) {
           broadcastRoomState(updated);
         }
@@ -194,98 +201,68 @@ export function attachWhenIDream(httpServer: HttpServer): void {
         return;
       }
       const { room, playerId } = session;
+      if (room.status !== "in-progress") {
+        ack({ error: "La partie n'est pas en cours." });
+        return;
+      }
       markReady(room, playerId);
-      if (!room.night && isReadyToStartNight(room)) {
-        startNight(room, () => broadcastRoomState(room));
-      }
       broadcastRoomState(room);
       ack({ ok: true });
     });
 
-    on(SOCKET_EVENTS.NIGHT_PASS, (ack: (res: ActionAck) => void) => {
-      const session = findSession(socket.id);
-      if (!session) {
-        ack({ error: "Vous ne faites partie d'aucune partie." });
-        return;
-      }
-      const { room, playerId } = session;
-      const result = passWord(room, playerId);
-      if ("error" in result) {
-        ack(result);
-        return;
-      }
-      ack({ ok: true });
-      broadcastRoomState(room);
-      // A new dream card was drawn (round not over yet) — re-notify every spirit privately
-      // with their updated word, same pattern as ROOM_START below.
-      if (result.updatedAssignments) {
-        for (const [updatedPlayerId, assignment] of result.updatedAssignments) {
-          io.to(updatedPlayerId).emit(SOCKET_EVENTS.ROLE_ASSIGNED, assignment);
-        }
-      }
-    });
-
-    on(SOCKET_EVENTS.NIGHT_MARK_FOUND, (ack: (res: ActionAck) => void) => {
-      const session = findSession(socket.id);
-      if (!session) {
-        ack({ error: "Vous ne faites partie d'aucune partie." });
-        return;
-      }
-      const { room, playerId } = session;
-      const result = markWordFound(room, playerId);
-      if ("error" in result) {
-        ack(result);
-        return;
-      }
-      ack({ ok: true });
-      broadcastRoomState(room);
-      if (result.updatedAssignments) {
-        for (const [updatedPlayerId, assignment] of result.updatedAssignments) {
-          io.to(updatedPlayerId).emit(SOCKET_EVENTS.ROLE_ASSIGNED, assignment);
-        }
-      }
-    });
-
-    on(SOCKET_EVENTS.NIGHT_MARK_WRONG, (ack: (res: ActionAck) => void) => {
-      const session = findSession(socket.id);
-      if (!session) {
-        ack({ error: "Vous ne faites partie d'aucune partie." });
-        return;
-      }
-      const { room, playerId } = session;
-      const result = markWordWrong(room, playerId);
-      if ("error" in result) {
-        ack(result);
-        return;
-      }
-      ack({ ok: true });
-      broadcastRoomState(room);
-      if (result.updatedAssignments) {
-        for (const [updatedPlayerId, assignment] of result.updatedAssignments) {
-          io.to(updatedPlayerId).emit(SOCKET_EVENTS.ROLE_ASSIGNED, assignment);
-        }
-      }
-    });
-
-    on(
-      SOCKET_EVENTS.DAY_RECOUNT_SUBMIT,
-      (payload: DayRecountPayload, ack: (res: ActionAck) => void) => {
+    const nightActions = [
+      [SOCKET_EVENTS.NIGHT_PASS, passWord],
+      [SOCKET_EVENTS.NIGHT_MARK_FOUND, markWordFound],
+      [SOCKET_EVENTS.NIGHT_MARK_WRONG, markWordWrong],
+    ] as const;
+    for (const [event, action] of nightActions) {
+      on(event, (payload: NightActionPayload, ack: (res: ActionAck) => void) => {
         const session = findSession(socket.id);
         if (!session) {
           ack({ error: "Vous ne faites partie d'aucune partie." });
           return;
         }
         const { room, playerId } = session;
-        const citedCount = typeof payload?.citedCount === "number" ? payload.citedCount : -1;
-        const result = submitRecount(room, playerId, citedCount);
+        const result = action(room, playerId, payload?.wordNumber);
         if ("error" in result) {
           ack(result);
           return;
         }
         ack({ ok: true });
         broadcastRoomState(room);
-      },
-    );
+        // A new dream card was drawn (round not over yet) — re-notify every spirit privately
+        // with their updated word, same pattern as ROOM_START above.
+        if (result.updatedAssignments) {
+          for (const [updatedPlayerId, assignment] of result.updatedAssignments) {
+            io.to(updatedPlayerId).emit(SOCKET_EVENTS.ROLE_ASSIGNED, assignment);
+          }
+        }
+      });
+    }
+
+    on(SOCKET_EVENTS.DAY_CHECK, (payload: DayCheckPayload, ack: (res: ActionAck) => void) => {
+      const session = findSession(socket.id);
+      if (!session) {
+        ack({ error: "Vous ne faites partie d'aucune partie." });
+        return;
+      }
+      const { room, playerId } = session;
+      const result = setWordChecked(room, playerId, payload?.index ?? -1, payload?.checked === true);
+      ack(result);
+      if ("ok" in result) broadcastRoomState(room);
+    });
+
+    on(SOCKET_EVENTS.DAY_RECOUNT_SUBMIT, (ack: (res: ActionAck) => void) => {
+      const session = findSession(socket.id);
+      if (!session) {
+        ack({ error: "Vous ne faites partie d'aucune partie." });
+        return;
+      }
+      const { room, playerId } = session;
+      const result = submitRecount(room, playerId);
+      ack(result);
+      if ("ok" in result) broadcastRoomState(room);
+    });
 
     on(SOCKET_EVENTS.ROOM_NEXT_ROUND, (ack: (res: ActionAck) => void) => {
       const session = findSession(socket.id);
@@ -377,9 +354,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       console.log(`[socket] client disconnected: ${socket.id}`);
       const result = markDisconnected(socket.id);
       if (!result) return;
-      const { room, playerId } = result;
-      skipActiveSpirit(room, playerId);
-      broadcastRoomState(room);
+      broadcastRoomState(result.room);
     });
   });
 

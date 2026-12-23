@@ -8,7 +8,6 @@ interface LobbyScreenProps {
   isHost: boolean;
   error: string | null;
   onStart: () => void;
-  onLeave: () => void;
   onForceDrop: (playerId: string) => void;
 }
 
@@ -17,7 +16,6 @@ export function LobbyScreen({
   isHost,
   error,
   onStart,
-  onLeave,
   onForceDrop,
 }: LobbyScreenProps) {
   const playerCount = room.players.length;
@@ -62,10 +60,6 @@ export function LobbyScreen({
           )}
         </>
       )}
-
-      <button type="button" className="button button--ghost" onClick={onLeave}>
-        Quitter la partie
-      </button>
 
       <ConnectionStatus />
     </div>

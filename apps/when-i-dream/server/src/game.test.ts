@@ -10,16 +10,22 @@ import { afterEach, describe, expect, it } from "vitest";
 import { computeGameRanking, type Player, type Room } from "@when-i-dream/shared";
 import {
   advanceRound,
+  cancelRound,
   clearAllGames,
+  getAssignment,
   initGame,
   markWordFound,
   markWordWrong,
   passWord,
   rematchGame,
+  settleRound,
+  setWordChecked,
   startNight,
   startRound,
   submitRecount,
+  viewFor,
 } from "./game.js";
+import { bindSocket, clearAllRooms, createRoom, joinRoom, markDisconnected, quitRoom, resumeSession, startRoom, sweepRooms } from "./rooms.js";
 
 let roomCodeCounter = 0;
 
@@ -43,6 +49,7 @@ function makeRoom(playerCount: number): Room {
     status: "in-progress",
     players,
     dreamerId: null,
+    arbiterId: null,
     round: 0,
     readyPlayerIds: [],
     night: null,
@@ -168,137 +175,271 @@ describe("rematchGame", () => {
   });
 });
 
-/** Starts Night for an already-started game and returns the id of the currently active spirit
- *  (first entry of the round's spirit order), plus a non-dreamer id usable to call
- *  markWordFound/markWordWrong (any non-dreamer works for those two, per game.ts). */
-function startNightPhase(room: Room): { activeSpiritId: string } {
+/** A game of `count` players in its first night: p1 dreams, p2 arbitrates. */
+function nightRoom(count = 4): Room {
+  const room = makeRoom(count);
+  startGame(room);
   startNight(room, () => {});
-  const activeSpiritId = room.night?.activeSpiritId;
-  if (!activeSpiritId) throw new Error("startNight did not populate room.night.");
-  return { activeSpiritId };
+  return room;
 }
 
-describe("passWord", () => {
-  it("resolves the current card côté Croquemitaine, draws a new word, and rotates the turn", () => {
-    const room = makeRoom(4); // 1 dreamer + 3 spirits, so there's always a "next" spirit.
-    startGame(room);
-    const { activeSpiritId } = startNightPhase(room);
+const word = (room: Room) => room.night!.wordNumber;
+const spiritWord = (room: Room) => {
+  const assignment = getAssignment(room.code, "p2")!;
+  return "dreamWord" in assignment ? assignment.dreamWord : "";
+};
+const player = (room: Room, id: string) => room.players.find((p) => p.id === id)!;
 
-    const result = passWord(room, activeSpiritId);
+/** Plays `found` words then lets the hourglass run out on the next one. */
+function dayRoom(found: number): Room {
+  const room = nightRoom();
+  for (let i = 0; i < found; i++) markWordFound(room, room.arbiterId!, word(room));
+  room.night!.endsAt = Date.now() - 1;
+  markWordWrong(room, room.arbiterId!, word(room));
+  return room;
+}
 
-    expect(result).toEqual(
-      expect.objectContaining({ ok: true, updatedAssignments: expect.any(Map) }),
-    );
-    expect(room.night?.resolvedCards).toHaveLength(1);
-    expect(room.night?.resolvedCards[0]?.side).toBe("boogeyman");
-    // The turn moved on to a different spirit — no penalty, but the round did advance.
-    expect(room.night?.activeSpiritId).not.toBe(activeSpiritId);
-    expect(room.night?.ended).toBe(false);
+describe("arbitre", () => {
+  it.each([
+    ["trouvé", markWordFound, "fairy"],
+    ["mauvaise réponse", markWordWrong, "boogeyman"],
+    ["passer le mot", passWord, "boogeyman"],
+  ] as const)("%s : résout la carte, tire un autre mot et change d'arbitre", (_, action, side) => {
+    const room = nightRoom();
+    expect(room.arbiterId).toBe("p2");
+    const before = { number: word(room), dreamWord: spiritWord(room) };
+
+    expect(action(room, "p2", word(room))).toEqual(expect.objectContaining({ ok: true }));
+
+    expect(room.night!.resolvedCards).toEqual([{ side }]);
+    expect(word(room)).not.toBe(before.number);
+    expect(spiritWord(room)).not.toBe(before.dreamWord);
+    expect(room.arbiterId).toBe("p3");
   });
-});
 
-describe("markWordFound", () => {
-  it("resolves the current card côté Fée without rotating the turn", () => {
-    const room = makeRoom(4);
-    startGame(room);
-    const { activeSpiritId } = startNightPhase(room);
-
-    const result = markWordFound(room, activeSpiritId);
-
-    expect(result).toEqual(
-      expect.objectContaining({ ok: true, updatedAssignments: expect.any(Map) }),
-    );
-    expect(room.night?.resolvedCards).toHaveLength(1);
-    expect(room.night?.resolvedCards[0]?.side).toBe("fairy");
-    expect(room.night?.activeSpiritId).toBe(activeSpiritId);
-  });
-
-  it("rejects the Dreamer reporting their own answer", () => {
-    const room = makeRoom(4);
-    startGame(room);
-    startNightPhase(room);
-
-    const result = markWordFound(room, room.dreamerId as string);
-
-    expect(result).toEqual({ error: expect.any(String) });
-    expect(room.night?.resolvedCards).toHaveLength(0);
-  });
-});
-
-describe("markWordWrong", () => {
-  it("resolves the current card côté Croquemitaine without rotating the turn", () => {
-    const room = makeRoom(4);
-    startGame(room);
-    const { activeSpiritId } = startNightPhase(room);
-
-    const result = markWordWrong(room, activeSpiritId);
-
-    expect(result).toEqual(
-      expect.objectContaining({ ok: true, updatedAssignments: expect.any(Map) }),
-    );
-    expect(room.night?.resolvedCards).toHaveLength(1);
-    expect(room.night?.resolvedCards[0]?.side).toBe("boogeyman");
-    expect(room.night?.activeSpiritId).toBe(activeSpiritId);
-  });
-});
-
-describe("submitRecount", () => {
-  /** Drives a room through Night far enough to land exactly one card côté Fée, then ends
-   *  Night (mirroring the real hourglass expiry) so `room.day.fairyWords` has length 1. */
-  function driveToDayWithOneFairyWord(): Room {
-    const room = makeRoom(4);
-    startGame(room);
-    const { activeSpiritId } = startNightPhase(room);
-    markWordFound(room, activeSpiritId);
-    // Fast-forward the hourglass so the next resolution ends Night instead of drawing another
-    // card (see resolveActiveCard's `Date.now() >= room.night.endsAt` branch). The side/outcome
-    // of this second resolution doesn't matter — only that it finalizes Night and builds
-    // room.day without adding another côté-Fée word.
-    if (room.night) {
-      room.night.endsAt = Date.now() - 1;
+  it("tourne dans l'ordre des joueurs sans jamais passer par le Rêveur", () => {
+    const room = nightRoom();
+    const seen = [room.arbiterId];
+    for (let i = 0; i < 3; i++) {
+      passWord(room, room.arbiterId!, word(room));
+      seen.push(room.arbiterId);
     }
-    markWordWrong(room, activeSpiritId);
-    if (!room.day) throw new Error("Night did not finalize into a Day state.");
-    return room;
+    expect(seen).toEqual(["p2", "p3", "p4", "p2"]);
+  });
+
+  it("refuse le Rêveur et les autres esprits, sans effet", () => {
+    const room = nightRoom();
+    for (const id of ["p1", "p3"]) {
+      expect(markWordFound(room, id, word(room))).toEqual({ error: expect.any(String) });
+    }
+    expect(room.night!.resolvedCards).toEqual([]);
+    expect(room.arbiterId).toBe("p2");
+  });
+
+  it("ignore un appui en double ou en retard, même du nouvel arbitre", () => {
+    const room = nightRoom();
+    const first = word(room);
+    markWordFound(room, "p2", first);
+    markWordFound(room, "p2", first);
+    markWordWrong(room, "p3", first);
+    expect(room.night!.resolvedCards).toEqual([{ side: "fairy" }]);
+    expect(room.arbiterId).toBe("p3");
+  });
+
+  it("ignore un numéro d'une manche précédente", () => {
+    const room = dayRoom(0);
+    const old = word(room);
+    submitRecount(room, room.arbiterId!);
+    advanceRound(room);
+    startNight(room, () => {});
+    markWordFound(room, room.arbiterId!, old);
+    expect(room.night!.resolvedCards).toEqual([]);
+  });
+
+  it("passe au suivant connecté quand l'arbitre se déconnecte ou part", () => {
+    const room = nightRoom();
+    player(room, "p2").connection = "reconnecting";
+    settleRound(room, () => {});
+    expect(room.arbiterId).toBe("p3");
+
+    player(room, "p3").connection = "left";
+    settleRound(room, () => {});
+    expect(room.arbiterId).toBe("p4");
+  });
+
+  it("garde l'arbitre quand aucun autre esprit n'est connecté", () => {
+    const room = nightRoom();
+    for (const p of room.players) p.connection = "reconnecting";
+    settleRound(room, () => {});
+    expect(room.arbiterId).toBe("p2");
+  });
+
+  it("ne recommence pas par le même à la manche suivante", () => {
+    const room = dayRoom(0);
+    expect(room.arbiterId).toBe("p2");
+    submitRecount(room, "p2");
+    advanceRound(room);
+    expect(room.dreamerId).toBe("p2");
+    expect(room.arbiterId).toBe("p3");
+  });
+});
+
+describe("mots cachés au Rêveur", () => {
+  it("l'état diffusé ne contient aucun mot la nuit", () => {
+    const room = nightRoom();
+    const first = spiritWord(room);
+    markWordFound(room, "p2", word(room));
+    for (const p of room.players) {
+      expect(JSON.stringify(viewFor(room, p.id))).not.toContain(first);
+    }
+  });
+
+  it("pendant le récit, le Rêveur ne reçoit ni mots ni coches ; les autres si", () => {
+    const room = dayRoom(2);
+    setWordChecked(room, room.arbiterId!, 0, true);
+    expect(room.day!.fairyWords).toHaveLength(2);
+
+    const dreamer = viewFor(room, "p1");
+    expect(dreamer.day!.fairyWords).toEqual([]);
+    expect(dreamer.day!.checkedIndexes).toEqual([]);
+    for (const fairyWord of room.day!.fairyWords) {
+      expect(JSON.stringify(dreamer)).not.toContain(fairyWord);
+    }
+    expect(dreamer.night!.resolvedCards.filter((c) => c.side === "fairy")).toHaveLength(2);
+    expect(viewFor(room, "p2").day!.fairyWords).toHaveLength(2);
+    expect(viewFor(room, "p2").day!.checkedIndexes).toEqual([0]);
+
+    submitRecount(room, room.arbiterId!);
+    expect(viewFor(room, "p1").day!.fairyWords).toHaveLength(2);
+  });
+});
+
+describe("récit coché par le dernier arbitre", () => {
+  it("seul l'arbitre coche et valide, avec un index existant", () => {
+    const room = dayRoom(1);
+    const arbiter = room.arbiterId!;
+    for (const id of ["p1", "p2", "p3", "p4"].filter((id) => id !== arbiter)) {
+      expect(setWordChecked(room, id, 0, true)).toEqual({ error: expect.any(String) });
+      expect(submitRecount(room, id)).toEqual({ error: expect.any(String) });
+    }
+    for (const index of [-1, 1, 0.5]) {
+      expect(setWordChecked(room, arbiter, index, true)).toEqual({ error: expect.any(String) });
+    }
+    expect(room.day!.scored).toBe(false);
+  });
+
+  it("bonus seulement si toutes les lignes sont cochées, mots en double compris", () => {
+    for (const [ticks, bonus] of [[[0, 0], false], [[0, 1], true]] as const) {
+      const room = dayRoom(2);
+      room.day!.fairyWords = ["lune", "lune"];
+      for (const index of ticks) setWordChecked(room, room.arbiterId!, index, true);
+      submitRecount(room, room.arbiterId!);
+      expect(room.day!.roundScores!.p1!.bonusApplied).toBe(bonus);
+    }
+  });
+
+  it("décocher retire la coche ; une seconde validation est refusée", () => {
+    const room = dayRoom(1);
+    setWordChecked(room, room.arbiterId!, 0, true);
+    setWordChecked(room, room.arbiterId!, 0, false);
+    expect(submitRecount(room, room.arbiterId!)).toEqual({ ok: true });
+    expect(room.day!.roundScores!.p1!.bonusApplied).toBe(false);
+    expect(submitRecount(room, room.arbiterId!)).toEqual({ error: expect.any(String) });
+  });
+
+  it("l'arbitre absent passe le relais, avec les coches", () => {
+    const room = dayRoom(1);
+    const before = room.arbiterId!;
+    setWordChecked(room, before, 0, true);
+    player(room, before).connection = "reconnecting";
+    settleRound(room, () => {});
+    expect(room.arbiterId).not.toBe(before);
+    expect(room.day!.checkedIndexes).toEqual([0]);
+    expect(submitRecount(room, room.arbiterId!)).toEqual({ ok: true });
+  });
+
+  it("plus aucun esprit : la manche est comptée sans attendre", () => {
+    const room = dayRoom(1);
+    for (const id of ["p2", "p3", "p4"]) player(room, id).connection = "left";
+    settleRound(room, () => {});
+    expect(room.day!.scored).toBe(true);
+  });
+});
+
+describe("départs", () => {
+  afterEach(() => clearAllRooms());
+
+  /** A real room (sessions included) of four players, game started. */
+  function realGame() {
+    const host = createRoom("Ana");
+    const { room } = host;
+    const tokens = [host.token];
+    for (const name of ["Ben", "Chloe", "Dan"]) {
+      const joined = joinRoom(room.code, name);
+      if ("error" in joined) throw new Error(joined.error);
+      tokens.push(joined.token);
+    }
+    startRoom(room.code);
+    startGame(room);
+    const [ana, ben, chloe, dan] = room.players.map((p) => p.id) as [string, string, string, string];
+    return { room, tokens, ana, ben, chloe, dan };
   }
 
-  it("rejects a non-integer or out-of-range citedCount", () => {
-    const room = driveToDayWithOneFairyWord();
-    expect(room.day?.fairyWords).toHaveLength(1);
-
-    const tooHigh = submitRecount(room, room.dreamerId as string, 2);
-    expect(tooHigh).toEqual({ error: expect.any(String) });
-
-    const negative = submitRecount(room, room.dreamerId as string, -1);
-    expect(negative).toEqual({ error: expect.any(String) });
-
-    const nonInteger = submitRecount(room, room.dreamerId as string, 0.5);
-    expect(nonInteger).toEqual({ error: expect.any(String) });
-
-    // None of the rejected attempts should have scored the round.
-    expect(room.day?.scored).toBe(false);
+  it("l'hôte-Rêveur quitte en pleine nuit : manche annulée, hôte remplacé, session fermée", () => {
+    const { room, tokens, ana, ben } = realGame();
+    startNight(room, () => {});
+    quitRoom(ana);
+    expect(room.day).toMatchObject({ cancelled: true, scored: true, roundScores: {} });
+    expect(room.scores).toEqual({});
+    expect(player(room, ben).isHost).toBe(true);
+    expect(resumeSession(tokens[0]!, "s")).toEqual({ reason: "unknown-session" });
+    advanceRound(room);
+    // Three players left: the game ends instead of blocking.
+    expect(room.status).toBe("finished");
   });
 
-  it("applies the dreamer bonus only when citedCount matches fairyWords.length exactly", () => {
-    const roomAllCited = driveToDayWithOneFairyWord();
-    const dreamerId = roomAllCited.dreamerId as string;
-
-    const result = submitRecount(roomAllCited, dreamerId, 1);
-
-    expect(result).toEqual({ ok: true });
-    expect(roomAllCited.day?.scored).toBe(true);
-    expect(roomAllCited.day?.roundScores?.[dreamerId]?.bonusApplied).toBe(true);
+  it("la nuit ne s'arrête pas quand le Rêveur est seulement déconnecté trop longtemps", () => {
+    const { room, ana } = realGame();
+    startNight(room, () => {});
+    bindSocket("s1", room.code, ana);
+    markDisconnected("s1");
+    sweepRooms(Date.now() + 600_000);
+    expect(player(room, ana).connection).toBe("left");
+    expect(room.night!.ended).toBe(false);
   });
 
-  it("withholds the dreamer bonus when citedCount is short of fairyWords.length", () => {
-    const roomUndercited = driveToDayWithOneFairyWord();
-    const dreamerId = roomUndercited.dreamerId as string;
+  it("le dernier joueur pas prêt quitte : la nuit commence", () => {
+    const { room, ana, ben, chloe, dan } = realGame();
+    room.readyPlayerIds = [ana, ben, chloe];
+    quitRoom(dan);
+    settleRound(room, () => {});
+    expect(room.night).not.toBeNull();
+  });
 
-    const result = submitRecount(roomUndercited, dreamerId, 0);
+  it("un joueur revenu sans rôle ne bloque pas la manche suivante", () => {
+    const room = makeRoom(5);
+    startGame(room);
+    player(room, "p5").connection = "left";
+    advanceRound(room);
+    player(room, "p5").connection = "online";
+    room.readyPlayerIds = ["p1", "p2", "p3", "p4"];
+    settleRound(room, () => {});
+    expect(room.night).not.toBeNull();
+  });
 
-    expect(result).toEqual({ ok: true });
-    expect(roomUndercited.day?.scored).toBe(true);
-    expect(roomUndercited.day?.roundScores?.[dreamerId]?.bonusApplied).toBe(false);
+  it("un Rêveur déjà passé qui part ne fait sauter personne", () => {
+    const room = makeRoom(5);
+    startGame(room);
+    player(room, "p1").connection = "left";
+    advanceRound(room);
+    expect(room.dreamerId).toBe("p2");
+  });
+
+  it("cancelRound ne touche pas à un récit en cours", () => {
+    const room = dayRoom(1);
+    cancelRound(room);
+    expect(room.day!.cancelled).toBe(false);
+    expect(room.day!.scored).toBe(false);
   });
 });
 

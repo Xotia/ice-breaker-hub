@@ -32,6 +32,9 @@ export interface Room {
   round: number;
   /** Ids of players who pressed "Prêt" for the current round. */
   readyPlayerIds: string[];
+  /** The only spirit who validates the current word (and starts its clues); after the night,
+   *  the one who ticks the words cited by the Dreamer. Null when no spirit is left. */
+  arbiterId: string | null;
   /** Night phase state for the current round, or null before it has started. */
   night: NightState | null;
   /** Day phase state for the current round, or null before Night has finished. */
@@ -43,9 +46,9 @@ export interface Room {
 /** Which side of the board a resolved dream card has landed on. */
 export type CardSide = "fairy" | "boogeyman";
 
-/** A single dream card resolved during the Night phase (word + which side it landed on). */
+/** A dream card resolved during the Night phase. Its word stays on the server: this state is
+ *  broadcast, and the Dreamer must not receive the words. */
 export interface ResolvedCard {
-  word: string;
   side: CardSide;
 }
 
@@ -61,8 +64,9 @@ export interface NightState {
   /** Server timestamp (ms epoch) when the 2-minute hourglass ends. Clients derive the
    *  countdown as endsAt - Date.now(): the server stays authoritative, not each client. */
   endsAt: number;
-  /** Id of the spirit whose turn it is to give a clue out loud. */
-  activeSpiritId: string;
+  /** Number of the current word, unique on the server. Every night action carries it, so a
+   *  double or late tap cannot resolve the next word. */
+  wordNumber: number;
   /** Every dream card resolved so far this round, in resolution order. */
   resolvedCards: ResolvedCard[];
   /** True once the round's hourglass has run out and no more cards will be drawn. */
@@ -74,10 +78,16 @@ export interface NightState {
  */
 export interface DayState {
   /** Every player's role for this round, revealed to everyone once Night ends. */
-  revealedRoles: Record<string, RoleAssignment>;
-  /** Words of the cards resolved côté Fée this round — source of the Dreamer's recount checklist. */
+  revealedRoles: Record<string, RoleAssignment["role"]>;
+  /** Words of the cards resolved côté Fée this round — the arbiter's checklist. Sent empty to
+   *  the Dreamer until the round is scored. */
   fairyWords: string[];
-  /** True once the Dreamer has submitted their recount and roundScores has been computed. */
+  /** Positions in fairyWords ticked by the arbiter (a word can appear twice). Sent empty to
+   *  the Dreamer until the round is scored. */
+  checkedIndexes: number[];
+  /** True when the Dreamer quit before the end of the night: no points this round. */
+  cancelled: boolean;
+  /** True once the recount is validated and roundScores has been computed. */
   scored: boolean;
   /** Per-player score breakdown for this round, or null until scored. */
   roundScores: Record<string, RoundScoreBreakdown> | null;
@@ -161,6 +171,7 @@ export const SOCKET_EVENTS = {
   NIGHT_PASS: "night:pass",
   NIGHT_MARK_FOUND: "night:mark-found",
   NIGHT_MARK_WRONG: "night:mark-wrong",
+  DAY_CHECK: "day:check",
   DAY_RECOUNT_SUBMIT: "day:recount-submit",
   ROOM_NEXT_ROUND: "room:next-round",
   ROOM_REMATCH: "room:rematch",
@@ -223,11 +234,13 @@ export type RoomStatePayload = Room;
 /** Server -> client: this player's role for the current round, sent privately. */
 export type RoleAssignedPayload = RoleAssignment;
 
-/**
- * Client -> server: the Rêveur submits how many côté-Fée words they cited out loud during
- * their recount. Compared server-side against `DayState.fairyWords.length` to decide whether
- * the "tous les Éléments cités" bonus applies (see apps/server/src/game.ts submitRecount).
- */
-export interface DayRecountPayload {
-  citedCount: number;
+/** Client -> server, arbiter only: the three night actions. */
+export interface NightActionPayload {
+  wordNumber: number;
+}
+
+/** Client -> server, arbiter only: tick or untick one word of the recount. */
+export interface DayCheckPayload {
+  index: number;
+  checked: boolean;
 }

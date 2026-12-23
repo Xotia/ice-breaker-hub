@@ -583,8 +583,8 @@ maj: 2026-12-17
 
 ## Étape 18 — When I Dream : un seul arbitre, mots cachés au Rêveur
 
-- **Statut** : à faire, dans une session à part (demandé par Kévin le 2026-12-23,
-  après une partie à 5)
+- **Statut** : en cours (23/12) : code et tests écrits ; reste la partie manuelle
+  de Kévin (C9 à C12). Demandé après une partie à 5
 - **Échéance** : 28 décembre (gel de l'étape 10)
 - **Exigences** : E26
 - **Prérequis** : étape 13 terminée et commitée

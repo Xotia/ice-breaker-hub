@@ -22,7 +22,7 @@ import {
   type ResumeFailure,
   type Room,
 } from "@when-i-dream/shared";
-import { clearAllGames, endGame, forceEmptyRecount } from "./game.js";
+import { cancelRound, clearAllGames, endGame } from "./game.js";
 
 // Unambiguous charset: no 0/O or 1/I confusion when read aloud/shared.
 const CODE_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -104,6 +104,7 @@ export function createRoom(hostName: string): { room: Room; player: Player; toke
     status: "lobby",
     players: [host],
     dreamerId: null,
+    arbiterId: null,
     round: 0,
     readyPlayerIds: [],
     night: null,
@@ -164,6 +165,31 @@ export function findSession(socketId: string): { room: Room; playerId: string } 
   return { room, playerId: entry.playerId };
 }
 
+/** There is always a host among the players who have not left, an online one if possible. */
+function ensureHost(room: Room): void {
+  if (room.players.some((p) => p.isHost && p.connection !== "left")) return;
+  const host =
+    room.players.find((p) => p.connection === "online") ??
+    room.players.find((p) => p.connection !== "left");
+  if (!host) return;
+  for (const player of room.players) player.isHost = player === host;
+}
+
+/**
+ * Explicit « Quitter ». Mid-game, the seat stays (scores and table order) but the session is
+ * dropped; if the Dreamer quits during the night, the round is cancelled. Elsewhere the player
+ * is removed.
+ */
+export function quitRoom(playerId: string): Room | undefined {
+  const room = findRoomByPlayerId(playerId);
+  if (!room || room.status !== "in-progress") return removePlayer(playerId);
+  const player = room.players.find((p) => p.id === playerId)!;
+  purgePlayerSessions(playerId);
+  applyInGameLeft(room, player);
+  if (room.dreamerId === playerId) cancelRound(room);
+  return room;
+}
+
 /**
  * Resumes a session by secret token on a (possibly new) socket: rebinds socketIndex, sets
  * the player back to "online" with no pending grace. If another socket is already bound to
@@ -199,6 +225,7 @@ export function resumeSession(
   bindSocket(socketId, room.code, entry.playerId);
   player.connection = "online";
   player.graceEndsAt = null;
+  ensureHost(room);
   emptySince.delete(room.code);
 
   return { room, player, supersededSocketId };
@@ -221,7 +248,6 @@ export function removePlayer(playerId: string): Room | undefined {
 
   purgePlayerSessions(playerId);
 
-  const wasHost = removedPlayer.isHost;
   room.players.splice(removedIndex, 1);
 
   if (room.players.length === 0) {
@@ -229,33 +255,19 @@ export function removePlayer(playerId: string): Room | undefined {
     return undefined;
   }
 
-  const newHost = room.players[0];
-  if (wasHost && newHost) {
-    newHost.isHost = true;
-  }
+  ensureHost(room);
 
   return room;
 }
 
 /** Applies the "grace expired mid-game" transition (see docs/steps/08-polish.md's grace
  *  policy table): keeps the seat (never splices mid-game — would shift order-array
- *  indices), promotes a new host if needed, and auto-unsticks an unscored round if the
- *  dropped player was the Dreamer. Session tokens are deliberately NOT purged here: a
- *  "left" player is still allowed to resume later (their skipped Dreamer slot just isn't
- *  restored). */
+ *  indices) and promotes a new host if needed. Session tokens are deliberately NOT purged
+ *  here: a "left" player is still allowed to resume later. */
 function applyInGameLeft(room: Room, player: Player): void {
   player.connection = "left";
   player.graceEndsAt = null;
-
-  if (player.isHost) {
-    player.isHost = false;
-    const newHost = room.players.find((p) => p.connection === "online");
-    if (newHost) newHost.isHost = true;
-  }
-
-  if (room.dreamerId === player.id && room.day && !room.day.scored) {
-    forceEmptyRecount(room);
-  }
+  ensureHost(room);
 }
 
 /** Marks a socket's player as disconnected: starts the reconnection grace period without

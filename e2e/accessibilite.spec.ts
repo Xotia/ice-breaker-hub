@@ -345,17 +345,22 @@ test("Accessibilité : When I Dream", async ({ browser }) => {
   for (const page of pages) await page.getByTestId("role-ready-button").click();
   for (const page of pages) await expect(page.getByTestId("night-screen")).toBeVisible();
   await auditer(reveur, "nuit, Rêveur");
-  await auditer(esprits[0], "nuit, esprit");
-  await esprits[0].getByTestId("night-mark-found-button").click();
-  await auditer(esprits[0], "nuit, après un mot trouvé");
+  // Rêveur = l'hôte : Ben arbitre le premier mot, Chloé le suivant.
+  await auditer(pages[1], "nuit, arbitre");
+  await auditer(pages[2], "nuit, autre esprit");
+  await pages[1].getByTestId("night-mark-found-button").click();
+  await auditer(pages[2], "nuit, après un mot trouvé");
+  await pages[2].getByRole("button", { name: "Quitter la partie" }).click();
+  await auditer(pages[2], "confirmation de départ");
+  await pages[2].getByRole("button", { name: "Non" }).click();
   for (const page of pages) {
     await expect(page.getByTestId("day-screen")).toBeVisible({ timeout: 30_000 });
   }
   await auditer(reveur, "jour, récit du Rêveur");
-  await auditer(esprits[0], "jour, attente");
-  const mots = await reveur.locator(".day__word-list-item").count();
-  if (mots > 0) await reveur.getByTestId("day-recount-count-input").fill(String(mots));
-  await reveur.getByTestId("day-submit-recount-button").click();
+  await auditer(pages[2], "jour, arbitre qui coche");
+  await auditer(pages[1], "jour, attente");
+  await pages[2].getByRole("checkbox").click();
+  await pages[2].getByTestId("day-submit-recount-button").click();
   await expect(host.getByTestId("day-scores-section")).toBeVisible();
   await auditer(host, "jour, scores");
 });

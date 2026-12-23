@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { DayScreen } from "./components/DayScreen";
+import { ExitDoor } from "./components/ExitDoor";
 import { GameOverScreen } from "./components/GameOverScreen";
 import { HomeScreen } from "./components/HomeScreen";
 import { LobbyScreen } from "./components/LobbyScreen";
@@ -22,6 +23,7 @@ export default function App() {
     passWord,
     markWordFound,
     markWordWrong,
+    checkWord,
     submitRecount,
     nextRound,
     rematch,
@@ -48,7 +50,6 @@ export default function App() {
         isHost={isHost}
         error={error}
         onStart={startGame}
-        onLeave={leaveRoom}
         onForceDrop={forceDrop}
       />
     );
@@ -71,8 +72,9 @@ export default function App() {
     screen = (
       <DayScreen
         room={room}
-        role={role}
+        myId={playerId}
         isHost={isHost}
+        onCheckWord={checkWord}
         onSubmitRecount={submitRecount}
         onNextRound={nextRound}
         onForceDrop={forceDrop}
@@ -85,7 +87,6 @@ export default function App() {
         isHost={isHost}
         error={error}
         onRematch={rematch}
-        onLeave={leaveRoom}
       />
     );
   } else {
@@ -104,6 +105,7 @@ export default function App() {
             ← Retour aux jeux
           </button>
         )}
+        {room && <ExitDoor onQuit={leaveRoom} />}
         <h1 className="app__title">When I Dream</h1>
 
         {/* Keying on the screen identity remounts this wrapper on every screen switch, which

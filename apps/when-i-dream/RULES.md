@@ -96,25 +96,33 @@ Une manche se compose de deux phases : **Nuit** puis **Jour**.
 2. Une carte de Rêve est tirée et révèle 4 Éléments possibles ; un seul Élément est visible/actif
    pour cette manche (les esprits voient tous le même Élément).
 3. Le sablier de 2 minutes est lancé.
-4. Les esprits donnent chacun, à tour de rôle (ordre de table), **un indice d'un seul mot**
-   décrivant l'Élément actif :
+4. Pour chaque mot, **un seul esprit est l'arbitre**. L'application indique son nom : il
+   commence les indices, puis les autres esprits enchaînent à l'oral (ordre de table), chacun
+   avec **un indice d'un seul mot** décrivant l'Élément actif :
    - L'indice ne peut pas être dérivé du mot de l'Élément (même racine).
    - L'indice ne peut pas sonner comme l'Élément ni en être une traduction directe.
-   - Un esprit peut **passer son tour d'indice** via le bouton **"Passer le mot"** — aucune
-     pénalité, l'esprit suivant enchaîne immédiatement.
    - Il n'y a **aucune limite de temps individuelle** par indice : seul le sablier global de
      2 minutes contraint la manche.
 5. À tout moment, le Rêveur peut interrompre pour proposer une réponse (une seule proposition à
-   la fois) :
-   - Bonne réponse → la carte de Rêve/l'Élément est placé côté **Fée** (jaune).
-   - Mauvaise réponse → la carte est placée côté **Croquemitaine** (bleu).
-   - Si le temps s'écoule sans que le Rêveur ait deviné, la carte reste côté Croquemitaine.
-6. Ce cycle (indices → proposition du Rêveur) se répète jusqu'à épuisement du sablier.
+   la fois). L'arbitre seul a les trois boutons :
+   - **« Le Rêveur a trouvé ! »** → la carte est placée côté **Fée** (jaune).
+   - **« Mauvaise réponse »** → la carte est placée côté **Croquemitaine** (bleu).
+   - **« Passer le mot »** (le Rêveur dit « Je passe », ou le mot est abandonné) → la carte est
+     placée côté **Croquemitaine** et **un autre mot est tiré**.
+   - Si le temps s'écoule, la carte en cours est placée côté Croquemitaine.
+6. Chaque bouton tire un nouveau mot, et l'arbitre passe au joueur suivant (ordre de table,
+   jamais le Rêveur). Il ne recommence pas par le même d'une manche à l'autre. Un arbitre
+   déconnecté ou parti est remplacé par le suivant.
+
+Le Rêveur ne reçoit aucun mot de l'application pendant la Nuit et son récit.
 
 ### Phase de Jour
 
 1. Le Rêveur retire son masque et raconte son rêve à voix haute, en essayant de citer tous les
-   Éléments qu'il a devinés (placés côté Fée).
+   Éléments qu'il a devinés (placés côté Fée). Il ne voit pas la liste. Le dernier arbitre de la
+   Nuit coche les mots cités puis valide ; les autres esprits voient les coches en direct. La
+   liste est montrée au Rêveur avec les scores. Si aucun mot n'a été trouvé, l'arbitre
+   continue simplement.
 2. Les cartes Esprit sont révélées (chaque joueur montre son rôle).
 3. Les scores de la manche sont calculés (voir ci-dessous) puis ajoutés au score cumulé de la
    partie.
@@ -133,11 +141,19 @@ Une manche se compose de deux phases : **Nuit** puis **Jour**.
 
 ### Règles explicitement tranchées (aucune ambiguïté restante)
 
-- **Indice invalide** : aucune pénalité de score n'existe. Un indice jugé invalide par les
-  joueurs est simplement traité comme un mot passé (bouton "Passer le mot").
+- **Indice invalide** : aucune pénalité de score n'existe. Les joueurs le règlent à l'oral ;
+  l'arbitre peut passer le mot (bouton "Passer le mot").
 - **Limite de temps par indice** : il n'y en a pas. Seul le sablier de manche (2 minutes) compte.
 - **Égalité en fin de partie** : aucun mécanisme de départage. Si plusieurs joueurs terminent
   à égalité au score cumulé le plus élevé, la victoire est partagée entre eux.
+
+## Départs
+
+- Tous les écrans d'une partie ont une porte « Quitter la partie », avec confirmation.
+- Si le Rêveur quitte avant la fin de la Nuit, la manche est annulée, sans point. Une simple
+  coupure de son téléphone n'arrête rien.
+- Sous 4 joueurs, la manche en cours se termine, puis la partie s'arrête.
+- Un hôte parti est remplacé.
 
 ## Fin de partie
 
@@ -158,3 +174,7 @@ départagée — voir ci-dessus).
   mot" à prévoir), pas de limite de temps par indice, pas de départage en cas d'égalité finale.
 - 2026-08-01 — Mode d'usage de l'app tranché : compagnon de jeu en présentiel (indices donnés
   à voix haute, pas de saisie de texte pour les indices).
+- 2026-12-23 — Décisions de Kévin : un seul arbitre par mot, qui change à chaque mot ;
+  « Passer le mot » met le mot côté Croquemitaine et en tire un autre (il ne passe plus
+  seulement le tour d'indice, donné à l'oral) ; le Rêveur ne voit pas les mots pendant son
+  récit ; le dernier arbitre coche les mots cités (le Rêveur ne saisit plus de nombre).

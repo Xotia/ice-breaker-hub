@@ -28,7 +28,9 @@ export function RoleScreen({ room, role, onReady }: RoleScreenProps) {
 
   return (
     <div className="role">
-      {!role && <p className="role__loading">Attribution des rôles...</p>}
+      {!role && (
+        <p className="role__loading">En attente de ton rôle. Revenu en cours de manche, tu reprends à la suivante.</p>
+      )}
 
       {dreamer && (
         <p className="role__dreamer-announce">
@@ -83,7 +85,8 @@ export function RoleScreen({ room, role, onReady }: RoleScreenProps) {
       </button>
 
       <p className="role__ready-count" data-testid="role-ready-count">
-        {room.readyPlayerIds.length} / {room.players.length} joueurs prêts
+        {room.readyPlayerIds.length} /{" "}
+        {room.players.filter((p) => p.connection !== "left").length} joueurs prêts
       </p>
     </div>
   );

@@ -10,7 +10,6 @@ import type {
   ActionAck,
   CardSide,
   DayState,
-  ResolvedCard,
   Room,
   RoleAssignment,
   RoomError,
@@ -26,14 +25,14 @@ interface GameState {
   dreamerOrder: string[];
   assignments: Map<string, RoleAssignment>;
   usedDreamCardIds: Set<string>;
-  /** Table order of non-dreamer players for the current round (every one of them holds a
-   *  spirit role — see startRound). */
-  spiritOrder: string[];
-  activeSpiritIndex: number;
+  /** Players who already started a round as Dreamer. */
+  dreamedIds: Set<string>;
+  /** Last arbiter, kept from one round to the next so it is not always the same who starts. */
+  lastArbiterId: string | null;
   /** The word drawn for the current round's active (not yet resolved) dream element. */
   activeDreamWord: string;
   /** Every dream card resolved so far this round, in resolution order. */
-  resolvedCards: ResolvedCard[];
+  resolvedCards: { word: string; side: CardSide }[];
 }
 
 /** Result of resolveActiveCard (and the passWord/markWordFound/markWordWrong callers built on
@@ -45,15 +44,38 @@ export type GuessResult =
 
 const games = new Map<string, GameState>();
 const nightTimers = new Map<string, NodeJS.Timeout>();
+/** Never reset: an action from a previous round or game cannot match the current word. */
+let wordCounter = 0;
 
-/** Dreamer order filtered to players not currently "left" — recomputed live (not stored) so
- *  a mid-game departure removes them from future rounds without disturbing rounds already
- *  played. See docs/steps/08-polish.md #2. */
-function activeDreamerIds(room: Room, dreamerOrder: string[]): string[] {
-  return dreamerOrder.filter((id) => {
-    const player = room.players.find((p) => p.id === id);
-    return player !== undefined && player.connection !== "left";
-  });
+/** Next player, in table order, who has not dreamed yet and has not left. */
+function nextDreamerId(room: Room, game: GameState): string | undefined {
+  return game.dreamerOrder.find(
+    (id) => !game.dreamedIds.has(id) && connectionOf(room, id) !== "left",
+  );
+}
+
+function connectionOf(room: Room, playerId: string) {
+  return room.players.find((p) => p.id === playerId)?.connection ?? "left";
+}
+
+/** First spirit of the round after `afterId`, in table order: an online one, otherwise one
+ *  who may still come back. */
+function nextArbiterId(room: Room, game: GameState, afterId: string | null): string | null {
+  const order = game.dreamerOrder;
+  const start = order.indexOf(afterId ?? "");
+  const spirits = order
+    .map((_, i) => order[(start + 1 + i) % order.length]!)
+    .filter((id) => id !== room.dreamerId && game.assignments.has(id));
+  return (
+    spirits.find((id) => connectionOf(room, id) === "online") ??
+    spirits.find((id) => connectionOf(room, id) !== "left") ??
+    null
+  );
+}
+
+function setArbiter(room: Room, game: GameState, arbiterId: string | null): void {
+  room.arbiterId = arbiterId;
+  if (arbiterId) game.lastArbiterId = arbiterId;
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -76,8 +98,8 @@ export function initGame(room: Room): void {
     dreamerOrder: room.players.map((p) => p.id),
     assignments: new Map(),
     usedDreamCardIds: new Set(),
-    spiritOrder: [],
-    activeSpiritIndex: 0,
+    dreamedIds: new Set(),
+    lastArbiterId: null,
     activeDreamWord: "",
     resolvedCards: [],
   });
@@ -100,11 +122,11 @@ export function startRound(room: Room): Map<string, RoleAssignment> {
   // active player pool for spirit distribution — the seat is kept (never spliced), but they
   // no longer take a turn. Recomputed live so it naturally excludes anyone who left since
   // gameState.dreamerOrder was first built at initGame.
-  const activeDreamerOrder = activeDreamerIds(room, gameState.dreamerOrder);
-  const dreamerId = activeDreamerOrder[room.round - 1];
+  const dreamerId = nextDreamerId(room, gameState);
   if (!dreamerId) {
     throw new Error(`No dreamer defined for round ${room.round} in room ${room.code}.`);
   }
+  gameState.dreamedIds.add(dreamerId);
   room.dreamerId = dreamerId;
   room.readyPlayerIds = [];
   room.night = null;
@@ -137,10 +159,9 @@ export function startRound(room: Room): Map<string, RoleAssignment> {
   });
 
   gameState.assignments = assignments;
-  gameState.spiritOrder = otherPlayers.map((p) => p.id);
-  gameState.activeSpiritIndex = 0;
   gameState.activeDreamWord = dreamCard.word;
   gameState.resolvedCards = [];
+  setArbiter(room, gameState, nextArbiterId(room, gameState, gameState.lastArbiterId ?? dreamerId));
   return assignments;
 }
 
@@ -154,20 +175,18 @@ export function markReady(room: Room, playerId: string): void {
 /**
  * Starts the 2-minute Night phase: the server is the sole authority on time, broadcasting
  * only `endsAt` for clients to derive their own synchronized countdown from. Dream cards are
- * drawn in a chain — see resolveActiveCard, used by passWord/markWordFound/markWordWrong —
+ * drawn in a chain — see resolveWord, used by passWord/markWordFound/markWordWrong —
  * until the hourglass runs out, at which point finalizeNight lands any still-pending card côté
  * Croquemitaine.
  */
 export function startNight(room: Room, onExpire: () => void): void {
-  const gameState = games.get(room.code);
-  const firstSpirit = gameState?.spiritOrder[0];
-  if (!gameState || !firstSpirit) {
-    throw new Error(`startNight called without a valid spirit order for room ${room.code}.`);
+  if (!games.has(room.code)) {
+    throw new Error(`startNight called before initGame for room ${room.code}.`);
   }
 
   room.night = {
     endsAt: Date.now() + config.nightDurationMs,
-    activeSpiritId: firstSpirit,
+    wordNumber: ++wordCounter,
     resolvedCards: [],
     ended: false,
   };
@@ -192,9 +211,8 @@ function finalizeNight(room: Room, onExpire: () => void, resolvePendingCard: boo
   }
 
   if (resolvePendingCard) {
-    const pending: ResolvedCard = { word: gameState.activeDreamWord, side: "boogeyman" };
-    gameState.resolvedCards.push(pending);
-    room.night.resolvedCards.push(pending);
+    gameState.resolvedCards.push({ word: gameState.activeDreamWord, side: "boogeyman" });
+    room.night.resolvedCards.push({ side: "boogeyman" });
   }
 
   room.night.ended = true;
@@ -204,33 +222,48 @@ function finalizeNight(room: Room, onExpire: () => void, resolvePendingCard: boo
 }
 
 function buildDayState(gameState: GameState): DayState {
-  const revealedRoles: Record<string, RoleAssignment> = {};
+  const revealedRoles: DayState["revealedRoles"] = {};
   for (const [playerId, assignment] of gameState.assignments) {
-    revealedRoles[playerId] = assignment;
+    revealedRoles[playerId] = assignment.role;
   }
   const fairyWords = gameState.resolvedCards
     .filter((card) => card.side === "fairy")
     .map((card) => card.word);
 
-  return { revealedRoles, fairyWords, scored: false, roundScores: null };
+  return {
+    revealedRoles,
+    fairyWords,
+    checkedIndexes: [],
+    cancelled: false,
+    scored: false,
+    roundScores: null,
+  };
 }
 
 /**
- * Resolves the current active dream card to the given side, draws a fresh card if the round
- * isn't over, and rebuilds every non-dreamer's private assignment with the new word. Shared by
- * `passWord` (côté Croquemitaine, word abandoned), `markWordFound` (côté Fée, spoken answer
- * confirmed correct) and `markWordWrong` (côté Croquemitaine, spoken answer confirmed wrong).
- * If the hourglass has already run out, this ends the Night phase immediately instead of
- * drawing a new card. Callers are responsible for any turn-rotation on top of this.
+ * The three night actions. Only the arbiter may act, and only on the current word: a double
+ * or late tap carries an old number and is ignored. Resolves the word to `side`, then draws
+ * the next word and hands it to the next arbiter — unless the hourglass has run out.
  */
-function resolveActiveCard(room: Room, gameState: GameState, side: CardSide): GuessResult {
-  if (!room.night) {
+function resolveWord(
+  room: Room,
+  playerId: string,
+  wordNumber: number,
+  side: CardSide,
+): GuessResult {
+  const gameState = games.get(room.code);
+  if (!gameState || !room.night || room.night.ended) {
     return { error: "La phase de Nuit n'est pas en cours." };
   }
+  if (wordNumber !== room.night.wordNumber) {
+    return { ok: true };
+  }
+  if (playerId !== room.arbiterId) {
+    return { error: "Seul l'arbitre du mot peut faire cela." };
+  }
 
-  const resolved: ResolvedCard = { word: gameState.activeDreamWord, side };
-  gameState.resolvedCards.push(resolved);
-  room.night.resolvedCards.push(resolved);
+  gameState.resolvedCards.push({ word: gameState.activeDreamWord, side });
+  room.night.resolvedCards.push({ side });
 
   if (Date.now() >= room.night.endsAt) {
     // The card was already resolved above — don't land a second (nonexistent) pending card.
@@ -241,6 +274,8 @@ function resolveActiveCard(room: Room, gameState: GameState, side: CardSide): Gu
   const dreamCard = drawDreamCard(gameState.usedDreamCardIds);
   gameState.usedDreamCardIds.add(dreamCard.id);
   gameState.activeDreamWord = dreamCard.word;
+  room.night.wordNumber = ++wordCounter;
+  setArbiter(room, gameState, nextArbiterId(room, gameState, room.arbiterId));
 
   const updatedAssignments = new Map<string, RoleAssignment>();
   for (const [spiritPlayerId, assignment] of gameState.assignments) {
@@ -253,95 +288,60 @@ function resolveActiveCard(room: Room, gameState: GameState, side: CardSide): Gu
   return { ok: true, updatedAssignments };
 }
 
-/**
- * Advances the "tour d'indice" to the next spirit — the word is considered abandoned unfound,
- * so (unlike before) this also resolves the current dream card côté Croquemitaine and draws a
- * fresh one via `resolveActiveCard`, in addition to rotating the turn. Still gated to the
- * currently active spirit only.
- */
-export function passWord(room: Room, playerId: string): GuessResult {
-  const gameState = games.get(room.code);
-  if (!gameState || !room.night || room.night.ended) {
-    return { error: "La phase de Nuit n'est pas en cours." };
-  }
-  if (playerId !== room.night.activeSpiritId) {
-    return { error: "Ce n'est pas ton tour." };
-  }
-
-  const result = resolveActiveCard(room, gameState, "boogeyman");
-  if ("error" in result) {
-    return result;
-  }
-
-  // Night may have just ended inside resolveActiveCard (hourglass expired) — only rotate the
-  // turn if it's still open.
-  if (room.night && !room.night.ended) {
-    gameState.activeSpiritIndex =
-      (gameState.activeSpiritIndex + 1) % gameState.spiritOrder.length;
-    const nextSpirit = gameState.spiritOrder[gameState.activeSpiritIndex];
-    if (!nextSpirit) {
-      return { error: "Aucun esprit suivant." };
-    }
-    room.night.activeSpiritId = nextSpirit;
-  }
-
-  return result;
+/** « Passer le mot » : the word goes côté Croquemitaine and another one is drawn. */
+export function passWord(room: Room, playerId: string, wordNumber: number): GuessResult {
+  return resolveWord(room, playerId, wordNumber, "boogeyman");
 }
 
-/**
- * Any non-dreamer spirit reports that the blindfolded Rêveur just spoke the correct answer out
- * loud. Resolves the current dream card côté Fée via `resolveActiveCard`. Does not rotate the
- * "tour d'indice" — that's independent of who reports the outcome.
- */
-export function markWordFound(room: Room, playerId: string): GuessResult {
-  const gameState = games.get(room.code);
-  if (!gameState || !room.night || room.night.ended) {
-    return { error: "La phase de Nuit n'est pas en cours." };
-  }
-  if (playerId === room.dreamerId) {
-    return { error: "Le Rêveur ne peut pas signaler sa propre réponse." };
-  }
-  return resolveActiveCard(room, gameState, "fairy");
+export function markWordFound(room: Room, playerId: string, wordNumber: number): GuessResult {
+  return resolveWord(room, playerId, wordNumber, "fairy");
 }
 
-/**
- * Any non-dreamer spirit reports that the blindfolded Rêveur just spoke a wrong answer out
- * loud. Resolves the current dream card côté Croquemitaine via `resolveActiveCard`. Does not
- * rotate the "tour d'indice".
- */
-export function markWordWrong(room: Room, playerId: string): GuessResult {
-  const gameState = games.get(room.code);
-  if (!gameState || !room.night || room.night.ended) {
-    return { error: "La phase de Nuit n'est pas en cours." };
-  }
-  if (playerId === room.dreamerId) {
-    return { error: "Le Rêveur ne peut pas signaler sa propre réponse." };
-  }
-  return resolveActiveCard(room, gameState, "boogeyman");
+export function markWordWrong(room: Room, playerId: string, wordNumber: number): GuessResult {
+  return resolveWord(room, playerId, wordNumber, "boogeyman");
 }
 
-/**
- * The Rêveur submits the recount: how many côté-Fée words they cited out loud while telling
- * their dream. Computes every player's round score (see scoring.ts) and applies it to
- * `room.scores`.
- */
-export function submitRecount(room: Room, playerId: string, citedCount: number): ActionAck {
-  const gameState = games.get(room.code);
-  if (!gameState || !room.day) {
+/** The arbiter ticks (or unticks) a word cited by the Dreamer. */
+export function setWordChecked(
+  room: Room,
+  playerId: string,
+  index: number,
+  checked: boolean,
+): ActionAck {
+  if (!room.day || room.day.scored) {
+    return { error: "Aucun récit en cours." };
+  }
+  if (playerId !== room.arbiterId) {
+    return { error: "Seul l'arbitre peut cocher les mots." };
+  }
+  if (!Number.isInteger(index) || index < 0 || index >= room.day.fairyWords.length) {
+    return { error: "Ce mot n'existe pas." };
+  }
+  const others = room.day.checkedIndexes.filter((i) => i !== index);
+  room.day.checkedIndexes = checked ? [...others, index] : others;
+  return { ok: true };
+}
+
+/** The arbiter validates the recount: scores are computed from the ticked words. */
+export function submitRecount(room: Room, playerId: string): ActionAck {
+  if (!room.day) {
     return { error: "La phase de Jour n'est pas en cours." };
   }
-  if (playerId !== room.dreamerId) {
-    return { error: "Seul le Rêveur peut valider le récit." };
+  if (playerId !== room.arbiterId) {
+    return { error: "Seul l'arbitre peut valider le récit." };
   }
   if (room.day.scored) {
     return { error: "Le score de cette manche a déjà été calculé." };
   }
+  scoreRound(room);
+  return { ok: true };
+}
 
-  const { fairyWords } = room.day;
-  if (!Number.isInteger(citedCount) || citedCount < 0 || citedCount > fairyWords.length) {
-    return { error: "Le nombre de mots cités est invalide." };
-  }
-  const allRecounted = fairyWords.length > 0 && citedCount === fairyWords.length;
+function scoreRound(room: Room): void {
+  const gameState = games.get(room.code);
+  if (!gameState || !room.day) return;
+  const { fairyWords, checkedIndexes } = room.day;
+  const allRecounted = fairyWords.length > 0 && checkedIndexes.length === fairyWords.length;
   const fairyCount = gameState.resolvedCards.filter((card) => card.side === "fairy").length;
   const boogeymanCount = gameState.resolvedCards.filter((card) => card.side === "boogeyman").length;
 
@@ -358,22 +358,67 @@ export function submitRecount(room: Room, playerId: string, citedCount: number):
 
   room.day.scored = true;
   room.day.roundScores = roundScores;
-  return { ok: true };
+}
+
+/** The Dreamer quit before the end of the night: the round stops there, without points. */
+export function cancelRound(room: Room): void {
+  const gameState = games.get(room.code);
+  if (!gameState || room.day) return;
+  clearNightTimer(room.code);
+  room.night = {
+    endsAt: Date.now(),
+    wordNumber: room.night?.wordNumber ?? 0,
+    resolvedCards: room.night?.resolvedCards ?? [],
+    ended: true,
+  };
+  room.day = { ...buildDayState(gameState), cancelled: true, scored: true, roundScores: {} };
 }
 
 /**
- * Moves the room on to the next round: bumps `room.round` and re-runs startRound, unless every
- * player has already been Dreamer once — in that case the game ends and this returns null
- * instead (see RULES.md "Fin de partie": one round per player, no round beyond that).
+ * Called after every change of the room (including departures and disconnections), so that no
+ * round waits for someone who is not there: hands the arbitration to the next online spirit,
+ * starts the night once everyone present is ready, and scores a recount nobody can validate.
+ */
+export function settleRound(room: Room, onNightExpire: () => void): void {
+  const gameState = games.get(room.code);
+  if (!gameState || room.status !== "in-progress") return;
+
+  if (!room.day?.scored) {
+    const current = room.arbiterId;
+    if (!current || connectionOf(room, current) !== "online") {
+      const next = nextArbiterId(room, gameState, current ?? gameState.lastArbiterId);
+      // Nobody online: the absent arbiter keeps the role, unless they are gone for good.
+      if (!current || connectionOf(room, current) === "left") setArbiter(room, gameState, next);
+      else if (next && connectionOf(room, next) === "online") setArbiter(room, gameState, next);
+    }
+  }
+  if (!room.night && isReadyToStartNight(room)) {
+    startNight(room, onNightExpire);
+  }
+  if (room.day && !room.day.scored && !room.arbiterId) {
+    scoreRound(room);
+  }
+}
+
+/** What one player may receive: the Dreamer gets no word until the round is scored. */
+export function viewFor(room: Room, playerId: string): Room {
+  if (playerId !== room.dreamerId || !room.day || room.day.scored) return room;
+  return { ...room, day: { ...room.day, fairyWords: [], checkedIndexes: [] } };
+}
+
+/**
+ * Moves the room on to the next round, unless every present player has already been Dreamer or
+ * fewer than MIN_PLAYERS remain — the game then ends and this returns null (see RULES.md "Fin
+ * de partie").
  */
 export function advanceRound(room: Room): Map<string, RoleAssignment> | null {
   const gameState = games.get(room.code);
-  const activeDreamerCount = gameState ? activeDreamerIds(room, gameState.dreamerOrder).length : 0;
   const activePlayerCount = room.players.filter((p) => p.connection !== "left").length;
 
-  if (room.round + 1 > activeDreamerCount || activePlayerCount < MIN_PLAYERS) {
+  if (!gameState || !nextDreamerId(room, gameState) || activePlayerCount < MIN_PLAYERS) {
     room.status = "finished";
     room.dreamerId = null;
+    room.arbiterId = null;
     room.night = null;
     room.day = null;
     clearNightTimer(room.code);
@@ -405,56 +450,16 @@ export function getAssignment(code: string, playerId: string): RoleAssignment | 
   return gameState.assignments.get(playerId) ?? null;
 }
 
-/**
- * Reconnection policy (docs/steps/08-polish.md #2): grace protects the seat, not turn
- * control. If the disconnecting player was the active spirit, immediately hand the "tour
- * d'indice" to the next "online" spirit — a free pass, no penalty, turn control never waits
- * on a grace period. No-op if the player wasn't the active spirit, or no spirit has an
- * "online" teammate to hand off to (leaves activeSpiritId as-is).
- */
-export function skipActiveSpirit(room: Room, playerId: string): void {
-  const gameState = games.get(room.code);
-  if (!gameState || !room.night || room.night.ended) return;
-  if (room.night.activeSpiritId !== playerId) return;
-
-  const order = gameState.spiritOrder;
-  if (order.length === 0) return;
-
-  let index = gameState.activeSpiritIndex;
-  for (let i = 0; i < order.length; i++) {
-    index = (index + 1) % order.length;
-    const candidateId = order[index];
-    const candidate = candidateId ? room.players.find((p) => p.id === candidateId) : undefined;
-    if (candidate && candidate.connection === "online") {
-      gameState.activeSpiritIndex = index;
-      room.night.activeSpiritId = candidate.id;
-      return;
-    }
-  }
-  // No "online" spirit to hand off to — leave activeSpiritId pointing at the disconnected
-  // player; they'll get it back for free once they resume.
-}
-
-/**
- * Auto-unsticks a round when the Dreamer's grace period expires mid-Day without them having
- * submitted a recount: submits a recount of 0 cited words on their behalf. Verified against
- * computeRoundScores (scoring.ts): `allRecounted` requires `fairyWords.length > 0 &&
- * citedCount === fairyWords.length`, so `citedCount = 0` only ever satisfies that when
- * fairyWords is itself empty — in which case the dreamer bonus is gated off separately by
- * `fairyCount > 0` anyway. A forced 0-count recount can never award a false bonus.
- */
-export function forceEmptyRecount(room: Room): void {
-  if (!room.day || room.day.scored || !room.dreamerId) return;
-  submitRecount(room, room.dreamerId, 0);
-}
-
 /** PLAYER_READY / start-game gate (docs/steps/08-polish.md #2): fires when every "online"
- *  player is ready AND no player is "reconnecting" — a player mid-grace-period shouldn't be
- *  silently skipped into a round they never saw. */
+ *  player of the round is ready AND none is "reconnecting" — a player mid-grace-period
+ *  shouldn't be silently skipped into a round they never saw. A player back without a role
+ *  has nothing to be ready for. */
 export function isReadyToStartNight(room: Room): boolean {
-  const onlinePlayers = room.players.filter((p) => p.connection === "online");
+  const assignments = games.get(room.code)?.assignments;
+  const players = room.players.filter((p) => assignments?.has(p.id));
+  const onlinePlayers = players.filter((p) => p.connection === "online");
   if (onlinePlayers.length === 0) return false;
-  if (room.players.some((p) => p.connection === "reconnecting")) return false;
+  if (players.some((p) => p.connection === "reconnecting")) return false;
   return onlinePlayers.every((p) => room.readyPlayerIds.includes(p.id));
 }
 
