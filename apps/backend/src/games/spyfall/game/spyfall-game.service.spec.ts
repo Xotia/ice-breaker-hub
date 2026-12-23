@@ -15,7 +15,13 @@ function createFixture(
   phase = SpyfallPhase.VOTE,
 ) {
   const round = { id: 'R', gameId: 'G', phase, location: 'Plage' };
-  const game = { id: 'G', sessionId: 'S', status: phase };
+  const game = {
+    id: 'G',
+    sessionId: 'S',
+    status: phase,
+    currentRoundNumber: 1,
+    discussionMinutes: null as number | null,
+  };
   const points = new Map<string, number>();
 
   const roundRepo = {
@@ -139,5 +145,49 @@ describe('SpyfallGameService — vote', () => {
       BadRequestException,
     );
     expect(points.size).toBe(0);
+  });
+});
+
+describe('SpyfallGameService — chrono', () => {
+  it.each([null, 3, 5, 8, 10])('accepte %s en salle d’attente', async (min) => {
+    const { service, game } = createFixture([]);
+    game.currentRoundNumber = 0;
+
+    await expect(service.setDiscussionMinutes('S', min)).resolves.toBe(min);
+    expect(game.discussionMinutes).toBe(min);
+  });
+
+  it.each([0, 4, -5, 600, '5', undefined])('refuse %p', async (minutes) => {
+    const { service, game } = createFixture([]);
+    game.currentRoundNumber = 0;
+
+    await expect(service.setDiscussionMinutes('S', minutes)).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(game.discussionMinutes).toBeNull();
+  });
+
+  it('refuse un réglage une fois la partie lancée', async () => {
+    const { service, game } = createFixture([]);
+
+    await expect(service.setDiscussionMinutes('S', 5)).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(game.discussionMinutes).toBeNull();
+  });
+
+  it('sans chrono, la discussion n’a pas d’échéance ; sinon elle en a une', async () => {
+    const sans = createFixture([], SpyfallPhase.ROLE_REVEAL);
+    await expect(sans.service.startDiscussion('R')).resolves.toMatchObject({
+      phaseEndsAt: null,
+    });
+
+    const avec = createFixture([], SpyfallPhase.ROLE_REVEAL);
+    avec.game.discussionMinutes = 3;
+    const avant = Date.now();
+    const round = await avec.service.startDiscussion('R');
+    expect(round.phaseEndsAt!.getTime()).toBeGreaterThanOrEqual(
+      avant + 180_000,
+    );
   });
 });

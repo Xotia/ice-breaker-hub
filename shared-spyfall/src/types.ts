@@ -41,6 +41,14 @@ export enum SpyfallPhase {
 // Types spécifiques Spyfall
 // ---------------------------------------------------------------------------
 
+/** Durées de chrono proposées à l'hôte, en minutes ; `null` : sans chrono. */
+export const SPYFALL_CHRONO_MINUTES: readonly number[] = [3, 5, 8, 10];
+
+/** Réglage de la partie, fait par l'hôte en salle d'attente. */
+export interface ISpyfallConfig {
+  discussionMinutes: number | null;
+}
+
 /** État global d'une partie (une par session). */
 export interface ISpyfallGame {
   id: string;

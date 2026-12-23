@@ -17,6 +17,7 @@ import InvitePanel from '../../../hub/InvitePanel';
 import { useGameStore } from '../store/gameStore';
 import { useSocketEvents } from '../hooks/useSocketEvents';
 import PlayerList from '../components/PlayerList';
+import TimerSetting from '../components/TimerSetting';
 import ErrorBanner from '../components/ErrorBanner';
 import GameEndedScreen from '../components/GameEndedScreen';
 
@@ -29,6 +30,7 @@ export default function LobbyPage() {
 
   const players = useGameStore((s) => s.players);
   const isHost = useGameStore((s) => s.isHost);
+  const discussionMinutes = useGameStore((s) => s.discussionMinutes);
   const round = useGameStore((s) => s.round);
   const gameEnded = useGameStore((s) => s.gameEnded);
   const hostNotice = useGameStore((s) => s.hostNotice);
@@ -90,6 +92,8 @@ export default function LobbyPage() {
         </span>
         <PlayerList players={players} currentPlayerId={playerId} />
       </section>
+
+      <TimerSetting minutes={discussionMinutes} isHost={isHost} />
 
       {isHost ? (
         <section className="card">

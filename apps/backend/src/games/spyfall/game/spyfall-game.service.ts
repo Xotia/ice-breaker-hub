@@ -6,7 +6,12 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
-import { ISpyfallRole, ISpyfallScore, SpyfallPhase } from '@spyfall/shared';
+import {
+  ISpyfallRole,
+  ISpyfallScore,
+  SPYFALL_CHRONO_MINUTES,
+  SpyfallPhase,
+} from '@spyfall/shared';
 import { PlayerService } from '../../../auth/player/player.service';
 import { SpyfallGame } from '../entities/spyfall-game.entity';
 import { SpyfallRound } from '../entities/spyfall-round.entity';
@@ -14,7 +19,7 @@ import { SpyfallRole } from '../entities/spyfall-role.entity';
 import { SpyfallVote } from '../entities/spyfall-vote.entity';
 import { SpyfallScore } from '../entities/spyfall-score.entity';
 import { SPYFALL_LOCATIONS } from '../data/spyfall-locations';
-import { DISCUSSION_DURATION_MS, MIN_PLAYERS } from './spyfall.constants';
+import { DISCUSSION_OVERRIDE_MS, MIN_PLAYERS } from './spyfall.constants';
 import {
   assignRoles,
   departureEffect,
@@ -98,6 +103,28 @@ export class SpyfallGameService {
       status: SpyfallPhase.LOBBY,
     });
     return this.gameRepository.save(game);
+  }
+
+  /**
+   * Enregistre le chrono choisi (`null` : sans chrono), pour toutes les manches.
+   * Refusé hors des durées proposées, ou une fois la première manche lancée.
+   */
+  async setDiscussionMinutes(
+    sessionId: string,
+    minutes: unknown,
+  ): Promise<number | null> {
+    const allowed =
+      minutes === null ||
+      (typeof minutes === 'number' && SPYFALL_CHRONO_MINUTES.includes(minutes));
+    if (!allowed) {
+      throw new BadRequestException('Durée de chrono non proposée');
+    }
+    const game = await this.getOrCreateGame(sessionId);
+    if (game.currentRoundNumber > 0) {
+      throw new BadRequestException("Le chrono se règle en salle d'attente");
+    }
+    await this.gameRepository.update(game.id, { discussionMinutes: minutes });
+    return minutes;
   }
 
   /**
@@ -195,11 +222,20 @@ export class SpyfallGameService {
     };
   }
 
-  /** Passe la manche en phase DISCUSSION et fixe l'échéance serveur du timer. */
+  /**
+   * Passe la manche en phase DISCUSSION ; fixe l'échéance serveur du chrono s'il
+   * y en a un.
+   */
   async startDiscussion(roundId: string): Promise<SpyfallRound> {
     const round = await this.getRoundOrThrow(roundId);
     this.assertPhase(round, SpyfallPhase.ROLE_REVEAL);
-    const phaseEndsAt = new Date(Date.now() + DISCUSSION_DURATION_MS);
+    const game = await this.gameRepository.findOne({
+      where: { id: round.gameId },
+    });
+    const minutes = game?.discussionMinutes ?? null;
+    const phaseEndsAt = minutes
+      ? new Date(Date.now() + (DISCUSSION_OVERRIDE_MS ?? minutes * 60_000))
+      : null;
 
     await this.roundRepository.update(roundId, {
       phase: SpyfallPhase.DISCUSSION,
@@ -212,7 +248,7 @@ export class SpyfallGameService {
     return this.getRoundOrThrow(roundId);
   }
 
-  /** Passe la manche en phase VOTE (typiquement à l'expiration du timer). */
+  /** Passe la manche en phase VOTE (fin du chrono, ou décision de l'hôte). */
   async startVote(roundId: string): Promise<SpyfallRound> {
     const round = await this.getRoundOrThrow(roundId);
     this.assertPhase(round, SpyfallPhase.DISCUSSION);
@@ -384,7 +420,7 @@ export class SpyfallGameService {
   }
 
   /**
-   * Termine la phase bonus sans devinette (imposteur déconnecté) : passe en
+   * Termine la phase bonus sans devinette (hôte, ou imposteur parti) : passe en
    * ROUND_RESULTS sans attribuer de point bonus.
    */
   async skipBonusGuess(roundId: string): Promise<void> {

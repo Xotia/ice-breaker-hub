@@ -89,7 +89,7 @@ export default function RoundReveal({ round, roles, players, voteResult }: Props
             <div className="role-field">
               <span className="field-label">Tentative bonus de l'imposteur</span>
               {!bonusAttempted ? (
-                <p className="reveal-bonus">Aucune tentative (imposteur absent).</p>
+                <p className="reveal-bonus">Aucune tentative : la devinette a été passée.</p>
               ) : bonusCorrect ? (
                 <p className="reveal-bonus vote-result-win">
                   ✅ Lieu deviné (« {round.guessedLocation} ») : +1 point bonus.

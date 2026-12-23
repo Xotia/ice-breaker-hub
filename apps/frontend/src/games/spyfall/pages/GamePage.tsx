@@ -2,7 +2,7 @@
 //
 // Machine à états (phases pilotées par le serveur) :
 //   ROLE_REVEAL → chaque joueur découvre son rôle ; l'hôte lance la discussion.
-//   DISCUSSION  → compte à rebours 5 min (dérivé de `phaseEndsAt`) + rôle rappelé.
+//   DISCUSSION  → rôle rappelé, chrono s'il est réglé ; l'hôte peut passer au vote.
 //   VOTE        → grille de vote ; résolution auto (tous ont voté) ou par l'hôte.
 //   BONUS_GUESS → imposteur désigné seulement : résultat du vote + sa devinette.
 //   ROUND_RESULTS → révélation de manche (écran dédié à l'étape 10).
@@ -25,6 +25,7 @@ import { useSocketEvents } from '../hooks/useSocketEvents';
 import PlayerList from '../components/PlayerList';
 import RoleCard from '../components/RoleCard';
 import Timer from '../components/Timer';
+import HostAction from '../components/HostAction';
 import VotePanel from '../components/VotePanel';
 import VoteResult from '../components/VoteResult';
 import BonusGuessPanel from '../components/BonusGuessPanel';
@@ -135,7 +136,9 @@ export default function GamePage() {
       />
       <div className="game-header">
         <h1>Manche {round.roundNumber}</h1>
-        {phase === SpyfallPhase.DISCUSSION && <Timer phaseEndsAt={round.phaseEndsAt} />}
+        {phase === SpyfallPhase.DISCUSSION && round.phaseEndsAt && (
+          <Timer phaseEndsAt={round.phaseEndsAt} />
+        )}
       </div>
 
       <RoleCard role={myRole} />
@@ -157,8 +160,20 @@ export default function GamePage() {
           <span className="field-label">Joueurs ({players.length})</span>
           <PlayerList players={players} currentPlayerId={playerId} />
           <p className="hint">
-            Discutez pour démasquer l'imposteur. Le vote démarre à la fin du chrono.
+            Discutez pour démasquer l'imposteur.{' '}
+            {round.phaseEndsAt
+              ? "Le vote démarre à la fin du chrono, ou quand l'hôte le décide."
+              : "L'hôte ouvre le vote quand la discussion est finie."}
           </p>
+          {isHost && (
+            <HostAction
+              label="Passer au vote"
+              title="Passer au vote ?"
+              message="La discussion s'arrête pour tout le monde."
+              confirmLabel="Oui, voter"
+              onConfirm={() => socket.emit(SpyfallEvents.START_VOTE, { roundId: round.id })}
+            />
+          )}
         </section>
       )}
 
@@ -180,6 +195,15 @@ export default function GamePage() {
             roundId={round.id}
             locations={locations}
           />
+          {isHost && (
+            <HostAction
+              label="Passer la devinette"
+              title="Passer la devinette ?"
+              message="La manche se termine sans point bonus pour l'imposteur."
+              confirmLabel="Oui, passer"
+              onConfirm={() => socket.emit(SpyfallEvents.SKIP_GUESS, { roundId: round.id })}
+            />
+          )}
         </>
       )}
 

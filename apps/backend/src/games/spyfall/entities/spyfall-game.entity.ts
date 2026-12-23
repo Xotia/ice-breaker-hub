@@ -26,6 +26,10 @@ export class SpyfallGame {
   @Column({ type: 'text', default: SpyfallPhase.LOBBY })
   status: SpyfallPhase;
 
+  /** Chrono de discussion réglé par l'hôte ; `null` : sans chrono. */
+  @Column({ type: 'integer', nullable: true, default: null })
+  discussionMinutes: number | null;
+
   // Session partagée (une partie Spyfall pour une session).
   @OneToOne(() => Session)
   @JoinColumn({ name: 'sessionId' })

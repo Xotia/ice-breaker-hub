@@ -23,7 +23,7 @@ export default defineConfig({
   webServer: {
     command: "node apps/backend/dist/main.js",
     url: `http://127.0.0.1:${PORT}/health`,
-    // Discussion de Spyfall raccourcie à 8 s : le vote s'ouvre sans attendre 5 min.
+    // Chrono de Spyfall, quand l'hôte en choisit un, raccourci à 8 s.
     env: {
       PORT: String(PORT),
       PUBLIC_PORT: String(PUBLIC_PORT),

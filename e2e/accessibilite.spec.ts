@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
-import { openLobby, openPhone, test, trouverImposteur } from "./players";
+import { openLobby, openPhone, test, passerAuVote, trouverImposteur } from "./players";
 
 // Audit WCAG 2 A et AA des écrans principaux, en 375 px (config de la suite).
 // 127.0.0.2 reste sur la machine mais n'est pas tenu pour « local » par le
@@ -126,8 +126,9 @@ test("Accessibilité : Spyfall", async ({ browser }) => {
   const imposteur = await trouverImposteur(pages);
   await bouton(host, "Démarrer la discussion").click();
   await auditer(host, "discussion");
+  await passerAuVote(host);
   for (const page of pages) {
-    await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible();
   }
   await auditer(host, "vote");
   for (const [i, page] of pages.entries()) {

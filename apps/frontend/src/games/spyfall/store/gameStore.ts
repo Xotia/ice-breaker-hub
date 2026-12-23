@@ -32,6 +32,8 @@ interface GameStore {
   session: ISession | null;
   players: IPlayer[];
   isHost: boolean;
+  /** Chrono réglé par l'hôte ; `null` : sans chrono. */
+  discussionMinutes: number | null;
 
   // --- Manche en cours ---
   game: ISpyfallGame | null;
@@ -59,6 +61,7 @@ interface GameStore {
   setSession: (session: ISession | null) => void;
   setPlayers: (players: IPlayer[]) => void;
   setIsHost: (isHost: boolean) => void;
+  setDiscussionMinutes: (discussionMinutes: number | null) => void;
   setGame: (game: ISpyfallGame | null) => void;
   setRound: (round: ISpyfallRound | null) => void;
   setMyRole: (role: ISpyfallRole | null) => void;
@@ -97,6 +100,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   session: null,
   players: [],
   isHost: false,
+  discussionMinutes: null,
   ...initialGameState,
   scores: [],
   gameEnded: null,
@@ -106,6 +110,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setSession: (session) => set({ session }),
   setPlayers: (players) => set({ players }),
   setIsHost: (isHost) => set({ isHost }),
+  setDiscussionMinutes: (discussionMinutes) => set({ discussionMinutes }),
   setGame: (game) => set({ game }),
   setRound: (round) => set({ round }),
   setMyRole: (myRole) => set({ myRole }),
@@ -146,6 +151,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       session: null,
       players: [],
       isHost: false,
+      discussionMinutes: null,
       ...initialGameState,
       scores: [],
       gameEnded: null,

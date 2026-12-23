@@ -10,6 +10,7 @@ import {
   SpyfallPhase,
   type IPlayer,
   type ISession,
+  type ISpyfallConfig,
   type ISpyfallGameEnded,
   type ISpyfallRole,
   type ISpyfallRound,
@@ -72,6 +73,10 @@ export function useSocketEvents(): void {
       store().setSession(session);
       store().setPlayers(players);
       store().setIsHost(isHost);
+    };
+
+    const onConfigUpdated = ({ discussionMinutes }: ISpyfallConfig) => {
+      store().setDiscussionMinutes(discussionMinutes);
     };
 
     const onPlayerJoined = ({ players }: PlayerJoinedPayload) => {
@@ -152,6 +157,7 @@ export function useSocketEvents(): void {
     };
 
     socket.on(SpyfallEvents.GAME_STATE_SYNC, onGameStateSync);
+    socket.on(SpyfallEvents.CONFIG_UPDATED, onConfigUpdated);
     socket.on(SpyfallEvents.PLAYER_JOINED, onPlayerJoined);
     socket.on(SpyfallEvents.PLAYER_LEFT, onPlayerLeft);
     socket.on(SpyfallEvents.PLAYERS_UPDATED, onPlayersUpdated);
@@ -168,6 +174,7 @@ export function useSocketEvents(): void {
 
     return () => {
       socket.off(SpyfallEvents.GAME_STATE_SYNC, onGameStateSync);
+      socket.off(SpyfallEvents.CONFIG_UPDATED, onConfigUpdated);
       socket.off(SpyfallEvents.PLAYER_JOINED, onPlayerJoined);
       socket.off(SpyfallEvents.PLAYER_LEFT, onPlayerLeft);
       socket.off(SpyfallEvents.PLAYERS_UPDATED, onPlayersUpdated);

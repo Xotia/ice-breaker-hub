@@ -3,7 +3,7 @@ import { expect, type Browser, type Page } from "@playwright/test";
 import { QRCodeSVG } from "qrcode.react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { openPhone, test } from "./players";
+import { openPhone, passerAuVote, test } from "./players";
 
 // Le même serveur que le reste de la suite : port local 3100, port public 3101
 // (voir playwright.config.ts). Chromium accepte le cookie `Secure` en http sur
@@ -117,8 +117,9 @@ test("Spyfall à travers le portail, invitation suivie comprise", async ({ brows
   await expect(host.getByText("Joueurs (3)")).toBeVisible();
   await host.getByRole("button", { name: "Lancer la partie" }).click();
   await host.getByRole("button", { name: "Démarrer la discussion" }).click();
+  await passerAuVote(host);
   for (const page of pages) {
-    await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible();
   }
   // La session tient au rechargement, sans la clé.
   await pages[1].reload();

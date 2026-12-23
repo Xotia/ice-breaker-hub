@@ -1,8 +1,8 @@
 import { expect, type Page } from "@playwright/test";
-import { openLobby, openPhone, test, trouverImposteur, verifierRangs } from "./players";
+import { openLobby, openPhone, passerAuVote, test, trouverImposteur, verifierRangs } from "./players";
 
-// La discussion dure SPYFALL_DISCUSSION_MS (8 s pour la suite, voir
-// playwright.config.ts), puis le vote s'ouvre seul.
+// Sans chrono par défaut : l'hôte ouvre le vote. Un chrono choisi dure
+// SPYFALL_DISCUSSION_MS (8 s pour la suite, voir playwright.config.ts).
 const FIN = { name: "Fin de la partie", exact: true } as const;
 const QUITTER = { name: "Quitter la partie", exact: true } as const;
 const AVIS_HOTE = "Vous êtes maintenant l'hôte de la partie.";
@@ -44,10 +44,9 @@ const DEVINETTE = "Devinez le lieu mystère";
 
 async function ouvrirVote(pages: Page[], hote: Page): Promise<void> {
   await hote.getByRole("button", DEMARRER).click();
+  await passerAuVote(hote);
   for (const page of pages) {
-    await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible({
-      timeout: 30_000,
-    });
+    await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible();
   }
 }
 
@@ -241,3 +240,114 @@ for (const ecran of [
     expect(Math.abs(boite.y + boite.height / 2 - height / 2)).toBeLessThanOrEqual(1);
   });
 }
+
+const CHRONO = "Chrono de discussion";
+
+test("Spyfall sans chrono : rien n'ouvre le vote, l'hôte passe au vote après confirmation", async ({
+  browser,
+}) => {
+  const pseudos = ["Ana", "Ben", "Chloe"];
+  const pages = await openLobby(browser, "spyfall", pseudos);
+  const [host, invite] = pages;
+  await expect(host.getByLabel(CHRONO)).toHaveValue("");
+  await expect(invite.getByText("Sans chrono")).toBeVisible();
+  await host.getByRole("button", { name: "Lancer la partie" }).click();
+  await host.getByRole("button", DEMARRER).click();
+  await expect(invite.getByText("L'hôte ouvre le vote quand la discussion est finie.")).toBeVisible();
+  await expect(invite.getByRole("button", { name: "Passer au vote" })).toHaveCount(0);
+  // Au-delà des 8 s d'un chrono de test.
+  await host.waitForTimeout(9_000);
+  await expect(host.getByRole("timer")).toHaveCount(0);
+  await expect(host.getByText("Qui est l'imposteur ?")).toHaveCount(0);
+
+  await host.getByRole("button", { name: "Passer au vote" }).click();
+  await host.getByRole("dialog").getByRole("button", { name: "Annuler" }).click();
+  await expect(host.getByRole("button", { name: "Passer au vote" })).toBeVisible();
+  await passerAuVote(host);
+  for (const page of pages) {
+    await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible();
+  }
+});
+
+test("Spyfall avec chrono : réglage vu de tous, gardé au rechargement et au changement d'hôte", async ({
+  browser,
+}) => {
+  const pages = await openLobby(browser, "spyfall", ["Ana", "Ben", "Chloe", "Dan"]);
+  const [ana, ben, chloe, dan] = pages;
+  await ana.getByLabel(CHRONO).selectOption("3");
+  await expect(ben.getByText("3 minutes")).toBeVisible();
+  await expect(ben.getByRole("combobox")).toHaveCount(0);
+  await ben.reload();
+  await expect(ben.getByText("3 minutes")).toBeVisible();
+
+  await confirmerDepart(ana);
+  await expect(ben.getByLabel(CHRONO)).toHaveValue("3");
+  await ben.getByRole("button", { name: "Lancer la partie" }).click();
+  await ben.getByRole("button", DEMARRER).click();
+  await expect(chloe.getByRole("timer")).toBeVisible();
+  // Le vote s'ouvre seul à la fin du chrono.
+  for (const page of [ben, chloe, dan]) {
+    await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible({ timeout: 30_000 });
+  }
+});
+
+/** Lance la manche et fait désigner l'imposteur ; renvoie sa position. */
+async function demasquer(pages: Page[], pseudos: string[]): Promise<number> {
+  const imposteur = await trouverImposteur(pages);
+  await ouvrirVote(pages, pages[0]);
+  for (const [i, page] of pages.entries()) {
+    await voter(page, pseudos[i === imposteur ? (i + 1) % pages.length : imposteur]);
+  }
+  await expect(pages[imposteur].getByRole("heading", { name: DEVINETTE })).toBeVisible();
+  return imposteur;
+}
+
+test("Spyfall : une coupure garde la devinette ; l'hôte peut la passer", async ({ browser }) => {
+  const pseudos = ["Ana", "Ben", "Chloe"];
+  const pages = await openLobby(browser, "spyfall", pseudos);
+  const [host] = pages;
+  await host.getByRole("button", { name: "Lancer la partie" }).click();
+  let imposteur = await demasquer(pages, pseudos);
+
+  // Coupure : la page de l'imposteur est fermée, puis rouverte.
+  const temoin = pages[(imposteur + 1) % 3];
+  const { url, context } = { url: pages[imposteur].url(), context: pages[imposteur].context() };
+  await pages[imposteur].close();
+  await temoin.waitForTimeout(2_000);
+  await expect(temoin.getByText(/^Fin de la manche \d+$/)).toHaveCount(0);
+  pages[imposteur] = await context.newPage();
+  await pages[imposteur].goto(url);
+  await pages[imposteur].locator(".bonus-option").first().click();
+  for (const page of pages) {
+    await expect(page.getByText("Fin de la manche 1")).toBeVisible();
+    await expect(page.locator(".round-reveal")).toContainText(/Lieu (deviné|raté)/);
+  }
+
+  // Manche 2 : l'hôte (pas forcément resté le même) passe la devinette.
+  const nouvelHote = async () => {
+    for (const page of pages) {
+      if ((await page.getByRole("button", MANCHE_SUIVANTE).count()) > 0) return page;
+    }
+    throw new Error("aucun hôte");
+  };
+  const hote = await nouvelHote();
+  await hote.getByRole("button", MANCHE_SUIVANTE).click();
+  for (const page of pages) {
+    await expect(page.getByRole("heading", { name: "Manche 2" })).toBeVisible();
+  }
+  imposteur = await trouverImposteur(pages);
+  await hote.getByRole("button", DEMARRER).click();
+  await passerAuVote(hote);
+  for (const [i, page] of pages.entries()) {
+    await voter(page, pseudos[i === imposteur ? (i + 1) % 3 : imposteur]);
+  }
+  for (const page of pages.filter((p) => p !== hote)) {
+    await expect(page.getByRole("button", { name: "Passer la devinette" })).toHaveCount(0);
+  }
+  await hote.getByRole("button", { name: "Passer la devinette" }).click();
+  await hote.getByRole("dialog").getByRole("button", { name: "Oui, passer" }).click();
+  for (const page of pages) {
+    await expect(page.getByText("Fin de la manche 2")).toBeVisible();
+    await expect(page.locator(".round-reveal")).toContainText("la devinette a été passée");
+  }
+});

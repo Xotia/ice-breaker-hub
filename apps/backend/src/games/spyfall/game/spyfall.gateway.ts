@@ -38,7 +38,7 @@ interface SocketContext {
  *
  * Le serveur fait autorité : il pilote la machine à états d'une manche
  * (ROLE_REVEAL → DISCUSSION → VOTE → BONUS_GUESS → ROUND_RESULTS ; la devinette
- * n'a lieu que si l'imposteur est désigné par le vote), le timer de
+ * n'a lieu que si l'imposteur est désigné par le vote), le chrono facultatif de
  * discussion (`phaseEndsAt`) et le filtrage des rôles (l'imposteur ne reçoit
  * jamais le lieu, même dans le payload réseau — voir `SpyfallGameService`).
  *
@@ -156,6 +156,10 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       players,
       isHost,
     });
+    const game = await this.gameService.findGame(data.sessionId);
+    client.emit(SpyfallEvents.CONFIG_UPDATED, {
+      discussionMinutes: game?.discussionMinutes ?? null,
+    });
 
     const joined = players.find((p) => p.id === data.playerId);
     this.server
@@ -199,9 +203,6 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     );
     await this.broadcastPlayers(sessionId);
 
-    // Si l'imposteur se déconnecte pendant la phase bonus, on ne reste pas bloqué :
-    // la manche se termine sans point bonus.
-    await this.autoSkipBonusIfImposterLeft(sessionId, player.id);
     // Le vote n'attendait peut-être plus que ce joueur.
     await this.resolveVoteIfComplete(sessionId);
   }
@@ -240,6 +241,29 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       if (await this.assertHost(client, ctx.sessionId)) {
         await this.finishGame(ctx.sessionId);
       }
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Réglage (salle d'attente)
+  // -------------------------------------------------------------------------
+
+  @SubscribeMessage(SpyfallEvents.SET_CONFIG)
+  async handleSetConfig(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { discussionMinutes: unknown },
+  ): Promise<void> {
+    await this.inSession(client, async (ctx) => {
+      if (!(await this.assertHost(client, ctx.sessionId))) {
+        return;
+      }
+      const discussionMinutes = await this.gameService.setDiscussionMinutes(
+        ctx.sessionId,
+        data?.discussionMinutes,
+      );
+      this.server
+        .to(ctx.sessionId)
+        .emit(SpyfallEvents.CONFIG_UPDATED, { discussionMinutes });
     });
   }
 
@@ -283,6 +307,24 @@ export class SpyfallGateway implements OnGatewayDisconnect {
   // -------------------------------------------------------------------------
   // Vote
   // -------------------------------------------------------------------------
+
+  @SubscribeMessage(SpyfallEvents.START_VOTE)
+  async handleStartVote(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { roundId: string },
+  ): Promise<void> {
+    await this.inSession(client, async (ctx) => {
+      if (!(await this.assertHost(client, ctx.sessionId))) {
+        return;
+      }
+      const round = await this.activeRoundOrThrow(ctx.sessionId, data.roundId);
+      // Clic arrivé juste après la fin du chrono : le vote est déjà ouvert.
+      if (round.phase === SpyfallPhase.VOTE) {
+        return;
+      }
+      await this.openVote(round.id, ctx.sessionId);
+    });
+  }
 
   @SubscribeMessage(SpyfallEvents.CAST_VOTE)
   async handleCastVote(
@@ -363,6 +405,21 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       },
       'Session non rejointe',
     );
+  }
+
+  @SubscribeMessage(SpyfallEvents.SKIP_GUESS)
+  async handleSkipGuess(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { roundId: string },
+  ): Promise<void> {
+    await this.inSession(client, async (ctx) => {
+      if (!(await this.assertHost(client, ctx.sessionId))) {
+        return;
+      }
+      const round = await this.activeRoundOrThrow(ctx.sessionId, data.roundId);
+      await this.gameService.skipBonusGuess(round.id);
+      await this.endRound(round.id, ctx.sessionId);
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -718,29 +775,6 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     return round;
   }
 
-  /**
-   * Si le joueur déconnecté était l'imposteur de la manche active en phase
-   * BONUS_GUESS, termine la manche automatiquement (sans point bonus).
-   */
-  private async autoSkipBonusIfImposterLeft(
-    sessionId: string,
-    playerId: string,
-  ): Promise<void> {
-    const round = await this.gameService.getActiveRound(sessionId);
-    if (!round || round.phase !== SpyfallPhase.BONUS_GUESS) {
-      return;
-    }
-    const roles = await this.gameService.findRoles(round.id);
-    const wasImposter = roles.some(
-      (r) => r.playerId === playerId && r.isImposter,
-    );
-    if (!wasImposter) {
-      return;
-    }
-    await this.gameService.skipBonusGuess(round.id);
-    await this.endRound(round.id, sessionId);
-  }
-
   /** Émet le rôle privé de chaque joueur connecté (jamais en broadcast room). */
   private async emitRoles(roundId: string, sessionId: string): Promise<void> {
     const players = await this.playerService.findBySessionId(sessionId);
@@ -783,7 +817,17 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     }
   }
 
-  /** Fin du timer de discussion : bascule en phase VOTE et notifie les clients. */
+  /** Arrête le chrono, ouvre le vote et notifie les clients. */
+  private async openVote(roundId: string, sessionId: string): Promise<void> {
+    const round = await this.gameService.startVote(roundId);
+    this.clearDiscussionTimer(roundId);
+    this.server.to(sessionId).emit(SpyfallEvents.PHASE_CHANGED, {
+      phase: round.phase,
+      phaseEndsAt: null,
+    });
+  }
+
+  /** Fin du chrono de discussion. */
   private async onDiscussionEnded(
     roundId: string,
     sessionId: string,
@@ -792,14 +836,10 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       return;
     }
     try {
-      const round = await this.gameService.startVote(roundId);
+      await this.openVote(roundId, sessionId);
       this.server.to(sessionId).emit(SpyfallEvents.TIMER_ENDED, { roundId });
-      this.server.to(sessionId).emit(SpyfallEvents.PHASE_CHANGED, {
-        phase: round.phase,
-        phaseEndsAt: null,
-      });
     } catch {
-      // Manche déjà résolue, annulée ou supprimée : rien à faire.
+      // Manche déjà au vote, annulée ou supprimée : rien à faire.
     }
   }
 

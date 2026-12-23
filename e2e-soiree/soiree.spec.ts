@@ -143,8 +143,10 @@ test("Spyfall à 8", async () => {
     page.locator(".role-card", { hasText: /IMPOSTEUR/ }).count(),
   );
   await joueurs[0].getByRole("button", { name: "Démarrer la discussion" }).click();
+  await joueurs[0].getByRole("button", { name: "Passer au vote" }).click();
+  await joueurs[0].getByRole("dialog").getByRole("button", { name: "Oui, voter" }).click();
   for (const page of joueurs) {
-    await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible();
   }
   await verifierEcrans("spyfall-vote");
   for (const [i, page] of joueurs.entries()) {

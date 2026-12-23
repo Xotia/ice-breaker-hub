@@ -132,9 +132,9 @@ distance ». Tout le monde passe par le lien public.
 
 ### Spyfall (3 joueurs)
 
-- [ ] B16 🟠 Une manche complète jusqu'à la discussion de 5 minutes en entier :
-      le vote s'ouvre sur tous les téléphones, y compris un écran éteint
-      entre-temps.
+- [ ] B16 🟠 Chrono réglé sur 3 minutes, une discussion en entier : le vote
+      s'ouvre sur tous les téléphones, y compris un écran éteint entre-temps.
+      Puis une partie sans chrono : « Passer au vote » ouvre le vote.
 - [ ] B17 🟠 Deux manches de suite, puis « Fin de la partie » : les points
       s'additionnent, les ex æquo ont le même rang.
 

@@ -49,9 +49,15 @@ export enum SpyfallEvents {
   YOUR_ROLE = 'your-role',
   /** C→S (hôte) : démarre la discussion — `{ roundId }` */
   START_DISCUSSION = 'start-discussion',
+  /** C→S (hôte, salle d'attente) : règle le chrono — `ISpyfallConfig` */
+  SET_CONFIG = 'set-config',
+  /** S→C : réglage courant, aussi envoyé à qui rejoint — `ISpyfallConfig` */
+  CONFIG_UPDATED = 'config-updated',
   /** S→C : changement de phase — `{ phase, phaseEndsAt }` */
   PHASE_CHANGED = 'phase-changed',
-  /** S→C : fin des 5 min → passage auto au vote — `{ roundId }` */
+  /** C→S (hôte) : arrête la discussion et ouvre le vote — `{ roundId }` */
+  START_VOTE = 'start-vote',
+  /** S→C : fin du chrono → passage auto au vote — `{ roundId }` */
   TIMER_ENDED = 'timer-ended',
   /** C→S : vote d'un joueur — `{ roundId, votedPlayerId }` */
   CAST_VOTE = 'cast-vote',
@@ -66,6 +72,8 @@ export enum SpyfallEvents {
    * `{ roundId, guessedLocation }`
    */
   BONUS_GUESS = 'bonus-guess',
+  /** C→S (hôte) : clôt la manche sans devinette ni point bonus — `{ roundId }` */
+  SKIP_GUESS = 'skip-guess',
   /**
    * S→C : fin de manche, tout révélé — `{ round (location révélé), scores,
    * roles, departedPlayers }`. `departedPlayers` : joueurs partis qui avaient un

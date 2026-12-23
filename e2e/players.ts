@@ -63,6 +63,12 @@ export async function openLobby(
   return pages;
 }
 
+/** L'hôte de Spyfall arrête la discussion et confirme. */
+export async function passerAuVote(hote: Page): Promise<void> {
+  await hote.getByRole("button", { name: "Passer au vote" }).click();
+  await hote.getByRole("dialog").getByRole("button", { name: "Oui, voter" }).click();
+}
+
 /** Position de l'imposteur de Spyfall, d'après la carte de rôle de chaque page. */
 export async function trouverImposteur(pages: Page[]): Promise<number> {
   let seul = -1;
