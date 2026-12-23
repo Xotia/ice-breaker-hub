@@ -58,6 +58,8 @@ distance ». Tout le monde passe par le lien public.
 
 - [x] A8 🟠 Deux questions, une par équipe : une « exacte », une « à 5 % près »,
       et la marge est affichée. Les scores sont justes.
+- [ ] A24 🟠 Tout Pile, en pleine question : la porte en haut à droite demande
+      confirmation. « Non » garde la question, « Oui » ramène à l'accueil du jeu.
 - [ ] A9 ⚪ Noms et couleurs d'équipe modifiés : bien lisibles pendant la partie.
 
 ### Time's Up
@@ -72,6 +74,9 @@ distance ». Tout le monde passe par le lien public.
 - [ ] A12 🟠 « Passer », ou temps écoulé avec une carte à l'écran : elle ne revient
       pas tout de suite, mais reste en jeu (sauf s'il n'en reste qu'une).
 - [ ] A13 ⚪ Verrouiller 10 s en plein tour : le temps a continué de passer.
+- [ ] A25 🟠 Time's Up, en plein tour : la porte ne gêne pas « Trouvé » et
+      « Passer ». « Non » : le chrono a continué. « Oui » : accueil du jeu, plus
+      aucun tic ni ding.
 
 ### Une famille en or
 
@@ -82,6 +87,9 @@ distance ». Tout le monde passe par le lien public.
       de chaque équipe se lisent sur les deux vues, une équipe à 3 fautes ne joue
       plus, pas de vol, les points s'ajoutent en fin de manche. « Annuler » après
       une erreur de l'animateur, dans les deux règles.
+- [ ] A26 🟠 Une famille en or : la porte dans la vue animateur et, discrète, sur
+      le tableau. La question posée ne dévoile rien. « Non » garde la manche, « Oui »
+      ramène à l'accueil du jeu.
 - [x] A17 🔴 Tableau, sur l'appareil prévu pour la soirée : lisible à la distance
       des joueurs, aucune réponse masquée visible.
 
@@ -119,6 +127,9 @@ distance ». Tout le monde passe par le lien public.
 - [ ] B7 🟠 Rotation automatique activée, puis désactivée.
 - [ ] B8 🟠 Verrouiller en plein tour puis rallumer : le temps restant est juste
       et le tour continue.
+
+- [ ] B18 🟠 Qui suis-je ? : la porte est là entre les tours, absente pendant le
+      décompte et le tour. « Non » reste, « Oui » ramène à l'accueil du jeu.
 
 ### Blind Test (un animateur et 2 joueurs)
 
@@ -206,8 +217,10 @@ Verrouiller au moins 2 minutes, puis rallumer **sans recharger la page**.
 - [ ] D7 🟠 Wi-Fi coupé 30 s puis remis : la partie reprend seule.
 - [ ] D8 🟠 Appel ou notification pendant une manche.
 - [ ] D9 🟠 Navigateur fermé, puis lien rouvert : le joueur retrouve sa place.
-- [ ] D10 🟠 « Quitter la partie » par un joueur, puis par l'hôte : la partie
-      continue avec les autres et la main passe.
+- [ ] D10 🟠 La petite porte en haut à droite, par un joueur puis par l'hôte
+      (Spyfall, Undercover, Rank King ou Blind Test) : « Non » reste dans la partie ;
+      « Oui » ramène à l'accueil du jeu, la partie continue avec les autres et la
+      main passe.
 - [ ] D11 🟠 « Fin de la partie » en pleine manche : tout le monde voit le
       classement, et la manche en cours ne rapporte rien.
 - [ ] D12 🟠 Deux joueurs avec le même pseudo, un pseudo très long, un pseudo avec

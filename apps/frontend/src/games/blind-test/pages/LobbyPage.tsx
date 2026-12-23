@@ -8,7 +8,7 @@ import { BlindTestEvents } from '@blind-test/shared';
 import { useAuth } from '../../../hub/AuthContext';
 import { connection, socket } from '../services/socket';
 import ConnectionOverlay from '../../../hub/ConnectionOverlay';
-import GameExitControls from '../../../hub/GameExitControls';
+import { EndGameControl, LeaveGameDoor } from '../../../hub/GameExitControls';
 import HostChangeNotice from '../../../hub/HostChangeNotice';
 import InvitePanel from '../../../hub/InvitePanel';
 import { useGameStore } from '../store/gameStore';
@@ -76,6 +76,9 @@ export default function LobbyPage() {
 
   return (
     <main className="page bt-page">
+      {sessionId && (
+        <LeaveGameDoor connection={connection} sessionId={sessionId} onLeft={handleLeft} />
+      )}
       <ConnectionOverlay connection={connection} />
       <ErrorBanner />
       <HostChangeNotice
@@ -144,13 +147,8 @@ export default function LobbyPage() {
       )}
 
       <div className="lobby-footer">
-        {sessionId && (
-          <GameExitControls
-            connection={connection}
-            sessionId={sessionId}
-            isHost={isHost || isAnimator}
-            onLeft={handleLeft}
-          />
+        {sessionId && (isHost || isAnimator) && (
+          <EndGameControl connection={connection} sessionId={sessionId} />
         )}
       </div>
     </main>

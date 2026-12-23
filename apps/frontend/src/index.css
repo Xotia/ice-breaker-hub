@@ -1080,6 +1080,49 @@ input[type="range"] {
 .exit-btn {
   min-height: 44px;
 }
+/* La petite porte « Quitter » (hub/ExitDoor.tsx) : en haut à droite de tous les
+   écrans d'une partie. Dans le flux, pour ne recouvrir ni titre ni chrono ; les
+   marges négatives rattrapent le blanc du haut de page. */
+.exit-door {
+  flex: none;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -20px 0 -12px;
+  border: 1px solid #64748b;
+  border-radius: 8px;
+  background: var(--bg2);
+  color: var(--text);
+  cursor: pointer;
+}
+.exit-door svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.exit-door:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+/* Une famille en or : la porte est au bout de l'en-tête, à côté du titre. */
+.feo-topbar .exit-door {
+  align-self: flex-start;
+  margin: 0;
+}
+/* Sur le tableau, montré à tous, elle reste discrète. */
+.feo-board .exit-door {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-muted);
+}
+
 .confirm-dialog {
   /* Le `margin: 0` global annulerait le centrage natif de <dialog>. */
   margin: auto;
@@ -1090,6 +1133,8 @@ input[type="range"] {
   background: var(--bg2);
   color: var(--text);
   box-shadow: var(--shadow);
+  /* Pas les très gros caractères du tableau d'Une famille en or. */
+  font-size: 1rem;
 }
 .confirm-dialog::backdrop {
   background: rgba(15, 17, 23, 0.8);
@@ -1487,6 +1532,13 @@ input[type="range"] {
   font: inherit;
 }
 .feo-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.feo-topbar__main {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;

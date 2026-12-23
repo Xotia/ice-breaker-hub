@@ -228,6 +228,23 @@ Conventions :
   arrivé par un lien d'invitation, sans historique à remonter. Un e2e le vérifie
   pour chaque jeu dans `e2e/retour-accueil.spec.ts` : ajoute-y l'entrée de ton
   jeu (et sa variante `?code=` s'il se joue en réseau).
+- **Règle : la même porte « Quitter » dans tous les jeux.** Tout écran d'une
+  partie en cours (salle d'attente, chargement, manche) porte la porte commune
+  en **premier élément de la page**, en haut à droite, avec au même rang dans
+  tous les états de l'écran. Ne pas en créer de variante ni la positionner par
+  dessus le contenu : à 320 px elle ne recouvre ni titre, ni chrono, ni carte,
+  ni bandeau de reconnexion.
+  - Jeu en réseau : [`<LeaveGameDoor />`](../apps/frontend/src/hub/GameExitControls.tsx)
+    (événement `leave-game` avec accusé de réception). « Fin de la partie » reste
+    un bouton de l'hôte, `<EndGameControl />`.
+  - Jeu sur un seul appareil : [`<ExitDoor />`](../apps/frontend/src/hub/ExitDoor.tsx)
+    avec `LOST_GAME_MESSAGE` ; « Oui » revient à l'accueil du jeu et remet la
+    partie à zéro, sans son ni minuteur qui continue.
+  - Pas de porte sur un écran que les joueurs touchent en jouant et où elle
+    serait pressée par erreur (tour de Qui suis-je ?) ; sur un écran montré à
+    tous, elle reste discrète et ne dévoile rien. Inutile sur un écran de
+    résultats qui a déjà un bouton de sortie.
+  - Un e2e par jeu vérifie « Oui » et « Non » : `e2e/porte-quitter.spec.ts`.
 - La route catch-all `<Route path="*" element={<Navigate to="/" replace />} />`
   existante gère déjà les chemins inconnus.
 

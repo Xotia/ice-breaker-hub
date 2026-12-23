@@ -208,7 +208,7 @@ test("Undercover à 5 : Mr. White se trompe, la manche continue et tous voient s
   // À 3, Undercover + Mr. White ne laissent qu'un civil : l'hôte corrige.
   for (const page of pages.slice(3)) {
     await page.getByRole("button", { name: "Quitter la partie" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Oui, quitter" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Oui", exact: true }).click();
   }
   const suivante = host.getByRole("button", { name: /manche suivante/i });
   await expect(suivante).toBeDisabled();

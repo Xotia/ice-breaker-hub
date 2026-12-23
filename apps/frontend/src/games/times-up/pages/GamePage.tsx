@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import ExitDoor, { LOST_GAME_MESSAGE } from "../../../hub/ExitDoor";
 import { playDing, playTick, unlockAudio } from "../../../lib/chrono";
 import { ROUND_COUNT, ROUND_RULES, currentCard, teamLabel, type GameState } from "../lib/logic";
 import { useSecondsLeft } from "../lib/useSecondsLeft";
@@ -82,6 +83,7 @@ export default function GamePage() {
   const beginTurn = useGameStore((s) => s.beginTurn);
   const continueAfterRound = useGameStore((s) => s.continueAfterRound);
   const anotherTurn = useGameStore((s) => s.anotherTurn);
+  const reset = useGameStore((s) => s.reset);
 
   const phase = game?.phase;
   useEffect(() => {
@@ -93,8 +95,14 @@ export default function GamePage() {
   const rule = ROUND_RULES[game.round];
   const team = teamLabel(game.teams[game.teamIndex], game.teamIndex);
 
+  function quit() {
+    navigate("/times-up", { replace: true });
+    reset();
+  }
+
   return (
     <main className="page">
+      <ExitDoor message={LOST_GAME_MESSAGE} onQuit={quit} />
       <div className="game-header">
         <h1>⏱️ Time's Up</h1>
         <Scoreboard game={game} />

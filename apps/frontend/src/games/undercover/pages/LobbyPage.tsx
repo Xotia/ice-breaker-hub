@@ -12,7 +12,7 @@ import { UndercoverEvents } from '@undercover/shared';
 import { useAuth } from '../../../hub/AuthContext';
 import { connection, socket } from '../services/socket';
 import ConnectionOverlay from '../../../hub/ConnectionOverlay';
-import GameExitControls from '../../../hub/GameExitControls';
+import { EndGameControl, LeaveGameDoor } from '../../../hub/GameExitControls';
 import HostChangeNotice from '../../../hub/HostChangeNotice';
 import InvitePanel from '../../../hub/InvitePanel';
 import { useGameStore } from '../store/gameStore';
@@ -76,6 +76,9 @@ export default function LobbyPage() {
 
   return (
     <main className="page">
+      {sessionId && (
+        <LeaveGameDoor connection={connection} sessionId={sessionId} onLeft={handleLeft} />
+      )}
       <ConnectionOverlay connection={connection} />
       <ErrorBanner />
       <HostChangeNotice
@@ -130,13 +133,8 @@ export default function LobbyPage() {
         {!isHost && (
           <p className="hint">En attente que l'hôte lance la partie…</p>
         )}
-        {sessionId && (
-          <GameExitControls
-            connection={connection}
-            sessionId={sessionId}
-            isHost={isHost}
-            onLeft={handleLeft}
-          />
+        {sessionId && isHost && (
+          <EndGameControl connection={connection} sessionId={sessionId} />
         )}
       </div>
     </main>

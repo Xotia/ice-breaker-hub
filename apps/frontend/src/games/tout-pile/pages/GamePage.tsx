@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import BackToHubButton from "../../../hub/BackToHubButton";
+import ExitDoor, { LOST_GAME_MESSAGE } from "../../../hub/ExitDoor";
 import TeamBadge from "../components/TeamBadge";
 import { pileRange, precisionLabel } from "../config/scoring";
 import { addFlag } from "../lib/flags";
@@ -23,6 +23,7 @@ export default function GamePage() {
   const submitAnswer = useGameStore((s) => s.submitAnswer);
   const submitCall = useGameStore((s) => s.submitCall);
   const nextQuestion = useGameStore((s) => s.nextQuestion);
+  const reset = useGameStore((s) => s.reset);
 
   const [guessInput, setGuessInput] = useState("");
   const [showFlagForm, setShowFlagForm] = useState(false);
@@ -66,6 +67,11 @@ export default function GamePage() {
     resetFlagUi();
   }
 
+  function quit() {
+    navigate("/tout-pile", { replace: true });
+    reset();
+  }
+
   function handleFinish() {
     navigate("/tout-pile/results");
   }
@@ -85,7 +91,7 @@ export default function GamePage() {
 
   return (
     <main className="page">
-      <BackToHubButton />
+      <ExitDoor message={LOST_GAME_MESSAGE} onQuit={quit} />
 
       <div className="game-header">
         <h1>🎯 Tout Pile</h1>

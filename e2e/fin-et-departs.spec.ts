@@ -20,7 +20,7 @@ async function confirmerDepart(page: Page): Promise<void> {
   await page.getByRole("button", QUITTER).click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Oui, quitter" })
+    .getByRole("button", { name: "Oui", exact: true })
     .click();
 }
 

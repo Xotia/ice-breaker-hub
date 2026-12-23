@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ConfirmDialog from "./ConfirmDialog";
+import ExitDoor from "./ExitDoor";
 import type { GameConnection } from "./gameConnection";
 
 // Noms d'événements communs aux jeux en réseau (décision 0002).
@@ -7,10 +8,9 @@ const LEAVE_EVENT = "leave-game";
 const END_EVENT = "end-game";
 const LEAVE_ACK_TIMEOUT_MS = 2500;
 
-interface GameExitControlsProps {
+interface LeaveGameDoorProps {
   connection: GameConnection;
   sessionId: string;
-  isHost: boolean;
   /**
    * Appelé une fois le départ enregistré par le serveur, ou si le joueur choisit
    * « Quitter quand même » : la page vide son état et revient à l'accueil du jeu.
@@ -18,27 +18,16 @@ interface GameExitControlsProps {
   onLeft: () => void;
 }
 
-type Pending = "leave" | "end" | "leave-failed" | null;
-
 interface LeaveAck {
   ok?: boolean;
 }
 
-/**
- * « Quitter la partie » pour tous, « Fin de la partie » pour l'hôte, chacun
- * après confirmation. La fin n'a pas de suite locale : le serveur diffuse le
- * classement final à tout le monde.
- */
-export default function GameExitControls({
-  connection,
-  sessionId,
-  isHost,
-  onLeft,
-}: GameExitControlsProps) {
-  const [pending, setPending] = useState<Pending>(null);
+/** La porte des jeux en réseau : prévient le serveur avant de sortir. */
+export function LeaveGameDoor({ connection, sessionId, onLeft }: LeaveGameDoorProps) {
+  const [failed, setFailed] = useState(false);
 
-  function confirmLeave() {
-    setPending(null);
+  function leave() {
+    setFailed(false);
     // Le joueur n'est sorti que si le serveur l'a confirmé. Sinon (refus ou
     // pas de réponse), il le sait et choisit : réessayer, ou « Quitter quand
     // même », qui coupe seulement sa connexion (il reste inscrit, comme après
@@ -49,66 +38,64 @@ export default function GameExitControls({
         if (!error && ack?.ok) {
           onLeft();
         } else {
-          setPending("leave-failed");
+          setFailed(true);
         }
       });
   }
 
-  function confirmEnd() {
-    setPending(null);
-    connection.socket.emit(END_EVENT, { sessionId });
-  }
-
   return (
-    <div className="exit-controls">
-      {isHost && (
-        <button
-          type="button"
-          className="btn btn-danger exit-btn"
-          onClick={() => setPending("end")}
-        >
-          Fin de la partie
-        </button>
-      )}
-      <button
-        type="button"
-        className="btn btn-ghost exit-btn"
-        onClick={() => setPending("leave")}
-      >
-        Quitter la partie
-      </button>
-
-      {pending === "leave" && (
-        <ConfirmDialog
-          title="Quitter la partie ?"
-          message="Vous serez retiré de la liste des joueurs et vous ne recevrez plus de rôle. Une manche en cours continue sans vous."
-          confirmLabel="Oui, quitter"
-          onConfirm={confirmLeave}
-          onCancel={() => setPending(null)}
-        />
-      )}
-      {pending === "leave-failed" && (
+    <>
+      <ExitDoor
+        message="Vous serez retiré de la liste des joueurs et vous ne recevrez plus de rôle. Une manche en cours continue sans vous."
+        onQuit={leave}
+      />
+      {failed && (
         <ConfirmDialog
           title="Départ non confirmé"
           message="Le serveur n'a pas confirmé votre départ. Vous pouvez réessayer, ou quitter quand même : vous resterez alors dans la liste des joueurs, comme après une simple coupure."
           confirmLabel="Réessayer"
           cancelLabel="Rester"
           extraLabel="Quitter quand même"
-          onConfirm={confirmLeave}
+          onConfirm={leave}
           onExtra={() => {
-            setPending(null);
+            setFailed(false);
             onLeft();
           }}
-          onCancel={() => setPending(null)}
+          onCancel={() => setFailed(false)}
         />
       )}
-      {pending === "end" && (
+    </>
+  );
+}
+
+/**
+ * « Fin de la partie », réservé à l'hôte, après confirmation. Pas de suite
+ * locale : le serveur diffuse le classement final à tout le monde.
+ */
+export function EndGameControl({
+  connection,
+  sessionId,
+}: {
+  connection: GameConnection;
+  sessionId: string;
+}) {
+  const [asking, setAsking] = useState(false);
+
+  return (
+    <div className="exit-controls">
+      <button type="button" className="btn btn-danger exit-btn" onClick={() => setAsking(true)}>
+        Fin de la partie
+      </button>
+      {asking && (
         <ConfirmDialog
           title="Terminer la partie pour tout le monde ?"
           message="Tous les joueurs verront le classement final. La manche en cours est annulée, sans points."
           confirmLabel="Oui, terminer"
-          onConfirm={confirmEnd}
-          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            setAsking(false);
+            connection.socket.emit(END_EVENT, { sessionId });
+          }}
+          onCancel={() => setAsking(false)}
         />
       )}
     </div>

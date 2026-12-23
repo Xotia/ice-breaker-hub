@@ -25,7 +25,7 @@ import { UndercoverEvents, UndercoverPhase } from '@undercover/shared';
 import { useAuth } from '../../../hub/AuthContext';
 import { connection, socket } from '../services/socket';
 import ConnectionOverlay from '../../../hub/ConnectionOverlay';
-import GameExitControls from '../../../hub/GameExitControls';
+import { EndGameControl, LeaveGameDoor } from '../../../hub/GameExitControls';
 import HostChangeNotice from '../../../hub/HostChangeNotice';
 import { useGameStore } from '../store/gameStore';
 import { useSocketEvents } from '../hooks/useSocketEvents';
@@ -86,14 +86,9 @@ export default function GamePage() {
     navigate('/undercover');
   }
 
-  const exitControls = sessionId && (
+  const exitControls = sessionId && isHost && (
     <div className="lobby-footer">
-      <GameExitControls
-        connection={connection}
-        sessionId={sessionId}
-        isHost={isHost}
-        onLeft={handleLeft}
-      />
+      <EndGameControl connection={connection} sessionId={sessionId} />
     </div>
   );
 
@@ -106,6 +101,9 @@ export default function GamePage() {
   if (!round || !myRole || !playerId) {
     return (
       <main className="page">
+        {sessionId && (
+          <LeaveGameDoor connection={connection} sessionId={sessionId} onLeft={handleLeft} />
+        )}
         <ConnectionOverlay connection={connection} />
         <h1>Partie en cours</h1>
         <p className="hint">Chargement de votre rôle…</p>
@@ -121,6 +119,9 @@ export default function GamePage() {
 
   return (
     <main className="page">
+      {sessionId && (
+        <LeaveGameDoor connection={connection} sessionId={sessionId} onLeft={handleLeft} />
+      )}
       <ConnectionOverlay connection={connection} />
       <ErrorBanner />
       <HostChangeNotice

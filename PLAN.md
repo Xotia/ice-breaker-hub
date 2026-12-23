@@ -652,7 +652,8 @@ maj: 2026-12-17
 
 ## Étape 20 — Le même bouton « Quitter » dans tous les jeux
 
-- **Statut** : à faire (demandé par Kévin le 2026-12-23)
+- **Statut** : en cours (23/12) : code et tests écrits ; reste la partie manuelle
+  de Kévin (D10, A24 à A26, B18). Demandé par Kévin
 - **Échéance** : 28 décembre
 - **Exigences** : E17, E28
 - **Prérequis** : étape 13 terminée ; When I Dream est traité à l'étape 18

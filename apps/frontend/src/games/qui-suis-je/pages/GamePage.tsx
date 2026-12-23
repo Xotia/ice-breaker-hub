@@ -4,6 +4,7 @@
 
 import { useEffect } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import ExitDoor, { LOST_GAME_MESSAGE } from "../../../hub/ExitDoor";
 import { playDing, playTick, unlockAudio } from "../../../lib/chrono";
 import { useSecondsLeft } from "../../times-up/lib/useSecondsLeft";
 import FitWord from "../components/FitWord";
@@ -114,6 +115,7 @@ export default function GamePage() {
   const navigate = useNavigate();
   const game = useGameStore((s) => s.game);
   const launch = useGameStore((s) => s.launch);
+  const reset = useGameStore((s) => s.reset);
 
   const phase = game?.phase;
   useEffect(() => {
@@ -124,8 +126,18 @@ export default function GamePage() {
 
   const player = game.players[game.playerIndex];
 
+  function quit() {
+    navigate("/qui-suis-je", { replace: true });
+    reset();
+  }
+
   return (
     <main className="page qsj">
+      {/* Pas de porte pendant le décompte ni le tour : ceux qui font deviner
+          touchent l'écran. */}
+      {(game.phase === "ready" || game.phase === "recap") && (
+        <ExitDoor message={LOST_GAME_MESSAGE} onQuit={quit} />
+      )}
       <h1>Qui suis-je ?</h1>
 
       {game.phase === "ready" && (

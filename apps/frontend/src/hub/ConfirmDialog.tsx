@@ -5,6 +5,8 @@ interface ConfirmDialogProps {
   message: string;
   confirmLabel: string;
   cancelLabel?: string;
+  /** Affiche la confirmation avant l'annulation ; le focus reste sur l'annulation. */
+  confirmFirst?: boolean;
   /** Troisième issue facultative (ex : « Quitter quand même »), jamais déclenchée par Échap. */
   extraLabel?: string;
   onExtra?: () => void;
@@ -23,6 +25,7 @@ export default function ConfirmDialog({
   message,
   confirmLabel,
   cancelLabel = "Annuler",
+  confirmFirst = false,
   extraLabel,
   onExtra,
   onConfirm,
@@ -44,6 +47,12 @@ export default function ConfirmDialog({
     };
   }, []);
 
+  const confirm = (
+    <button type="button" className="btn btn-danger" onClick={onConfirm}>
+      {confirmLabel}
+    </button>
+  );
+
   return (
     <dialog
       ref={dialogRef}
@@ -64,6 +73,7 @@ export default function ConfirmDialog({
       </h2>
       <p id={messageId}>{message}</p>
       <div className="confirm-dialog-actions">
+        {confirmFirst && confirm}
         <button
           ref={cancelRef}
           type="button"
@@ -77,9 +87,7 @@ export default function ConfirmDialog({
             {extraLabel}
           </button>
         )}
-        <button type="button" className="btn btn-danger" onClick={onConfirm}>
-          {confirmLabel}
-        </button>
+        {!confirmFirst && confirm}
       </div>
     </dialog>
   );

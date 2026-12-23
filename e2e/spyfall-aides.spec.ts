@@ -139,7 +139,7 @@ test("Spyfall : un joueur parti quitte les suspects ; les lieux barrés suivent 
   await devin.getByRole("button", AFFICHER).click();
   await lieu(devin, "Plage").click();
   await pages[partant].getByRole("button", { name: "Quitter la partie" }).click();
-  await pages[partant].getByRole("dialog").getByRole("button", { name: "Oui, quitter" }).click();
+  await pages[partant].getByRole("dialog").getByRole("button", { name: "Oui", exact: true }).click();
   await expect(suspect(devin, pseudos[partant])).toHaveCount(0);
 
   await passerAuVote(pages[0]);
