@@ -109,7 +109,9 @@ Une manche se compose de deux phases : **Nuit** puis **Jour**.
    - **« Mauvaise réponse »** → la carte est placée côté **Croquemitaine** (bleu).
    - **« Passer le mot »** (le Rêveur dit « Je passe », ou le mot est abandonné) → la carte est
      placée côté **Croquemitaine** et **un autre mot est tiré**.
-   - Si le temps s'écoule, la carte en cours est placée côté Croquemitaine.
+   - Si le temps s'écoule, le mot affiché et pas encore jugé ne compte pour personne : aucun
+     côté, aucun point. Un appui de l'arbitre reçu avant la fin compte ; reçu après, il est
+     ignoré.
 6. Chaque bouton tire un nouveau mot ; l'arbitre reste le même. Il change seulement quand le
    Rêveur change. Juste après un nouveau mot, les boutons restent inactifs un court instant
    (0,8 s) pour qu'un second appui involontaire ne juge pas le mot suivant.
@@ -121,8 +123,9 @@ Une manche se compose de deux phases : **Nuit** puis **Jour**.
 (arbitre compris) voient en direct les mots jugés de la manche avec la décision (« Trouvé »,
 « Mauvaise réponse » ou « Passé »), le dernier mis en avant puis les précédents, du plus récent
 au plus ancien. Ils le consultent encore pendant le récit, et tous les joueurs avec les scores.
-La carte en cours quand le sablier se termine n'a pas été jugée : elle n'y figure pas. Il repart
-à zéro à chaque manche. Aucun bouton n'annule une décision.
+La carte en cours quand le sablier se termine n'a pas été jugée : elle n'y figure pas, ni dans
+les compteurs, les scores ou le récit. Les compteurs et les scores correspondent donc exactement
+à l'historique. Il repart à zéro à chaque manche. Aucun bouton n'annule une décision.
 
 Le Rêveur ne reçoit aucun mot de l'application, ni cet historique, avant les scores.
 
@@ -196,3 +199,6 @@ départagée — voir ci-dessus).
   se trompe pas et ne triche pas. Ajout de l'historique des mots jugés, visible des esprits
   pendant la nuit et le récit, de tous avec les scores, jamais du Rêveur avant. Pas de bouton
   d'annulation.
+- 2026-12-23 — Décision de Kévin : quand le temps de la nuit est écoulé, le mot encore affiché
+  et non jugé ne compte plus pour personne (il allait côté Croquemitaine). Un appui de l'arbitre
+  arrivé après la fin est ignoré.

@@ -30,9 +30,8 @@ interface GameState {
   dreamedIds: Set<string>;
   /** The word drawn for the current round's active (not yet resolved) dream element. */
   activeDreamWord: string;
-  /** Every dream card resolved so far this round, in resolution order. `decision` is absent
-   *  for the card still pending when the hourglass ran out: nobody judged it. */
-  resolvedCards: { word: string; side: CardSide; decision?: Decision }[];
+  /** Every dream card judged so far this round, in order. */
+  resolvedCards: { word: string; side: CardSide; decision: Decision }[];
 }
 
 /** Result of resolveActiveCard (and the passWord/markWordFound/markWordWrong callers built on
@@ -170,8 +169,7 @@ export function markReady(room: Room, playerId: string): void {
  * Starts the 2-minute Night phase: the server is the sole authority on time, broadcasting
  * only `endsAt` for clients to derive their own synchronized countdown from. Dream cards are
  * drawn in a chain — see resolveWord, used by passWord/markWordFound/markWordWrong —
- * until the hourglass runs out, at which point finalizeNight lands any still-pending card côté
- * Croquemitaine.
+ * until the hourglass runs out. The card still pending then counts for nobody.
  */
 export function startNight(room: Room, onExpire: () => void): void {
   if (!games.has(room.code)) {
@@ -187,26 +185,20 @@ export function startNight(room: Room, onExpire: () => void): void {
 
   const timer = setTimeout(() => {
     if (room.night && !room.night.ended) {
-      finalizeNight(room, onExpire, true);
+      finalizeNight(room, onExpire);
     }
   }, config.nightDurationMs);
   nightTimers.set(room.code, timer);
 }
 
 /**
- * Ends the Night phase: optionally lands the currently-drawn (not yet resolved) card côté
- * Croquemitaine — used only when the hourglass itself expires mid-card — then builds `room.day`
- * from every card resolved this round and clears the pending auto-expiry timer.
+ * Ends the Night phase when the hourglass expires: builds `room.day` from the cards judged this
+ * round and clears the pending auto-expiry timer.
  */
-function finalizeNight(room: Room, onExpire: () => void, resolvePendingCard: boolean): void {
+function finalizeNight(room: Room, onExpire: () => void): void {
   const gameState = games.get(room.code);
   if (!gameState || !room.night || room.night.ended) {
     return;
-  }
-
-  if (resolvePendingCard) {
-    gameState.resolvedCards.push({ word: gameState.activeDreamWord, side: "boogeyman" });
-    room.night.resolvedCards.push({ side: "boogeyman" });
   }
 
   room.night.ended = true;
@@ -236,8 +228,8 @@ function buildDayState(gameState: GameState): DayState {
 
 /**
  * The three night actions. Only the arbiter may act, and only on the current word: a double
- * or late tap carries an old number and is ignored. Records the decision, then draws
- * the next word, with the same arbiter — unless the hourglass has run out.
+ * or late tap carries an old number and is ignored, as is a tap received once the hourglass
+ * has run out. Records the decision, then draws the next word, with the same arbiter.
  */
 function resolveWord(
   room: Room,
@@ -255,16 +247,14 @@ function resolveWord(
   if (playerId !== room.arbiterId) {
     return { error: "Seul l'arbitre peut faire cela." };
   }
+  // The expiry timer, due now, ends the night.
+  if (Date.now() >= room.night.endsAt) {
+    return { ok: true };
+  }
 
   const side: CardSide = decision === "found" ? "fairy" : "boogeyman";
   gameState.resolvedCards.push({ word: gameState.activeDreamWord, side, decision });
   room.night.resolvedCards.push({ side });
-
-  if (Date.now() >= room.night.endsAt) {
-    // The card was already resolved above — don't land a second (nonexistent) pending card.
-    finalizeNight(room, () => {}, false);
-    return { ok: true };
-  }
 
   const dreamCard = drawDreamCard(gameState.usedDreamCardIds);
   gameState.usedDreamCardIds.add(dreamCard.id);
@@ -402,9 +392,7 @@ export function viewFor(room: Room, playerId: string): Room {
   const role = gameState.assignments.get(playerId)?.role;
   const isSpirit = playerId !== room.dreamerId && role !== undefined && role !== "dreamer";
   if (isSpirit || room.day?.scored) {
-    const history = gameState.resolvedCards.flatMap(({ word, decision }) =>
-      decision ? [{ word, decision }] : [],
-    );
+    const history = gameState.resolvedCards.map(({ word, decision }) => ({ word, decision }));
     return { ...room, history };
   }
   if (playerId !== room.dreamerId || !room.day) return room;

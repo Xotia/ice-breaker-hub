@@ -6,7 +6,7 @@
  * rematchGame/clearAllGames) — no socket.io, no HTTP. Room fixtures are built directly as
  * plain objects matching the shared `Room` type.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computeGameRanking, type Player, type Room } from "@when-i-dream/shared";
 import {
   advanceRound,
@@ -26,6 +26,7 @@ import {
   submitRecount,
   viewFor,
 } from "./game.js";
+import { config } from "./config.js";
 import { bindSocket, clearAllRooms, createRoom, joinRoom, markDisconnected, quitRoom, resumeSession, startRoom, sweepRooms } from "./rooms.js";
 
 let roomCodeCounter = 0;
@@ -66,9 +67,17 @@ function startGame(room: Room): void {
   startRound(room);
 }
 
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
 afterEach(() => {
   clearAllGames();
+  vi.useRealTimers();
 });
+
+/** Lets the hourglass of the current night run out. */
+const expire = () => vi.advanceTimersByTime(config.nightDurationMs);
 
 describe("advanceRound", () => {
   it("starts the next round when players remain who have not yet been Dreamer", () => {
@@ -191,12 +200,11 @@ const spiritWord = (room: Room) => {
 };
 const player = (room: Room, id: string) => room.players.find((p) => p.id === id)!;
 
-/** Plays `found` words then lets the hourglass run out on the next one. */
+/** Plays `found` words then lets the hourglass run out: the next word stays unjudged. */
 function dayRoom(found: number): Room {
   const room = nightRoom();
   for (let i = 0; i < found; i++) markWordFound(room, room.arbiterId!, word(room));
-  room.night!.endsAt = Date.now() - 1;
-  markWordWrong(room, room.arbiterId!, word(room));
+  expire();
   return room;
 }
 
@@ -256,10 +264,9 @@ describe("arbitre", () => {
     markWordWrong(room, "p2", word(room));
     passWord(room, "p2", word(room));
     expect(room.night!.resolvedCards).toHaveLength(3);
-    room.night!.endsAt = Date.now() - 1;
-    markWordFound(room, "p2", word(room));
+    expire();
     expect(room.arbiterId).toBe("p2");
-    expect(setWordChecked(room, "p2", 1, true)).toEqual({ ok: true });
+    expect(setWordChecked(room, "p2", 0, true)).toEqual({ ok: true });
     expect(submitRecount(room, "p2")).toEqual({ ok: true });
   });
 
@@ -269,8 +276,7 @@ describe("arbitre", () => {
     for (let round = 1; round <= 4; round++) {
       seen.push(room.arbiterId);
       passWord(room, room.arbiterId!, word(room));
-      room.night!.endsAt = Date.now() - 1;
-      passWord(room, room.arbiterId!, word(room));
+      expire();
       submitRecount(room, room.arbiterId!);
       if (round < 4) {
         advanceRound(room);
@@ -413,17 +419,16 @@ describe("historique des mots jugés", () => {
       }
     };
     rienChezLui();
-    room.night!.endsAt = Date.now() - 1;
-    passWord(room, "p2", word(room));
+    expire();
     expect(room.day!.scored).toBe(false);
     rienChezLui();
-    expect(viewFor(room, "p3").history).toHaveLength(4);
+    expect(viewFor(room, "p3").history).toHaveLength(3);
     // L'état partagé (accusés de création et d'arrivée) ne le porte jamais.
     expect(room).not.toHaveProperty("history");
 
     submitRecount(room, room.arbiterId!);
     expect(viewFor(room, "p1").history).toEqual(viewFor(room, "p3").history);
-    expect(viewFor(room, "p1").history!.slice(0, 3)).toEqual(judged);
+    expect(viewFor(room, "p1").history).toEqual(judged);
   });
 
   it("un joueur sans rôle dans la manche ne le reçoit pas avant les scores", () => {
@@ -436,29 +441,76 @@ describe("historique des mots jugés", () => {
     expect(viewFor(room, "p5")).not.toHaveProperty("history");
   });
 
-  it("le sablier qui expire n'ajoute pas de décision", () => {
-    vi.useFakeTimers();
-    try {
-      const room = nightRoom();
-      markWordFound(room, "p2", word(room));
-      vi.runAllTimers();
-      expect(room.night!.resolvedCards).toHaveLength(2);
-      expect(viewFor(room, "p2").history).toHaveLength(1);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
   it("repart à zéro à la manche suivante", () => {
     const room = nightRoom();
     troisDecisions(room);
-    room.night!.endsAt = Date.now() - 1;
-    passWord(room, "p2", word(room));
+    expire();
     submitRecount(room, room.arbiterId!);
     advanceRound(room);
     expect(viewFor(room, "p3")).not.toHaveProperty("history");
     startNight(room, () => {});
     expect(viewFor(room, "p3").history).toEqual([]);
+  });
+});
+
+describe("fin du sablier", () => {
+  it("le mot affiché et non jugé ne compte pour personne", () => {
+    const room = nightRoom();
+    markWordFound(room, "p2", word(room));
+    passWord(room, "p2", word(room));
+    const unjudged = spiritWord(room);
+    expire();
+
+    expect(room.night!.resolvedCards).toEqual([{ side: "fairy" }, { side: "boogeyman" }]);
+    expect(viewFor(room, "p2").history!.map((h) => h.decision)).toEqual(["found", "pass"]);
+    expect(JSON.stringify(viewFor(room, "p2").history)).not.toContain(unjudged);
+    expect(room.day!.fairyWords).toHaveLength(1);
+    submitRecount(room, "p2");
+    for (const score of Object.values(room.day!.roundScores!)) {
+      expect(score).toMatchObject({ fairyCount: 1, boogeymanCount: 1 });
+    }
+  });
+
+  it("un appui juste avant la fin compte", () => {
+    const room = nightRoom();
+    vi.advanceTimersByTime(config.nightDurationMs - 1);
+    markWordFound(room, "p2", word(room));
+    vi.advanceTimersByTime(1);
+    expect(room.night!.ended).toBe(true);
+    expect(room.night!.resolvedCards).toEqual([{ side: "fairy" }]);
+  });
+
+  it.each([markWordFound, markWordWrong, passWord])(
+    "un appui après la fin est ignoré, avant comme après le passage du minuteur (%o)",
+    (action) => {
+      const room = nightRoom();
+      const number = word(room);
+      const shown = spiritWord(room);
+      // L'heure est passée, le minuteur pas encore exécuté.
+      vi.setSystemTime(room.night!.endsAt);
+      expect(action(room, "p2", number)).toEqual({ ok: true });
+      expect(room.night!.resolvedCards).toEqual([]);
+      expect([word(room), spiritWord(room)]).toEqual([number, shown]);
+
+      vi.runOnlyPendingTimers();
+      expect(room.night!.ended).toBe(true);
+      expect(action(room, "p2", number)).toHaveProperty("error");
+      expect(room.night!.resolvedCards).toEqual([]);
+      expect(viewFor(room, "p2").history).toEqual([]);
+    },
+  );
+
+  it("aucun mot jugé : 0 à 0, le récit se valide, seul le Marchand de sable marque", () => {
+    const room = nightRoom();
+    expire();
+    expect(room.day!.fairyWords).toEqual([]);
+    expect(submitRecount(room, "p2")).toEqual({ ok: true });
+    const scores = Object.values(room.day!.roundScores!);
+    expect(scores.length).toBeGreaterThan(0);
+    for (const score of scores) {
+      expect(score.total).toBe(score.role === "sandman" ? 2 : 0);
+      expect(score.bonusApplied).toBe(score.role === "sandman");
+    }
   });
 });
 

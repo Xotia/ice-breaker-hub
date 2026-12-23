@@ -201,6 +201,9 @@ distance ». Tout le monde passe par le lien public.
       apparaît avec « Trouvé », « Mauvaise réponse » ou « Passé », le dernier en
       grand, sans déplacer les boutons. Rien chez le Rêveur avant les scores, où
       il voit la liste. À la manche suivante, elle est vide.
+      Au temps écoulé, le mot resté affiché sans être jugé n'est compté nulle
+      part : le total des deux compteurs (« Côté Fée » + « Côté Croquemitaine »,
+      repris dans les scores) égale le nombre de mots de la liste « Mots jugés ».
 - [ ] C10 🟠 Le rêveur a les yeux fermés : personne n'a besoin de son téléphone
       pour continuer. Pendant son récit, il ne voit aucun mot ; l'arbitre de la nuit
       coche, les autres voient les coches. La liste apparaît chez lui avec les scores.

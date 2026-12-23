@@ -207,6 +207,10 @@ test("When I Dream : un arbitre pour toute la nuit, mots cachés au Rêveur, ré
   await expect(reveur.getByTestId("day-scores-section")).toContainText("bonus tous les Éléments cités");
   // Aux scores, le Rêveur aussi peut vérifier les décisions de l'arbitre.
   await attendreHistorique(reveur, historique);
+  // Le mot resté affiché au temps écoulé ne compte pas : 2 à 2, comme l'historique.
+  const scores = reveur.getByTestId("day-scores-section");
+  await expect(scores).toContainText("2 pour 2 carte(s) côté Croquemitaine");
+  await expect(scores).toContainText("Marchand de sable : +4");
 
   // Manche suivante : Ben rêve, l'arbitre devient la joueuse qui le suit.
   await pages[0].getByTestId("day-next-round-button").click();
@@ -303,6 +307,12 @@ test("When I Dream : du hub à une manche jusqu'aux scores", async ({ browser })
   for (const page of pages) {
     await expect(page.getByTestId("day-scores-section")).toBeVisible();
   }
+  // 0 à 0 : les deux côtés sont à égalité, le Marchand de sable prend son bonus.
+  const scores = reveur.getByTestId("day-scores-section");
+  await expect(scores).toContainText("Rêveur : +0");
+  await expect(scores).toContainText("0 pour 0 carte(s) côté Croquemitaine");
+  await expect(scores).toContainText("Marchand de sable : +2");
+  await attendreHistorique(reveur, []);
   expect(erreurs, erreurs.join("\n")).toEqual([]);
 });
 

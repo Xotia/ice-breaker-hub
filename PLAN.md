@@ -621,6 +621,9 @@ maj: 2026-12-17
   visible pendant le récit, et par tous avec les scores. Envoyé joueur par joueur
   par le serveur, jamais au Rêveur avant les scores ; remis à zéro à chaque
   manche. Pas d'annulation. Code et tests écrits ; reste C9.
+- **Fin du sablier** (validé par Kévin le 2026-12-23) : le mot affiché et non
+  jugé ne compte pour personne (ni côté, ni point, ni récit, ni historique) ; un
+  appui reçu après la fin est ignoré. Code et tests écrits ; reste C9.
 - **Décompte du récit** : l'arbitre de la nuit coche les mots cités, puis
   valide. Les autres voient les coches en direct, sauf le Rêveur. Le Rêveur ne
   saisit plus de nombre. Bonus inchangé : +2 si tous les mots sont cochés. Aucun
