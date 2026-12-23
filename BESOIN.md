@@ -40,7 +40,7 @@ Kévin, sur son Wi-Fi.
   un seul mot, mime), minuteur, score par équipe.
 - **E10** — Rank King : le Roi classe les joueurs selon un thème secret, les
   autres devinent le thème.
-- **E11** — Qui suis-je ? : un téléphone sur le front affiche le personnage,
+- **E11** — Qui suis-je ? : un téléphone tourné vers les autres affiche le personnage,
   minuteur, trouvé ou passé.
 - **E12** — Blind Test : buzzer et scores dans l'appli, musique lancée par
   l'animateur depuis son propre lecteur.
@@ -92,6 +92,20 @@ Kévin, sur son Wi-Fi.
   partie à l'autre, signalements réunis (demandé le 2026-12-23, étape 15).
 - **E24** — Une famille en or : l'animateur garde sa vue pendant qu'un autre écran
   montre le tableau (demandé le 2026-12-23, étape 16, pas urgent).
+- **E25** — Qui suis-je ? : répondre en penchant le téléphone, sans toucher l'écran
+  (demandé le 2026-12-23, étape 17, pas urgent).
+- **E26** — When I Dream : un seul joueur à la fois valide les mots ; le Rêveur ne
+  voit pas les mots pendant son récit ; un joueur coche ceux qu'il cite (demandé
+  le 2026-12-23, étape 18).
+- **E27** — Time's Up : sons de Qui suis-je ?, et cartes fixées par la manche 1 au
+  lieu d'un nombre choisi (demandé le 2026-12-23, étape 19).
+- **E28** — Tous les jeux ont le même bouton « Quitter », une porte, avec
+  confirmation (demandé le 2026-12-23, étape 20).
+- **E29** — Undercover : la manche continue avec les mêmes mots et rôles jusqu'à une
+  vraie victoire ; la réponse de Mr. White est annoncée à tous (demandé le
+  2026-12-23, étape 21).
+- **E30** — Une famille en or : règle de l'émission, ou « chacun son tour » en option
+  (demandé le 2026-12-23, étape 22).
 - **E19** — Éventuel, non planifié : Spyfall, « decks » alternatifs, vus par
   Kévin sur spyfall.co le 10 décembre. Deck « Animaux » (« trouver le chasseur
   parmi les animaux ») : sans doute un animal secret partagé par les joueurs,

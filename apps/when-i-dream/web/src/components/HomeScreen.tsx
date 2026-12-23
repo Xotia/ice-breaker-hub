@@ -16,6 +16,9 @@ export function HomeScreen({ error, onCreate, onJoin }: HomeScreenProps) {
   const [showJoinField, setShowJoinField] = useState(invitedCode !== "");
 
   const trimmedName = name.trim();
+  // La valeur du champ reste telle que tapée (la réécrire casse la composition des
+  // claviers Android) : elle n'est normalisée qu'ici.
+  const joinCode = code.replace(/\s+/g, "").toUpperCase();
   const canSubmit = trimmedName.length > 0;
 
   return (
@@ -66,18 +69,21 @@ export function HomeScreen({ error, onCreate, onJoin }: HomeScreenProps) {
               <input
                 type="text"
                 value={code}
-                onChange={(event) => setCode(event.target.value.toUpperCase())}
+                onChange={(event) => setCode(event.target.value)}
                 placeholder="Ex : AB3CD"
-                maxLength={6}
+                className="home__code"
+                autoCapitalize="characters"
+                autoCorrect="off"
                 autoComplete="off"
+                spellCheck={false}
                 data-testid="home-join-code-input"
               />
             </label>
             <button
               type="button"
               className="button button--primary"
-              disabled={!canSubmit || code.trim().length === 0}
-              onClick={() => onJoin(code.trim(), trimmedName)}
+              disabled={!canSubmit || joinCode.length === 0}
+              onClick={() => onJoin(joinCode, trimmedName)}
               data-testid="home-join-button"
             >
               Rejoindre

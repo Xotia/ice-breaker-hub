@@ -122,6 +122,9 @@ test("Accessibilité : Spyfall", async ({ browser }) => {
   await bouton(host, "Lancer la partie").click();
   await expect(host.getByRole("heading", { name: "Manche 1" })).toBeVisible();
   await auditer(host, "avant la discussion");
+  await bouton(host, "Masquer mon rôle").click();
+  await auditer(host, "rôle masqué");
+  await bouton(host, "Afficher mon rôle").click();
   // Tous contre l'imposteur, pour auditer aussi sa devinette.
   const imposteur = await trouverImposteur(pages);
   await bouton(host, "Démarrer la discussion").click();

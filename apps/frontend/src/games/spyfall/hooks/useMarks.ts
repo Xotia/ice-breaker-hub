@@ -14,19 +14,23 @@ export function useMarks(roundId: string | undefined, playerId: string | null) {
     if (roundId) pruneMarks(roundId);
   }, [roundId]);
 
-  function toggle(field: keyof Marks, value: string) {
-    const list = state.marks[field];
-    const marks = {
-      ...state.marks,
-      [field]: list.includes(value) ? list.filter((v) => v !== value) : [...list, value],
-    };
+  function update(marks: Marks) {
     setState({ key, marks });
     if (key) saveMarks(key, marks);
+  }
+
+  function toggle(field: 'suspects' | 'crossed', value: string) {
+    const list = state.marks[field];
+    update({
+      ...state.marks,
+      [field]: list.includes(value) ? list.filter((v) => v !== value) : [...list, value],
+    });
   }
 
   return {
     ...state.marks,
     toggleSuspect: (id: string) => toggle('suspects', id),
     toggleLocation: (name: string) => toggle('crossed', name),
+    toggleHidden: () => update({ ...state.marks, hidden: !state.marks.hidden }),
   };
 }

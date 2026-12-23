@@ -163,6 +163,13 @@ input[type="range"] {
 input[type="text"]:focus {
   border-color: var(--accent2);
 }
+/* Code de partie : en majuscules à l'écran, la valeur reste telle que tapée. */
+input.code-input {
+  text-transform: uppercase;
+}
+input.code-input::placeholder {
+  text-transform: none;
+}
 input[type="range"] {
   padding: 0;
   cursor: pointer;
@@ -185,6 +192,13 @@ input[type="range"] {
   font-weight: 600;
   cursor: pointer;
   transition: transform 0.1s;
+}
+/* Sans variante de couleur, le navigateur peindrait un bouton presque blanc.
+   `:where` garde la priorité faible : les variantes l'emportent. */
+.btn:where([class="btn"], .btn-small) {
+  background: var(--bg3);
+  color: var(--text);
+  border: 2px solid var(--accent2);
 }
 /* Voile sombre sous le texte : le survol ne fait jamais baisser son contraste. */
 .btn:hover:not(:disabled) {
@@ -1105,6 +1119,7 @@ input[type="range"] {
   font-weight: 600;
 }
 .host-notice .btn {
+  border: none;
   min-height: 44px;
   min-width: 44px;
   background: #1b1b1b;
@@ -1676,5 +1691,126 @@ input[type="range"] {
   }
   .feo-board .feo-slot {
     padding-block: 0;
+  }
+}
+
+/* ===== SPYFALL : CARTE DE RÔLE ET ÉCRANS DE MANCHE ===== */
+/* Même carte pour les deux rôles : chaque emplacement a une hauteur fixe, prévue
+   pour le plus long des lieux et des activités à 320 px. */
+.sf-role {
+  padding: 20px 16px;
+  text-align: center;
+  border-top: 4px solid var(--gold);
+}
+.sf-role-face {
+  position: relative;
+}
+.sf-role-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sf-role-body-hidden {
+  visibility: hidden;
+}
+.sf-role-cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  border: 2px dashed var(--bg3);
+  border-radius: var(--radius);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.sf-label {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.sf-slot {
+  display: grid;
+  place-content: center;
+  overflow-wrap: anywhere;
+}
+.sf-main {
+  height: 2.4em;
+  color: var(--gold);
+  font-size: clamp(1.6rem, 8vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.sf-second {
+  height: 2.6em;
+  color: #8fd3ff;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.sf-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  list-style: none;
+}
+.sf-tips .sf-slot {
+  height: 3.6em;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--bg3);
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.sf-page .vote-title {
+  color: var(--text);
+  text-align: center;
+}
+.sf-page :is(.vote-result, .round-reveal) p {
+  color: var(--text);
+  text-align: center;
+}
+.sf-page .round-reveal .field-label {
+  display: block;
+  text-align: center;
+}
+.sf-page .round-reveal .role-location {
+  color: var(--gold);
+  font-size: clamp(1.6rem, 8vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.sf-page .reveal-points {
+  list-style: none;
+  text-align: center;
+}
+.sf-page .round-reveal .player-item {
+  flex-wrap: wrap;
+}
+.sf-page .round-reveal .role-badge-innocent {
+  color: #8fd3ff;
+  font-weight: 600;
+}
+
+.sf-page .scoreboard-points {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn:hover:not(:disabled),
+  .vote-option,
+  .vote-option:hover {
+    transform: none;
+    transition: none;
+  }
+  .timer-urgent,
+  .timer-wrapper.urgent {
+    animation: none;
   }
 }

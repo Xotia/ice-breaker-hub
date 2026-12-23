@@ -36,7 +36,7 @@ function CountdownView({ game }: { game: GameState }) {
     <section className="qsj-screen">
       <RotateHint />
       <div className="qsj-countdown">
-        <p>Mets le téléphone sur ton front</p>
+        <p>Pose le téléphone devant toi, écran vers les autres</p>
         <strong data-testid="decompte">{remaining}</strong>
       </div>
     </section>
@@ -135,8 +135,8 @@ export default function GamePage() {
           </p>
           <h2>Au tour de {player}</h2>
           <p>
-            Prends le téléphone sans regarder l'écran une fois lancé. Les autres te font deviner et
-            appuient sur « Trouvé » ou « Passé ».
+            Pose le téléphone devant toi, écran tourné vers les autres, et ne le regarde plus. Ils te
+            font deviner et touchent « Trouvé » ou « Passé ».
           </p>
           <RotateHint />
           <button

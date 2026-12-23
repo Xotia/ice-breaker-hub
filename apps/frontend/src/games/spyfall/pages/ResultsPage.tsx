@@ -43,7 +43,7 @@ export default function ResultsPage() {
   }
 
   return (
-    <main className="page">
+    <main className="page sf-page">
       <h1>Résultats</h1>
       <RoundReveal
         round={round}

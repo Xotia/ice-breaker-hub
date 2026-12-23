@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Téléphone en paysage, tenu sur le front.
+// Téléphone en paysage, posé devant le joueur qui devine.
 test.use({ viewport: { width: 812, height: 375 } });
 
 const bouton = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -21,7 +21,7 @@ async function verifierCarte(page: Page): Promise<void> {
 
 async function lancerTour(page: Page): Promise<void> {
   await bouton(page, "Je suis prêt").click();
-  await expect(page.getByText("Mets le téléphone sur ton front")).toBeVisible();
+  await expect(page.getByText("Pose le téléphone devant toi, écran vers les autres")).toBeVisible();
   await expect(page.getByTestId("carte")).toHaveCount(0);
   await page.clock.runFor(3_500);
   await expect(page.getByTestId("carte")).toBeVisible();

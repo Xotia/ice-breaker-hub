@@ -1,48 +1,70 @@
 // Carte de rôle privée d'un joueur pour la manche en cours.
 //
-// - Innocent : affiche le lieu mystère et son activité.
-// - Imposteur : affiche son statut + l'objectif, JAMAIS le lieu ni d'activité
-//   (le serveur filtre déjà ces champs, voir SpyfallGameService.getRoleForPlayer).
+// Innocent : lieu mystère et activité. Imposteur : son statut et son objectif,
+// jamais le lieu ni d'activité (le serveur filtre déjà ces champs).
+//
+// Les deux rôles ont exactement la même carte (mise en page, couleurs, hauteur),
+// pour qu'on ne repère pas l'imposteur d'un coup d'œil : seuls les textes
+// changent, dans des emplacements de hauteur fixe (voir `.sf-role` dans le CSS).
 
 import type { ISpyfallRole } from '@spyfall/shared';
 
 interface Props {
   role: ISpyfallRole;
+  /** Contenu caché ; la carte garde sa taille. */
+  hidden: boolean;
+  onToggleHidden: () => void;
 }
 
-export default function RoleCard({ role }: Props) {
-  if (role.isImposter) {
-    return (
-      <section className="card role-card role-card-imposter">
-        <span className="role-badge role-badge-imposter">🕵️ Imposteur</span>
-        <p className="role-headline">Vous êtes l'IMPOSTEUR !</p>
-        <p className="role-objective">
-          Objectif : ne pas vous faire démasquer pendant la discussion.
-        </p>
-        <ul className="role-tips">
-          <li>Écoutez pour deviner le lieu mystère.</li>
-          <li>Posez des questions ouvertes, restez vague dans vos réponses.</li>
-          <li>Démasqué par le vote, vous pourrez encore deviner le lieu pour un point.</li>
-        </ul>
-      </section>
-    );
-  }
+const IMPOSTER_TIPS = [
+  'Chaque réponse entendue est un indice.',
+  'Posez des questions ouvertes.',
+  'Restez vague, mais sans hésiter.',
+];
+const INNOCENT_TIPS = [
+  'Parlez de votre activité à demi-mot.',
+  'Ne nommez jamais le lieu.',
+  'Repérez qui répond à côté.',
+];
+
+export default function RoleCard({ role, hidden, onToggleHidden }: Props) {
+  const content = role.isImposter
+    ? {
+        label: 'Votre rôle',
+        main: "Vous êtes l'imposteur",
+        secondLabel: 'Votre objectif',
+        second: 'Trouvez le lieu sans vous trahir.',
+        tips: IMPOSTER_TIPS,
+      }
+    : {
+        label: 'Lieu mystère',
+        main: role.location,
+        secondLabel: 'Votre activité',
+        second: role.activity,
+        tips: INNOCENT_TIPS,
+      };
 
   return (
-    <section className="card role-card role-card-innocent">
-      <span className="role-badge role-badge-innocent">🟢 Innocent</span>
-      <div className="role-field">
-        <span className="field-label">Lieu mystère</span>
-        <p className="role-location">{role.location}</p>
+    <section className="card role-card sf-role">
+      <div className="sf-role-face">
+        <div className={hidden ? 'sf-role-body sf-role-body-hidden' : 'sf-role-body'}>
+          <p className="sf-label">{content.label}</p>
+          <p className="sf-slot sf-main">{content.main}</p>
+          <p className="sf-label">{content.secondLabel}</p>
+          <p className="sf-slot sf-second">{content.second}</p>
+          <ul className="sf-tips">
+            {content.tips.map((tip) => (
+              <li key={tip} className="sf-slot">
+                {tip}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {hidden && <p className="sf-role-cover">Rôle masqué</p>}
       </div>
-      <div className="role-field">
-        <span className="field-label">Votre activité</span>
-        <p className="role-activity">{role.activity}</p>
-      </div>
-      <p className="hint">
-        Discutez subtilement de votre activité sans révéler le lieu, et démasquez
-        l'imposteur.
-      </p>
+      <button type="button" className="btn" onClick={onToggleHidden}>
+        {hidden ? 'Afficher mon rôle' : 'Masquer mon rôle'}
+      </button>
     </section>
   );
 }

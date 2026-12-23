@@ -139,8 +139,7 @@ test("Spyfall à 8", async () => {
 
   // Tous contre l'imposteur : lui seul démasqué a droit à la devinette.
   const imposteur = await trouverSeul((page) =>
-    // Expression régulière : la casse compte, la carte innocente dit « imposteur ».
-    page.locator(".role-card", { hasText: /IMPOSTEUR/ }).count(),
+    page.locator(".role-card", { hasText: "Vous êtes l'imposteur" }).count(),
   );
   await joueurs[0].getByRole("button", { name: "Démarrer la discussion" }).click();
   await joueurs[0].getByRole("button", { name: "Passer au vote" }).click();

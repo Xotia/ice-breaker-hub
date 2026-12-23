@@ -54,7 +54,10 @@ export default function GamePage() {
   const hostNotice = useGameStore((s) => s.hostNotice);
 
   const { locations, failed: locationsFailed, retry: retryLocations } = useLocations();
-  const { suspects, crossed, toggleSuspect, toggleLocation } = useMarks(round?.id, playerId);
+  const { suspects, crossed, hidden, toggleSuspect, toggleLocation, toggleHidden } = useMarks(
+    round?.id,
+    playerId,
+  );
 
   // Branche tous les listeners WebSocket (met à jour le store).
   useSocketEvents();
@@ -121,7 +124,7 @@ export default function GamePage() {
   const everyone = [...players, ...departedPlayers];
 
   return (
-    <main className="page">
+    <main className="page sf-page">
       <ConnectionOverlay connection={connection} />
       <ErrorBanner />
       <HostChangeNotice
@@ -135,7 +138,7 @@ export default function GamePage() {
         )}
       </div>
 
-      <RoleCard role={myRole} />
+      <RoleCard role={myRole} hidden={hidden} onToggleHidden={toggleHidden} />
 
       {phase === SpyfallPhase.ROLE_REVEAL && (
         <section className="card">

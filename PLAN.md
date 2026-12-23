@@ -560,3 +560,166 @@ maj: 2026-12-17
   sur la télé.
 - **Fichiers** : `apps/frontend/src/games/famille-en-or/`,
   `apps/backend/src/games/`, `docs/decisions/`
+
+## Étape 17 — Qui suis-je ? : pencher le téléphone pour répondre
+
+- **Statut** : à faire, pas urgent (demandé par Kévin le 2026-12-23)
+- **Échéance** : après le 31 décembre
+- **Exigences** : E11, E25
+- **Prérequis** : étape 12 terminée
+- **En attendant** (2026-12-23) : le téléphone est posé devant le joueur, écran
+  vers les autres, qui touchent les boutons « Trouvé » et « Passé ». Consignes
+  modifiées ; le jeu lui-même ne change pas.
+- **Livrable** : téléphone sur le front, écran penché vers le haut pour « trouvé »,
+  vers le bas pour « passé », avec un son différent pour chacun. Il faut revenir à
+  la position droite avant de répondre de nouveau. Boutons gardés en secours.
+- **Points d'attention** : les capteurs exigent `https`, donc le lien public
+  seulement ; l'iPhone demande une autorisation, au clic sur « Je suis prêt » ;
+  sens de rotation du téléphone, réglage automatique au début du tour, anti-rebond.
+- **Tests** : logique pure à partir de mesures simulées ; e2e avec un faux capteur.
+  Manuel (Kévin), indispensable : iPhone et Android, dans les deux sens.
+- **Fichiers** : `apps/frontend/src/games/qui-suis-je/`
+
+## Étape 18 — When I Dream : un seul arbitre, mots cachés au Rêveur
+
+- **Statut** : à faire, dans une session à part (demandé par Kévin le 2026-12-23,
+  après une partie à 5)
+- **Échéance** : 28 décembre (gel de l'étape 10)
+- **Exigences** : E26
+- **Prérequis** : étape 13 terminée et commitée
+- **Un arbitre par mot** : un seul joueur, jamais le Rêveur, a les boutons « Passer
+  le mot », « Le Rêveur a trouvé ! » et « Mauvaise réponse ». Les autres voient
+  son nom. L'arbitre change à chaque nouveau mot, dans l'ordre des joueurs.
+  - Aujourd'hui tous les esprits ont « trouvé » et « mauvaise réponse » : deux
+    appuis rapprochés valident deux mots. Le serveur choisit l'arbitre, refuse
+    les autres, et chaque appui porte le numéro du mot : un appui en double ou en
+    retard est ignoré.
+  - Arbitre déconnecté ou parti : le rôle passe au joueur connecté suivant.
+  - « Passer le mot » tire un autre mot (décidé par Kévin le 2026-12-23), alors
+    qu'aujourd'hui il passe seulement le tour d'indice. À confirmer : le mot passé
+    ne compte pour personne et n'entre pas dans le récit.
+  - Le tour d'indice se fait donc à l'oral : l'appli indique seulement qui commence
+    pour chaque mot. Mettre `RULES.md` à jour, historique compris.
+- **Mots cachés au Rêveur** : pendant son récit, il ne voit pas la liste, seulement
+  la consigne de raconter son rêve. Les autres la voient. Elle lui est montrée
+  avec les scores.
+  - Le masquage se fait sur le serveur : `fairyWords` et les mots de
+    `resolvedCards` sont aujourd'hui envoyés à tous dans l'état du salon. Le
+    Rêveur ne doit les recevoir ni la nuit ni pendant le récit, y compris après
+    un rechargement.
+- **Décompte du récit** : le dernier arbitre de la nuit coche les mots cités, puis
+  valide. Les autres voient les coches en direct, sauf le Rêveur. Le Rêveur ne
+  saisit plus de nombre. Bonus inchangé : +2 si tous les mots sont cochés. Aucun
+  mot trouvé : simple bouton pour continuer.
+- **Quitter** : porte et confirmation sur tous les écrans du jeu (voir étape 20).
+  Vérifier le départ du Rêveur, de l'arbitre et de l'hôte en pleine manche, et le
+  passage sous 4 joueurs.
+- **Tests** : unitaires (rotation, refus, appuis simultanés, coupures, données
+  reçues par le Rêveur) ; e2e d'une manche avec coches ; `npm run test:soiree`
+  adapté. Manuel (Kévin) : une partie à 4 ou plus.
+- **Fichiers** : `apps/when-i-dream/` (`shared/src/index.ts`, `server/src/game.ts`,
+  `server/src/server.ts`, `web/src/components/NightScreen.tsx`, `DayScreen.tsx`,
+  `RULES.md`), `e2e/when-i-dream.spec.ts`, `e2e/robustesse.spec.ts`
+
+## Étape 19 — Time's Up : sons et nombre de cartes
+
+- **Statut** : à faire (demandé par Kévin le 2026-12-23, après une partie)
+- **Échéance** : 28 décembre
+- **Exigences** : E9, E27
+- **Prérequis** : étape 13 terminée
+- **Sons** : ceux de Qui suis-je ? (tic chaque seconde, plus aigu dans les
+  10 dernières, ding de fin, vibration), à la place du bip jugé trop agressif.
+  Réutiliser `qui-suis-je/lib/chrono.ts`, déplacé dans un dossier commun ;
+  `unlockAudio` au clic qui lance le tour.
+- **Cartes** : plus de choix du nombre de cartes.
+  - Manche 1, sans limite de cartes. Quand chaque équipe a joué un tour, les
+    joueurs choisissent : « Refaire un tour » ou « Passer à la manche 2 » (décidé
+    par Kévin le 2026-12-23). Le nombre de cartes trouvées est affiché pour les
+    aider. Les cartes trouvées forment le paquet des manches 2 et 3.
+  - Manches 2 et 3 : ces seules cartes, jusqu'à la dernière, avec le nombre de
+    cartes restantes affiché.
+  - Cas limites : aucune carte trouvée en manche 1 (le dire et la rejouer),
+    paquet de 200 cartes épuisé.
+  - Écart assumé avec le jeu de société, où le paquet est fixé au départ.
+- **Tests** : logique pure des manches ; e2e d'une partie courte ; sons avec un faux
+  `AudioContext`.
+- **Fichiers** : `apps/frontend/src/games/times-up/`,
+  `apps/frontend/src/games/qui-suis-je/lib/chrono.ts`, `e2e/times-up*.spec.ts`
+
+## Étape 20 — Le même bouton « Quitter » dans tous les jeux
+
+- **Statut** : à faire (demandé par Kévin le 2026-12-23)
+- **Échéance** : 28 décembre
+- **Exigences** : E17, E28
+- **Prérequis** : étape 13 terminée ; When I Dream est traité à l'étape 18
+- **Constat** : Spyfall, Undercover, Rank King et Blind Test ont un bouton
+  « Quitter la partie » avec confirmation, en bas de page. Une famille en or a
+  seulement « Fin de la partie ». Tout Pile, Time's Up et Qui suis-je ? n'ont rien
+  en cours de partie. When I Dream n'en a pas pendant les manches.
+- **Livrable** : une petite porte au même endroit partout (en haut de l'écran), d'au
+  moins 44 px, nommée « Quitter la partie » pour les lecteurs d'écran, puis
+  « Êtes-vous sûr de vouloir quitter ? », Oui ou Non.
+  - Jeux en réseau : même effet qu'aujourd'hui, l'ancien bouton est remplacé.
+    « Fin de la partie » reste à l'hôte.
+  - Jeux sur un seul appareil : prévenir que la partie sera perdue. Le chrono
+    continue pendant la question. Pas de porte sur l'écran que touchent les
+    joueurs dans Qui suis-je ? si elle risque d'être pressée par erreur.
+- **Tests** : e2e par jeu, Oui et Non ; accessibilité.
+- **Fichiers** : `apps/frontend/src/hub/GameExitControls.tsx`,
+  `apps/frontend/src/games/*/pages/GamePage.tsx`, `docs/NOUVEAU_JEU.md`
+
+## Étape 21 — Undercover : fin de manche et réponse de Mr. White
+
+- **Statut** : à faire (demandé par Kévin le 2026-12-23, après une partie)
+- **Échéance** : 28 décembre
+- **Exigences** : E4, E29
+- **Prérequis** : étape 13 terminée. Avant l'étape 11, qui touche aux mêmes écrans.
+- **Fin de manche** : après une élimination, la manche continue avec les mêmes mots
+  et les mêmes rôles, sauf si elle est gagnée.
+  - Constat : elle continue déjà, sauf quand les infiltrés restants sont aussi
+    nombreux que les civils (`checkWinner`). À 5 avec un Undercover et Mr. White,
+    éliminer un seul civil suffit donc à tout arrêter.
+  - Proposition : les infiltrés gagnent quand il ne reste qu'**un civil**. Les
+    civils gagnent quand Undercover et Mr. White sont tous éliminés. Mr. White
+    gagne aussi en trouvant le mot. S'il se trompe, la manche continue tant qu'il
+    reste un Undercover et au moins deux civils.
+  - À 3 joueurs avec un Undercover : éliminer un civil termine toujours la manche.
+  - Départs en cours de manche : même calcul. Votes à égalité répétés : un nouveau
+    tour à chaque fois, l'hôte peut toujours arrêter.
+- **Réponse de Mr. White** : « Mr. White a proposé « MOT » : bonne réponse ! » ou
+  « … : mauvaise réponse. », vu par tous.
+  - Constat : ce message existe, mais il est affiché dans la phase de devinette, que
+    le serveur quitte aussitôt. Personne ne le voit.
+  - Le garder à l'écran au tour suivant et dans les résultats de la manche, y
+    compris après un rechargement.
+  - Si la manche continue, ne pas révéler le mot des civils.
+- **Premier joueur** : inchangé, décidé par Kévin le 2026-12-23. L'ordre tiré reste
+  affiché, Mr. White n'est jamais premier, un Undercover peut l'être.
+- **Tests** : unitaires sur la victoire à 3, 5 et 8 joueurs, avec et sans Mr. White,
+  départs compris ; e2e à 5 d'une manche à
+  deux éliminations avec mauvaise réponse de Mr. White, mêmes mots et rôles au
+  second tour, message vu par tous. `npm run test:soiree`.
+- **Fichiers** : `apps/backend/src/games/undercover/game/`,
+  `apps/frontend/src/games/undercover/components/` (`DescriptionPanel.tsx`,
+  `MrWhiteGuessPanel.tsx`, `RoundReveal.tsx`), `shared-undercover/src/`,
+  `docs/UNDERCOVER_RULES.md`, `e2e/undercover.spec.ts`
+
+## Étape 22 — Une famille en or : alternance en option
+
+- **Statut** : à faire (demandé par Kévin le 2026-12-23)
+- **Échéance** : 28 décembre si le temps le permet, sinon après le 31
+- **Exigences** : E13, E30
+- **Prérequis** : étape 13 terminée
+- **Livrable** : au réglage de la partie, « Règle de l'émission » (par défaut,
+  inchangée) ou « Chacun son tour ».
+- **« Chacun son tour »**, à confirmer par Kévin avant de coder :
+  - après chaque réponse, bonne ou fausse, la main passe à l'autre équipe ;
+  - les points d'une bonne réponse vont à l'équipe qui l'a donnée ;
+  - trois fautes pour une équipe : elle ne joue plus de la manche, l'autre
+    continue seule ; pas de vol ;
+  - la manche finit quand tout est trouvé ou que les deux équipes sont sorties.
+- L'équipe qui a la main et les fautes de chacune se lisent sur les deux vues.
+  « Annuler » marche dans les deux règles.
+- **Tests** : logique pure des deux règles ; e2e d'une manche en alternance.
+- **Fichiers** : `apps/frontend/src/games/famille-en-or/`,
+  `e2e/famille-en-or*.spec.ts`

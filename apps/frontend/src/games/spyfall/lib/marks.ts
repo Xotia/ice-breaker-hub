@@ -1,9 +1,12 @@
-// Aides personnelles d'une manche : joueurs suspectés et lieux barrés. Elles
+// Aides personnelles d'une manche : joueurs suspectés, lieux barrés, carte de
+// rôle masquée. Elles
 // restent sur l'appareil (`localStorage`) et ne sont jamais envoyées au serveur.
 
 export interface Marks {
   suspects: string[];
   crossed: string[];
+  /** Carte de rôle masquée. */
+  hidden: boolean;
 }
 
 export type MarksStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
@@ -30,9 +33,13 @@ function strings(value: unknown): string[] {
 export function loadMarks(key: string | null, storage = browserStorage()): Marks {
   try {
     const saved = key ? JSON.parse(storage?.getItem(key) ?? 'null') : null;
-    return { suspects: strings(saved?.suspects), crossed: strings(saved?.crossed) };
+    return {
+      suspects: strings(saved?.suspects),
+      crossed: strings(saved?.crossed),
+      hidden: saved?.hidden === true,
+    };
   } catch {
-    return { suspects: [], crossed: [] };
+    return { suspects: [], crossed: [], hidden: false };
   }
 }
 

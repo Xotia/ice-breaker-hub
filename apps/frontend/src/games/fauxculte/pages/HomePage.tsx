@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../../hub/AuthContext";
+import { codeInputProps, normalizeCode } from "../../../hub/sessionCode";
 import BackToHubButton from "../../../hub/BackToHubButton";
 import {
   createSession,
@@ -79,7 +80,7 @@ export default function HomePage() {
   }
 
   async function findExistingSession(): Promise<string> {
-    const code = joinId.trim().toUpperCase();
+    const code = normalizeCode(joinId);
     if (!code) throw new Error("Saisis un code de session");
     if (!(await sessionExists(code))) throw new Error("Session introuvable");
     return code;
@@ -154,8 +155,8 @@ export default function HomePage() {
               type="text"
               placeholder="Code à 5 caractères"
               value={joinId}
-              onChange={(e) => setJoinId(e.target.value.toUpperCase())}
-              maxLength={5}
+              onChange={(e) => setJoinId(e.target.value)}
+              {...codeInputProps}
             />
             <div className="btn-group">
               <button

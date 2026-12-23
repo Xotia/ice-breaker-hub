@@ -98,6 +98,15 @@ body {
   gap: 0.75rem;
 }
 
+/* Code en majuscules à l'écran, la valeur reste telle que tapée. */
+.home__field input.home__code {
+  text-transform: uppercase;
+}
+
+.home__field input.home__code::placeholder {
+  text-transform: none;
+}
+
 .home__join {
   display: flex;
   flex-direction: column;

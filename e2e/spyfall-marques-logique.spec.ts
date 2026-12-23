@@ -21,11 +21,11 @@ function memoire(contenu: Record<string, string> = {}): MarksStorage & { cles: (
   };
 }
 
-const VIDE = { suspects: [], crossed: [] };
+const VIDE = { suspects: [], crossed: [], hidden: false };
 
 test("repères : relus par manche et par joueur", () => {
   const stockage = memoire();
-  const marques = { suspects: ["p2"], crossed: ["Plage"] };
+  const marques = { suspects: ["p2"], crossed: ["Plage"], hidden: true };
   saveMarks(marksKey("r1", "p1"), marques, stockage);
   expect(loadMarks(marksKey("r1", "p1"), stockage)).toEqual(marques);
   expect(loadMarks(marksKey("r2", "p1"), stockage)).toEqual(VIDE);

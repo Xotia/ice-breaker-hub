@@ -18,7 +18,7 @@ export const MAX_PLAYERS = 8;
 
 export type Phase =
   | "ready" // « au tour de X », aucune carte visible
-  | "countdown" // « mets le téléphone sur ton front »
+  | "countdown" // « pose le téléphone devant toi »
   | "turn" // carte visible, minuteur en cours
   | "recap" // récapitulatif du tour
   | "results";

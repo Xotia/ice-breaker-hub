@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../hub/AuthContext';
+import { codeInputProps, normalizeCode } from '../../../hub/sessionCode';
 import BackToHubButton from '../../../hub/BackToHubButton';
 import AvatarPicker from '../components/AvatarPicker';
 import { AVATARS } from '../lib/avatars';
@@ -69,7 +70,7 @@ export default function HomePage() {
     const cleanPseudo = validatePseudo();
     if (!cleanPseudo) return;
 
-    const code = joinCode.trim().toUpperCase();
+    const code = normalizeCode(joinCode);
     if (code.length !== CODE_LENGTH) {
       setError(`Le code de la partie doit faire ${CODE_LENGTH} caractères.`);
       return;
@@ -135,9 +136,9 @@ export default function HomePage() {
           <input
             type="text"
             value={joinCode}
-            maxLength={CODE_LENGTH}
+            {...codeInputProps}
             placeholder="Code à 5 caractères"
-            onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+            onChange={(e) => setJoinCode(e.target.value)}
             disabled={busy}
           />
         </label>

@@ -72,7 +72,7 @@ distance ». Tout le monde passe par le lien public.
 
 - [ ] A14 🟠 Une manche avec toutes les réponses trouvées : la cagnotte va à
       l'équipe.
-- [ ] A15 🟠 Trois fautes puis vol réussi ; une autre manche avec vol raté.
+- [x] A15 🟠 Trois fautes puis vol réussi ; une autre manche avec vol raté.
 - [ ] A16 🟠 « Annuler » après une erreur de l'animateur.
 - [x] A17 🔴 Tableau, sur l'appareil prévu pour la soirée : lisible à la distance
       des joueurs, aucune réponse masquée visible.
@@ -97,14 +97,14 @@ distance ». Tout le monde passe par le lien public.
 
 ### Qui suis-je ?
 
-- [ ] B1 🔴 Mot lisible à 2 mètres, dont « Le Fabuleux Destin d'Amélie Poulain »
+- [x] B1 🔴 Mot lisible à 2 mètres, dont « Le Fabuleux Destin d'Amélie Poulain »
       (catégorie Films et séries).
-- [ ] B2 🔴 Téléphone sur le front : ni le front ni les cheveux ne touchent
-      « Passé » ou « Trouvé », et les autres atteignent bien ces zones.
-- [ ] B3 🟠 Android : tic chaque seconde, plus aigu dans les 10 dernières, ding
+- [ ] B2 🔴 Téléphone posé devant le joueur, écran vers les autres : ils lisent le
+      mot et atteignent « Passé » et « Trouvé » sans que le joueur voie l'écran.
+- [x] B3 🟠 Android : tic chaque seconde, plus aigu dans les 10 dernières, ding
       et vibration à la fin.
 - [ ] B4 🟠 iPhone, son activé : mêmes sons, sans vibration.
-- [ ] B5 🟠 iPhone en mode silencieux : le jeu marche ; noter si le son est
+- [x] B5 🟠 iPhone en mode silencieux : le jeu marche ; noter si le son est
       coupé.
 - [ ] B6 🟠 Tour de 90 s sans toucher l'écran : noter s'il s'éteint. Si oui,
       allonger la mise en veille du téléphone pour la soirée.
@@ -114,12 +114,12 @@ distance ». Tout le monde passe par le lien public.
 
 ### Blind Test (un animateur et 2 joueurs)
 
-- [ ] B9 🔴 Le buzzer répond au premier contact du doigt, sans retard ; un
+- [x] B9 🔴 Le buzzer répond au premier contact du doigt, sans retard ; un
       contact ne compte qu'une fois.
-- [ ] B10 🔴 Deux joueurs appuient ensemble, dix fois de suite : toujours un seul
+- [x] B10 🔴 Deux joueurs appuient ensemble, dix fois de suite : toujours un seul
       pris, l'autre voit « Pris par … ». Noter si le même téléphone gagne
       toujours.
-- [ ] B11 🔴 L'animateur passe sur son lecteur de musique plus d'une minute,
+- [x] B11 🔴 L'animateur passe sur son lecteur de musique plus d'une minute,
       revient et retrouve ses commandes. La musique continue pendant qu'il est
       dans l'appli.
 - [ ] B12 🟠 « Mauvaise réponse » : ce joueur est « Bloqué », l'autre peut

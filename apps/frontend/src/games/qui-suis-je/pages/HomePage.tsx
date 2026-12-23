@@ -78,7 +78,7 @@ export default function HomePage() {
 
       <h1>Qui suis-je ?</h1>
       <p className="subtitle">
-        Pose le téléphone sur ton front : les autres te font deviner le personnage.
+        Pose le téléphone devant toi, écran vers les autres : ils te font deviner le personnage.
       </p>
 
       <section className="card">

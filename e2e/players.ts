@@ -77,7 +77,7 @@ export async function trouverImposteur(pages: Page[]): Promise<number> {
       const cartes = await Promise.all(
         pages.map((page) => page.locator(".role-card").innerText()),
       );
-      const imposteurs = cartes.flatMap((carte, i) => (carte.includes("IMPOSTEUR") ? [i] : []));
+      const imposteurs = cartes.flatMap((carte, i) => (carte.includes("Vous êtes l'imposteur") ? [i] : []));
       seul = imposteurs.length === 1 ? imposteurs[0] : -1;
       return seul;
     })

@@ -75,7 +75,7 @@ const GAMES: GameEntry[] = [
     id: "qui-suis-je",
     title: "Qui suis-je ?",
     description:
-      "Le téléphone sur le front, les autres te font deviner le personnage avant la fin du temps.",
+      "Le téléphone posé devant toi, écran vers les autres, qui te font deviner le personnage.",
     emoji: "🤔",
     path: "/qui-suis-je",
     available: true,

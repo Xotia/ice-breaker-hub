@@ -1,6 +1,7 @@
 # Qui suis-je ?
 
-Jeu sans serveur, sur un seul téléphone posé sur le front (E11). État dans
+Jeu sans serveur, sur un seul téléphone posé devant le joueur qui devine, écran
+tourné vers les autres (E11). État dans
 `store/gameStore.ts`, règles dans `lib/logic.ts` (pures), cartes, mélange,
 et minuteur repris de `../times-up/`. Le son du chrono est propre à ce jeu
 (`lib/chrono.ts`).
@@ -8,7 +9,7 @@ et minuteur repris de `../times-up/`. Le son du chrono est propre à ce jeu
 ## Règles
 
 - 2 à 8 joueurs, 1 à 3 tours chacun (1 par défaut), tour de 30, 60 ou 90 s
-  (60 par défaut). Le joueur qui porte le téléphone marque 1 point par mot trouvé.
+  (60 par défaut). Le joueur qui devine marque 1 point par mot trouvé.
 - Catégories cochées par l'hôte ; par défaut « personnes » et « personnages »
   (56 cartes).
 - « Je suis prêt », puis décompte de 3 s, puis le tour. Les autres joueurs
