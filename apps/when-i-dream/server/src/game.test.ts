@@ -6,7 +6,7 @@
  * rematchGame/clearAllGames) — no socket.io, no HTTP. Room fixtures are built directly as
  * plain objects matching the shared `Room` type.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { computeGameRanking, type Player, type Room } from "@when-i-dream/shared";
 import {
   advanceRound,
@@ -349,12 +349,12 @@ describe("arbitre", () => {
 });
 
 describe("mots cachés au Rêveur", () => {
-  it("l'état diffusé ne contient aucun mot la nuit", () => {
+  it("la nuit, ni l'état partagé ni celui du Rêveur ne contiennent de mot", () => {
     const room = nightRoom();
     const first = spiritWord(room);
     markWordFound(room, "p2", word(room));
-    for (const p of room.players) {
-      expect(JSON.stringify(viewFor(room, p.id))).not.toContain(first);
+    for (const state of [room, viewFor(room, "p1")]) {
+      expect(JSON.stringify(state)).not.toContain(first);
     }
   });
 
@@ -375,6 +375,90 @@ describe("mots cachés au Rêveur", () => {
 
     submitRecount(room, room.arbiterId!);
     expect(viewFor(room, "p1").day!.fairyWords).toHaveLength(2);
+  });
+});
+
+describe("historique des mots jugés", () => {
+  /** Juge un mot de chaque façon ; renvoie ce qui doit être dans l'historique. */
+  function troisDecisions(room: Room) {
+    const judged = [];
+    for (const [decision, action] of [
+      ["found", markWordFound],
+      ["wrong", markWordWrong],
+      ["pass", passWord],
+    ] as const) {
+      judged.push({ word: spiritWord(room), decision });
+      action(room, "p2", word(room));
+    }
+    return judged;
+  }
+
+  it("la nuit : tous les esprits le reçoivent, dans l'ordre, sans le mot en cours", () => {
+    const room = nightRoom();
+    expect(viewFor(room, "p3").history).toEqual([]);
+    const judged = troisDecisions(room);
+    for (const id of ["p2", "p3", "p4"]) {
+      expect(viewFor(room, id).history).toEqual(judged);
+    }
+  });
+
+  it("le Rêveur ne reçoit ni mots ni historique avant les scores", () => {
+    const room = nightRoom();
+    const judged = troisDecisions(room);
+    const rienChezLui = () => {
+      const view = viewFor(room, "p1");
+      expect(view).not.toHaveProperty("history");
+      for (const { word: judgedWord } of judged) {
+        expect(JSON.stringify(view)).not.toContain(judgedWord);
+      }
+    };
+    rienChezLui();
+    room.night!.endsAt = Date.now() - 1;
+    passWord(room, "p2", word(room));
+    expect(room.day!.scored).toBe(false);
+    rienChezLui();
+    expect(viewFor(room, "p3").history).toHaveLength(4);
+    // L'état partagé (accusés de création et d'arrivée) ne le porte jamais.
+    expect(room).not.toHaveProperty("history");
+
+    submitRecount(room, room.arbiterId!);
+    expect(viewFor(room, "p1").history).toEqual(viewFor(room, "p3").history);
+    expect(viewFor(room, "p1").history!.slice(0, 3)).toEqual(judged);
+  });
+
+  it("un joueur sans rôle dans la manche ne le reçoit pas avant les scores", () => {
+    const room = makeRoom(5);
+    player(room, "p5").connection = "left";
+    startGame(room);
+    startNight(room, () => {});
+    player(room, "p5").connection = "online";
+    troisDecisions(room);
+    expect(viewFor(room, "p5")).not.toHaveProperty("history");
+  });
+
+  it("le sablier qui expire n'ajoute pas de décision", () => {
+    vi.useFakeTimers();
+    try {
+      const room = nightRoom();
+      markWordFound(room, "p2", word(room));
+      vi.runAllTimers();
+      expect(room.night!.resolvedCards).toHaveLength(2);
+      expect(viewFor(room, "p2").history).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("repart à zéro à la manche suivante", () => {
+    const room = nightRoom();
+    troisDecisions(room);
+    room.night!.endsAt = Date.now() - 1;
+    passWord(room, "p2", word(room));
+    submitRecount(room, room.arbiterId!);
+    advanceRound(room);
+    expect(viewFor(room, "p3")).not.toHaveProperty("history");
+    startNight(room, () => {});
+    expect(viewFor(room, "p3").history).toEqual([]);
   });
 });
 

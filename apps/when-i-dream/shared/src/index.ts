@@ -41,6 +41,18 @@ export interface Room {
   day: DayState | null;
   /** Cumulative score per player id, persisting across rounds for the whole game. */
   scores: Record<string, number>;
+  /** Words judged by the arbiter this round, oldest first. Secret: never stored on the shared
+   *  room, only added to the copy sent to a player allowed to read it — this round's spirits
+   *  from the night on, everyone once the round is scored. */
+  history?: JudgedWord[];
+}
+
+/** What the arbiter pressed for a word: « Trouvé », « Mauvaise réponse » or « Passé ». */
+export type Decision = "found" | "wrong" | "pass";
+
+export interface JudgedWord {
+  word: string;
+  decision: Decision;
 }
 
 /** Which side of the board a resolved dream card has landed on. */

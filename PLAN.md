@@ -615,6 +615,12 @@ maj: 2026-12-17
     `resolvedCards` sont aujourd'hui envoyés à tous dans l'état du salon. Le
     Rêveur ne doit les recevoir ni la nuit ni pendant le récit, y compris après
     un rechargement.
+- **Historique des mots jugés** (demandé par Kévin le 2026-12-23, pour vérifier
+  l'arbitre) : tous les esprits voient chaque mot jugé et la décision (« Trouvé »,
+  « Mauvaise réponse », « Passé »), la dernière en avant, sous les boutons. Encore
+  visible pendant le récit, et par tous avec les scores. Envoyé joueur par joueur
+  par le serveur, jamais au Rêveur avant les scores ; remis à zéro à chaque
+  manche. Pas d'annulation. Code et tests écrits ; reste C9.
 - **Décompte du récit** : l'arbitre de la nuit coche les mots cités, puis
   valide. Les autres voient les coches en direct, sauf le Rêveur. Le Rêveur ne
   saisit plus de nombre. Bonus inchangé : +2 si tous les mots sont cochés. Aucun

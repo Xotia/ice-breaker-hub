@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { RoleAssignment, Room } from "@when-i-dream/shared";
+import { JudgedHistory } from "./JudgedHistory";
 import { PlayerConnectionBadge } from "./PlayerConnectionBadge";
 import { SideIcon } from "./SideIcon";
 import { vibrate } from "../haptics";
@@ -173,6 +174,9 @@ export function NightScreen({
           Le sablier est terminé — révélation des rôles et du récit du Rêveur.
         </p>
       )}
+
+      {/* Under the buttons, so that it never moves them. */}
+      {room.history && <JudgedHistory history={room.history} />}
     </div>
   );
 }

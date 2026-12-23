@@ -197,6 +197,10 @@ distance ». Tout le monde passe par le lien public.
       nom. À la manche suivante, c'est un autre. « Passer le mot » change bien de
       mot. Un double appui nerveux ne juge qu'un mot, sans gêner le rythme.
       Aux scores, deux appuis rapides sur « Manche suivante » ne sautent aucun Rêveur.
+      Sur les autres téléphones d'esprits et celui de l'arbitre, chaque mot jugé
+      apparaît avec « Trouvé », « Mauvaise réponse » ou « Passé », le dernier en
+      grand, sans déplacer les boutons. Rien chez le Rêveur avant les scores, où
+      il voit la liste. À la manche suivante, elle est vide.
 - [ ] C10 🟠 Le rêveur a les yeux fermés : personne n'a besoin de son téléphone
       pour continuer. Pendant son récit, il ne voit aucun mot ; l'arbitre de la nuit
       coche, les autres voient les coches. La liste apparaît chez lui avec les scores.

@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 import { openPhone, test } from "./players";
 
 // When I Dream tourne dans le backend du hub, sous /when-i-dream/. La nuit est
@@ -96,6 +96,22 @@ function ecouter(page: Page): string[] {
   return recu;
 }
 
+const DECISIONS = { found: "Trouvé", "mark-wrong": "Mauvaise réponse", pass: "Passé" };
+
+/** Les lignes de l'historique à l'écran, la plus récente en premier : mot puis décision. */
+async function attendreHistorique(page: Page, attendu: [string, string][]): Promise<void> {
+  const lignes = page.getByTestId("history-entry");
+  await expect(lignes).toHaveCount(attendu.length);
+  for (const [rang, [mot, decision]] of attendu.entries()) {
+    await expect(lignes.nth(rang).getByTestId("history-word")).toHaveText(mot);
+    await expect(lignes.nth(rang).getByTestId("history-decision")).toHaveText(decision);
+  }
+}
+
+/** Position dans la page, indépendante du défilement. */
+const hauteurDansLaPage = (bouton: Locator) =>
+  bouton.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+
 /** Ferme la porte en haut de l'écran, puis confirme. */
 async function quitter(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Quitter la partie" }).click();
@@ -122,7 +138,10 @@ test("When I Dream : un arbitre pour toute la nuit, mots cachés au Rêveur, ré
   await expect(autre.getByTestId("night-arbiter")).toContainText(`Arbitre de la nuit : ${PSEUDOS[1]}`);
 
   const mots: string[] = [];
-  const boutons = ["found", "found", "mark-wrong", "pass"];
+  const boutons = ["found", "found", "mark-wrong", "pass"] as const;
+  const historique: [string, string][] = [];
+  const trouve = coche.getByTestId("night-mark-found-button");
+  let hauteur: number | undefined;
   for (const [rang, nom] of boutons.entries()) {
     expect(await arbitre(pages)).toBe(coche);
     const bouton = coche.getByTestId(
@@ -131,6 +150,8 @@ test("When I Dream : un arbitre pour toute la nuit, mots cachés au Rêveur, ré
     const mot = (await coche.getByTestId("night-word").textContent()) ?? "";
     mots.push(mot);
     await expect(bouton).toBeEnabled();
+    hauteur ??= await hauteurDansLaPage(trouve);
+    expect(await hauteurDansLaPage(trouve)).toBe(hauteur);
     const boite = (await bouton.boundingBox())!;
     await bouton.click();
     await expect(autre.getByTestId("night-word")).not.toHaveText(mot);
@@ -140,6 +161,10 @@ test("When I Dream : un arbitre pour toute la nuit, mots cachés au Rêveur, ré
       await expect(bouton).toBeDisabled();
       await coche.mouse.click(boite.x + boite.width / 2, boite.y + boite.height / 2);
     }
+    historique.unshift([mot, DECISIONS[nom]]);
+    await attendreHistorique(autre, historique);
+    await attendreHistorique(coche, historique);
+    await expect(reveur.getByTestId("history")).toHaveCount(0);
   }
 
   for (const page of pages) {
@@ -155,13 +180,19 @@ test("When I Dream : un arbitre pour toute la nuit, mots cachés au Rêveur, ré
   await cases.nth(1).click();
   await expect(autre.getByRole("checkbox").nth(1)).toBeChecked();
 
+  await attendreHistorique(autre, historique);
+  await autre.reload();
+  await attendreHistorique(autre, historique);
+
   await reveur.reload();
   await expect(reveur.getByTestId("day-screen")).toContainText("Raconte ton rêve");
+  await expect(reveur.getByTestId("history")).toHaveCount(0);
   await expect(reveur.getByRole("checkbox")).toHaveCount(0);
   await expect(reveur.locator(".day__word-list-item")).toHaveCount(0);
-  for (const mot of [mots[0], mots[1]]) {
+  for (const mot of mots) {
     expect(recuParLeReveur.join("\n")).not.toContain(JSON.stringify(mot));
   }
+  expect(recuParLeReveur.join("\n")).not.toContain('"history"');
   // L'écoute fonctionne : l'état du salon est bien passé par là.
   expect(recuParLeReveur.join("\n")).toContain("fairyWords");
 
@@ -174,12 +205,17 @@ test("When I Dream : un arbitre pour toute la nuit, mots cachés au Rêveur, ré
     `${mots[1]} — cité`,
   ]);
   await expect(reveur.getByTestId("day-scores-section")).toContainText("bonus tous les Éléments cités");
+  // Aux scores, le Rêveur aussi peut vérifier les décisions de l'arbitre.
+  await attendreHistorique(reveur, historique);
 
   // Manche suivante : Ben rêve, l'arbitre devient la joueuse qui le suit.
   await pages[0].getByTestId("day-next-round-button").click();
   for (const page of pages) await page.getByTestId("role-ready-button").click();
   for (const page of pages) await expect(page.getByTestId("night-screen")).toBeVisible();
   expect(await arbitre(pages)).toBe(autre);
+  await attendreHistorique(autre, []);
+  await attendreHistorique(pages[0], []);
+  await expect(pages[1].getByTestId("history")).toHaveCount(0);
   expect(erreurs, erreurs.join("\n")).toEqual([]);
 });
 
@@ -274,13 +310,21 @@ test("When I Dream : un joueur qui recharge la page retrouve sa partie", async (
   const erreurs: string[] = [];
   const pages = await ouvrirSalon(browser, erreurs);
   const reveur = await lancerJusqueALaNuit(pages);
-  const esprit = pages.find((page) => page !== reveur);
-  if (!esprit) throw new Error("Aucun esprit parmi les joueurs.");
+  // Un esprit qui n'arbitre pas : son rechargement ne change rien à l'arbitrage.
+  const [, coche, esprit] = pages;
+  const juge = (await coche.getByTestId("night-word").textContent()) ?? "";
+  await coche.getByTestId("night-pass-button").click();
+  await attendreHistorique(esprit, [[juge, "Passé"]]);
+  await expect(esprit.getByTestId("night-word")).not.toHaveText(juge);
 
   const motAvant = await esprit.getByTestId("night-word").textContent();
   await esprit.reload();
   await expect(esprit.getByTestId("night-screen")).toBeVisible();
   await expect(esprit.getByTestId("night-word")).toHaveText(motAvant ?? "");
+  await attendreHistorique(esprit, [[juge, "Passé"]]);
+  await reveur.reload();
+  await expect(reveur.getByTestId("night-screen")).toBeVisible();
+  await expect(reveur.getByTestId("history")).toHaveCount(0);
 
   // Même salon : la partie continue pour lui comme pour les autres.
   for (const page of pages) {

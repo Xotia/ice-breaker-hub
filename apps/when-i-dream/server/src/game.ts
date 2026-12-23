@@ -9,6 +9,7 @@
 import type {
   ActionAck,
   CardSide,
+  Decision,
   DayState,
   Room,
   RoleAssignment,
@@ -29,8 +30,9 @@ interface GameState {
   dreamedIds: Set<string>;
   /** The word drawn for the current round's active (not yet resolved) dream element. */
   activeDreamWord: string;
-  /** Every dream card resolved so far this round, in resolution order. */
-  resolvedCards: { word: string; side: CardSide }[];
+  /** Every dream card resolved so far this round, in resolution order. `decision` is absent
+   *  for the card still pending when the hourglass ran out: nobody judged it. */
+  resolvedCards: { word: string; side: CardSide; decision?: Decision }[];
 }
 
 /** Result of resolveActiveCard (and the passWord/markWordFound/markWordWrong callers built on
@@ -234,14 +236,14 @@ function buildDayState(gameState: GameState): DayState {
 
 /**
  * The three night actions. Only the arbiter may act, and only on the current word: a double
- * or late tap carries an old number and is ignored. Resolves the word to `side`, then draws
+ * or late tap carries an old number and is ignored. Records the decision, then draws
  * the next word, with the same arbiter — unless the hourglass has run out.
  */
 function resolveWord(
   room: Room,
   playerId: string,
   wordNumber: number,
-  side: CardSide,
+  decision: Decision,
 ): GuessResult {
   const gameState = games.get(room.code);
   if (!gameState || !room.night || room.night.ended) {
@@ -254,7 +256,8 @@ function resolveWord(
     return { error: "Seul l'arbitre peut faire cela." };
   }
 
-  gameState.resolvedCards.push({ word: gameState.activeDreamWord, side });
+  const side: CardSide = decision === "found" ? "fairy" : "boogeyman";
+  gameState.resolvedCards.push({ word: gameState.activeDreamWord, side, decision });
   room.night.resolvedCards.push({ side });
 
   if (Date.now() >= room.night.endsAt) {
@@ -281,15 +284,15 @@ function resolveWord(
 
 /** « Passer le mot » : the word goes côté Croquemitaine and another one is drawn. */
 export function passWord(room: Room, playerId: string, wordNumber: number): GuessResult {
-  return resolveWord(room, playerId, wordNumber, "boogeyman");
+  return resolveWord(room, playerId, wordNumber, "pass");
 }
 
 export function markWordFound(room: Room, playerId: string, wordNumber: number): GuessResult {
-  return resolveWord(room, playerId, wordNumber, "fairy");
+  return resolveWord(room, playerId, wordNumber, "found");
 }
 
 export function markWordWrong(room: Room, playerId: string, wordNumber: number): GuessResult {
-  return resolveWord(room, playerId, wordNumber, "boogeyman");
+  return resolveWord(room, playerId, wordNumber, "wrong");
 }
 
 /** The arbiter ticks (or unticks) a word cited by the Dreamer. */
@@ -394,7 +397,17 @@ export function settleRound(room: Room, onNightExpire: () => void): void {
 
 /** What one player may receive: the Dreamer gets no word until the round is scored. */
 export function viewFor(room: Room, playerId: string): Room {
-  if (playerId !== room.dreamerId || !room.day || room.day.scored) return room;
+  const gameState = games.get(room.code);
+  if (!gameState || !room.night) return room;
+  const role = gameState.assignments.get(playerId)?.role;
+  const isSpirit = playerId !== room.dreamerId && role !== undefined && role !== "dreamer";
+  if (isSpirit || room.day?.scored) {
+    const history = gameState.resolvedCards.flatMap(({ word, decision }) =>
+      decision ? [{ word, decision }] : [],
+    );
+    return { ...room, history };
+  }
+  if (playerId !== room.dreamerId || !room.day) return room;
   return { ...room, day: { ...room.day, fairyWords: [], checkedIndexes: [] } };
 }
 

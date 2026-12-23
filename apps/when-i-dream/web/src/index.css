@@ -343,6 +343,13 @@ body {
 }
 
 .night__word {
+  /* Deux lignes réservées : un mot long ne déplace pas les boutons de l'arbitre. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(2.4em + 2rem);
+  margin: 0;
+  line-height: 1.2;
   font-size: 2.5rem;
   font-weight: 700;
   padding: 1rem 1.5rem;
@@ -695,4 +702,84 @@ body {
   width: 1.5rem;
   height: 1.5rem;
   flex-shrink: 0;
+}
+
+/* Historique des mots jugés : la dernière décision en grand, les autres en liste compacte. */
+.history {
+  align-self: stretch;
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.history__heading {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+  color: #cbd5e1;
+}
+
+.history__empty {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #94a3b8;
+}
+
+.history__last {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border: 3px solid #facc15;
+  border-radius: 0.75rem;
+  background-color: #1e293b;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.history__last--wrong {
+  border-color: #3b82f6;
+}
+
+.history__last--pass {
+  border: 3px dashed #94a3b8;
+}
+
+.history__list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.history__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.5rem;
+  background-color: #1e293b;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.history__decision {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.history__icon {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

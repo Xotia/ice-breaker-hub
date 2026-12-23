@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Room, RoundScoreBreakdown } from "@when-i-dream/shared";
+import { JudgedHistory } from "./JudgedHistory";
 import { PlayerConnectionBadge } from "./PlayerConnectionBadge";
 import { ROLE_LABELS } from "../roleInfo";
 import { SideIcon } from "./SideIcon";
@@ -196,6 +197,9 @@ export function DayScreen({
           )}
         </section>
       )}
+
+      {/* Absent from the Dreamer's state until the round is scored. */}
+      {room.history && <JudgedHistory history={room.history} />}
     </div>
   );
 }
