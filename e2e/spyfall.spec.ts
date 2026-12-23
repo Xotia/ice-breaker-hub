@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { openLobby, openPhone, passerAuVote, test, trouverImposteur, verifierRangs } from "./players";
+import { choisirUneSeuleAccusation, openLobby, openPhone, passerAuVote, test, trouverImposteur, verifierRangs } from "./players";
 
 // Sans chrono par défaut : l'hôte ouvre le vote. Un chrono choisi dure
 // SPYFALL_DISCUSSION_MS (8 s pour la suite, voir playwright.config.ts).
@@ -192,6 +192,7 @@ test("Spyfall : imposteur non démasqué, aucune devinette et résultats pour to
   const pseudos = ["Ana", "Ben", "Chloe"];
   const pages = await openLobby(browser, "spyfall", pseudos);
   const [host] = pages;
+  await choisirUneSeuleAccusation(host);
   await host.getByRole("button", { name: "Lancer la partie" }).click();
   await jouerManche(pages, pseudos, host, false);
   // Un rechargement retrouve les résultats, vote compris.
@@ -211,6 +212,7 @@ test("Spyfall : le départ du dernier votant termine le vote et révèle la manc
   const pseudos = ["Ana", "Ben", "Chloe", "Dan"];
   const pages = await openLobby(browser, "spyfall", pseudos);
   const [host] = pages;
+  await choisirUneSeuleAccusation(host);
   await host.getByRole("button", { name: "Lancer la partie" }).click();
   const imposteur = await trouverImposteur(pages);
   // Ni l'hôte ni l'imposteur : un innocent s'en va sans avoir voté.

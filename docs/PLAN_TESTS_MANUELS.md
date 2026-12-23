@@ -58,13 +58,13 @@ distance ». Tout le monde passe par le lien public.
 
 - [x] A8 🟠 Deux questions, une par équipe : une « exacte », une « à 5 % près »,
       et la marge est affichée. Les scores sont justes.
-- [ ] A24 🟠 Tout Pile, en pleine question : la porte en haut à droite demande
+- [x] A24 🟠 Tout Pile, en pleine question : la porte en haut à droite demande
       confirmation. « Non » garde la question, « Oui » ramène à l'accueil du jeu.
 - [ ] A9 ⚪ Noms et couleurs d'équipe modifiés : bien lisibles pendant la partie.
 
 ### Time's Up
 
-- [ ] A10 🟠 Partie courte (2 équipes, 20 s) : manche 1, puis, quand chaque équipe a
+- [x] A10 🟠 Partie courte (2 équipes, 20 s) : manche 1, puis, quand chaque équipe a
       joué, « Refaire un tour » et « Passer à la manche 2 » avec le nombre de cartes
       trouvées. Manches 2 et 3 : ces seules cartes, nombre restant affiché, total
       juste. Sans aucune carte trouvée, seul « Refaire un tour » est proposé.
@@ -74,7 +74,7 @@ distance ». Tout le monde passe par le lien public.
 - [ ] A12 🟠 « Passer », ou temps écoulé avec une carte à l'écran : elle ne revient
       pas tout de suite, mais reste en jeu (sauf s'il n'en reste qu'une).
 - [ ] A13 ⚪ Verrouiller 10 s en plein tour : le temps a continué de passer.
-- [ ] A25 🟠 Time's Up, en plein tour : la porte ne gêne pas « Trouvé » et
+- [x] A25 🟠 Time's Up, en plein tour : la porte ne gêne pas « Trouvé » et
       « Passer ». « Non » : le chrono a continué. « Oui » : accueil du jeu, plus
       aucun tic ni ding.
 
@@ -83,11 +83,11 @@ distance ». Tout le monde passe par le lien public.
 - [ ] A14 🟠 « Règle de l'émission » (choisie par défaut), une manche avec toutes les
       réponses trouvées : la cagnotte va à l'équipe.
 - [x] A15 🟠 Trois fautes puis vol réussi ; une autre manche avec vol raté.
-- [ ] A16 🟠 « Chacun son tour » : la main change après chaque réponse, les fautes
+- [x] A16 🟠 « Chacun son tour » : la main change après chaque réponse, les fautes
       de chaque équipe se lisent sur les deux vues, une équipe à 3 fautes ne joue
       plus, pas de vol, les points s'ajoutent en fin de manche. « Annuler » après
       une erreur de l'animateur, dans les deux règles.
-- [ ] A26 🟠 Une famille en or : la porte dans la vue animateur et, discrète, sur
+- [x] A26 🟠 Une famille en or : la porte dans la vue animateur et, discrète, sur
       le tableau. La question posée ne dévoile rien. « Non » garde la manche, « Oui »
       ramène à l'accueil du jeu.
 - [x] A17 🔴 Tableau, sur l'appareil prévu pour la soirée : lisible à la distance
@@ -128,7 +128,7 @@ distance ». Tout le monde passe par le lien public.
 - [ ] B8 🟠 Verrouiller en plein tour puis rallumer : le temps restant est juste
       et le tour continue.
 
-- [ ] B18 🟠 Qui suis-je ? : la porte est là entre les tours, absente pendant le
+- [x] B18 🟠 Qui suis-je ? : la porte est là entre les tours, absente pendant le
       décompte et le tour. « Non » reste, « Oui » ramène à l'accueil du jeu.
 
 ### Blind Test (un animateur et 2 joueurs)
@@ -161,10 +161,10 @@ distance ». Tout le monde passe par le lien public.
 
 ### Undercover (5 joueurs ou plus, Mr. White activé)
 
-- [ ] C1 🔴 Une manche à l'oral, du premier indice aux résultats, avec au moins
+- [x] C1 🔴 Une manche à l'oral, du premier indice aux résultats, avec au moins
       deux éliminations : après la première, mêmes mots et mêmes rôles.
 - [ ] C2 🟠 Vote à égalité : personne n'est éliminé, un nouveau tour commence.
-- [ ] C3 🟠 Mr. White éliminé propose un mot. Tous voient « Mr. White a proposé
+- [x] C3 🟠 Mr. White éliminé propose un mot. Tous voient « Mr. White a proposé
       « MOT » » avec le verdict, au tour suivant et dans les résultats, même
       après un rechargement. S'il se trompe, la manche continue sans montrer le
       mot des civils ; s'il trouve (accents facultatifs), les infiltrés gagnent.
@@ -172,6 +172,15 @@ distance ». Tout le monde passe par le lien public.
       qu'il reste un infiltré et au moins deux civils.
 - [ ] C5 🟠 Le message d'élimination se remarque (il disparaît en 6 s et s'affiche
       en haut de page) et sa croix se touche facilement.
+
+### Spyfall (4 joueurs ou plus)
+
+- [ ] C14 🔴 « Jusqu'à trouver l'imposteur » (choisie par défaut) : faire accuser
+      un innocent. Tous lisent « X était innocent. La discussion reprend. », lieu
+      et rôles ne changent pas, l'éliminé garde sa carte et ne vote plus, même
+      après un rechargement. Puis accuser l'imposteur : il devine le lieu.
+      Ensuite, une manche où il reste seul avec un innocent : il gagne. Enfin,
+      « Une seule accusation » : le premier vote termine la manche.
 
 ### Rank King (4 joueurs ou plus)
 
@@ -217,7 +226,7 @@ Verrouiller au moins 2 minutes, puis rallumer **sans recharger la page**.
 - [ ] D7 🟠 Wi-Fi coupé 30 s puis remis : la partie reprend seule.
 - [ ] D8 🟠 Appel ou notification pendant une manche.
 - [ ] D9 🟠 Navigateur fermé, puis lien rouvert : le joueur retrouve sa place.
-- [ ] D10 🟠 La petite porte en haut à droite, par un joueur puis par l'hôte
+- [x] D10 🟠 La petite porte en haut à droite, par un joueur puis par l'hôte
       (Spyfall, Undercover, Rank King ou Blind Test) : « Non » reste dans la partie ;
       « Oui » ramène à l'accueil du jeu, la partie continue avec les autres et la
       main passe.
@@ -228,7 +237,7 @@ Verrouiller au moins 2 minutes, puis rallumer **sans recharger la page**.
 - [ ] D13 ⚪ Retour arrière du téléphone en pleine partie, puis retour au jeu.
 - [ ] D14 ⚪ Deux parties en même temps (deux jeux différents) : aucun mélange.
 - [ ] D15 ⚪ Économie d'énergie activée sur un téléphone.
-- [ ] D16 🔴 Créer une partie de Spyfall, puis, sur un autre téléphone, ouvrir
+- [x] D16 🔴 Créer une partie de Spyfall, puis, sur un autre téléphone, ouvrir
       Undercover et y saisir ce code : on arrive dans la salle de Spyfall (le
       titre indique « 🕵️ Spyfall ») avec le même pseudo, et on suit la partie au
       lancement.

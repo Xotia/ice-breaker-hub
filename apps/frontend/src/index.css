@@ -1868,6 +1868,45 @@ input[type="range"] {
   font-size: 0.9rem;
   line-height: 1.35;
 }
+.sf-notice {
+  color: var(--text);
+  text-align: center;
+  font-weight: 700;
+  border-left: 4px solid var(--gold);
+}
+.sf-notice-out {
+  border-left-color: var(--accent);
+}
+.sf-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: none;
+}
+.sf-rule-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  background: var(--bg3);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 1rem;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+}
+.sf-rule-choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+}
+.sf-rule-choice span span {
+  display: block;
+  font-size: 0.9rem;
+}
 .sf-page .vote-title {
   color: var(--text);
   text-align: center;

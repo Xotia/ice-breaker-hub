@@ -83,7 +83,7 @@ Kévin, sur son Wi-Fi.
   dédié, sans gêner les autres applis du NAS ni l'accès par le Wi-Fi (demandé
   par Kévin le 2026-12-23, étape 12 du plan).
 - **E21** — Dans Spyfall, l'imposteur ne devine le lieu que s'il est démasqué par
-  le vote ; le chrono est facultatif et réglé par l'hôte ; chaque joueur peut
+  le vote (un innocent accusé termine ou non la manche, voir E31) ; le chrono est facultatif et réglé par l'hôte ; chaque joueur peut
   marquer ses suspects et barrer des lieux sur son écran, pour lui seul ; le lieu
   et l'activité sont affichés en grand (demandé par Kévin le 2026-12-23, étape 13).
 - **E22** — Le pseudo saisi dans un jeu en réseau est repris dans les autres, When
@@ -106,6 +106,10 @@ Kévin, sur son Wi-Fi.
   2026-12-23, étape 21).
 - **E30** — Une famille en or : règle de l'émission, ou « chacun son tour » en option
   (demandé le 2026-12-23, étape 22).
+- **E31** — Spyfall : par défaut, un innocent accusé est éliminé et la manche
+  continue avec le même lieu et les mêmes rôles, jusqu'à ce que l'imposteur soit
+  démasqué ou reste seul avec un innocent ; « une seule accusation » reste au
+  choix de l'hôte (validé par Kévin le 2026-12-23, étape 13).
 - **E19** — Éventuel, non planifié : Spyfall, « decks » alternatifs, vus par
   Kévin sur spyfall.co le 10 décembre. Deck « Animaux » (« trouver le chasseur
   parmi les animaux ») : sans doute un animal secret partagé par les joueurs,

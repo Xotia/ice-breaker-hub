@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { openLobby, passerAuVote, test, trouverImposteur } from "./players";
+import { choisirUneSeuleAccusation, openLobby, passerAuVote, test, trouverImposteur } from "./players";
 
 // Repères « suspect » et lieux barrés : sur l'appareil, pour soi seul.
 
@@ -42,6 +42,7 @@ test("Spyfall : repères et lieux barrés, gardés au rechargement, jamais envoy
   // Ni repère ni liste en salle d'attente.
   await expect(pages[0].getByRole("button", { name: /^Suspect/ })).toHaveCount(0);
   await expect(pages[0].getByRole("button", AFFICHER)).toHaveCount(0);
+  await choisirUneSeuleAccusation(pages[0]);
   await pages[0].getByRole("button", { name: "Lancer la partie" }).click();
   const imposteur = await trouverImposteur(pages);
   await discuter(pages);

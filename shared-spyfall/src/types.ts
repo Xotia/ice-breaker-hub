@@ -44,9 +44,18 @@ export enum SpyfallPhase {
 /** Durées de chrono proposées à l'hôte, en minutes ; `null` : sans chrono. */
 export const SPYFALL_CHRONO_MINUTES: readonly number[] = [3, 5, 8, 10];
 
+/**
+ * Règle d'accusation : `until-found`, un innocent désigné est éliminé et la
+ * manche continue ; `single`, le premier vote termine la manche.
+ */
+export type SpyfallRule = 'until-found' | 'single';
+
+export const SPYFALL_RULES: readonly SpyfallRule[] = ['until-found', 'single'];
+
 /** Réglage de la partie, fait par l'hôte en salle d'attente. */
 export interface ISpyfallConfig {
   discussionMinutes: number | null;
+  rule: SpyfallRule;
 }
 
 /** État global d'une partie (une par session). */
@@ -75,6 +84,12 @@ export interface ISpyfallRound {
    * quitté la partie avant la fin du vote.
    */
   cancelled: boolean;
+  /** Règle de la manche, figée à son lancement. */
+  rule: SpyfallRule;
+  /** Innocents déjà éliminés (règle `until-found`). */
+  eliminatedIds: string[];
+  /** Annonce du dernier vote quand la discussion a repris, sinon `null`. */
+  notice: string | null;
 }
 
 /**

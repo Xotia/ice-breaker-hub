@@ -18,7 +18,7 @@ interface Props {
 
 const IMPOSTER_TIPS = [
   'Chaque réponse entendue est un indice.',
-  'Posez des questions ouvertes.',
+  'Démasqué, vous pourrez encore deviner le lieu.',
   'Restez vague, mais sans hésiter.',
 ];
 const INNOCENT_TIPS = [

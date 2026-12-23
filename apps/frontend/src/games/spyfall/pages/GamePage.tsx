@@ -120,6 +120,8 @@ export default function GamePage() {
 
   // Pseudos des joueurs partis, pour la révélation de la manche.
   const everyone = [...players, ...departedPlayers];
+  const eliminated = round.eliminatedIds;
+  const playing = phase === SpyfallPhase.DISCUSSION || phase === SpyfallPhase.VOTE;
 
   return (
     <main className="page sf-page">
@@ -138,6 +140,17 @@ export default function GamePage() {
           <Timer phaseEndsAt={round.phaseEndsAt} />
         )}
       </div>
+
+      {phase === SpyfallPhase.DISCUSSION && round.notice && (
+        <p className="card sf-notice" role="status">
+          {round.notice}
+        </p>
+      )}
+      {playing && eliminated.includes(playerId) && (
+        <p className="card sf-notice sf-notice-out">
+          Vous êtes éliminé : vous ne votez plus.
+        </p>
+      )}
 
       <RoleCard role={myRole} hidden={hidden} onToggleHidden={toggleHidden} />
 
@@ -161,6 +174,7 @@ export default function GamePage() {
             currentPlayerId={playerId}
             suspects={suspects}
             onToggleSuspect={toggleSuspect}
+            eliminated={eliminated}
           />
           <p className="hint">Touchez un joueur pour le marquer suspect. Visible de vous seul.</p>
           <p className="hint">
@@ -189,10 +203,11 @@ export default function GamePage() {
           isHost={isHost}
           voteState={voteState}
           suspects={suspects}
+          eliminated={eliminated}
         />
       )}
 
-      {(phase === SpyfallPhase.DISCUSSION || phase === SpyfallPhase.VOTE) && (
+      {playing && (
         <LocationList
           locations={locations}
           failed={locationsFailed}

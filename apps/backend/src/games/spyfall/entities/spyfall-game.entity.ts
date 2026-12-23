@@ -6,7 +6,7 @@ import {
   OneToOne,
   PrimaryColumn,
 } from 'typeorm';
-import { SpyfallPhase } from '@spyfall/shared';
+import { SpyfallPhase, type SpyfallRule } from '@spyfall/shared';
 import { Session } from '../../../auth/entities/session.entity';
 import { SpyfallRound } from './spyfall-round.entity';
 
@@ -29,6 +29,10 @@ export class SpyfallGame {
   /** Chrono de discussion réglé par l'hôte ; `null` : sans chrono. */
   @Column({ type: 'integer', nullable: true, default: null })
   discussionMinutes: number | null;
+
+  /** Règle d'accusation choisie par l'hôte. */
+  @Column({ type: 'text', default: 'until-found' })
+  rule: SpyfallRule;
 
   // Session partagée (une partie Spyfall pour une session).
   @OneToOne(() => Session)

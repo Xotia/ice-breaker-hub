@@ -63,6 +63,12 @@ export async function openLobby(
   return pages;
 }
 
+/** L'hôte de Spyfall choisit l'ancienne règle : le premier vote termine la manche. */
+export async function choisirUneSeuleAccusation(hote: Page): Promise<void> {
+  await hote.getByRole("radio", { name: "Une seule accusation" }).click();
+  await expect(hote.getByRole("radio", { name: "Une seule accusation" })).toBeChecked();
+}
+
 /** L'hôte de Spyfall arrête la discussion et confirme. */
 export async function passerAuVote(hote: Page): Promise<void> {
   await hote.getByRole("button", { name: "Passer au vote" }).click();

@@ -20,6 +20,8 @@ interface Props {
   voteState: VoteState;
   /** Repères posés pendant la discussion, rappelés sans voter à leur place. */
   suspects: string[];
+  /** Un éliminé ne vote plus et ne peut plus être désigné. */
+  eliminated: string[];
 }
 
 export default function VotePanel({
@@ -29,10 +31,13 @@ export default function VotePanel({
   isHost,
   voteState,
   suspects,
+  eliminated,
 }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const candidates = players.filter((p) => p.id !== currentPlayerId);
+  const voters = players.filter((p) => !eliminated.includes(p.id));
+  const out = eliminated.includes(currentPlayerId);
+  const candidates = out ? [] : voters.filter((p) => p.id !== currentPlayerId);
   const hasVoted = voteState.hasVoted.includes(currentPlayerId);
 
   function handleVote(votedPlayerId: string) {
@@ -48,7 +53,9 @@ export default function VotePanel({
     <section className="card vote-panel">
       <h2 className="vote-title">Qui est l'imposteur ?</h2>
       <p className="hint">
-        {hasVoted
+        {out
+          ? 'Vous ne votez plus. Attendez le résultat.'
+          : hasVoted
           ? 'Vote enregistré. Vous pouvez encore le changer.'
           : 'Cliquez sur le joueur que vous suspectez.'}
       </p>
@@ -71,7 +78,7 @@ export default function VotePanel({
       </div>
 
       <p className="vote-progress">
-        {voteState.hasVoted.length}/{players.length} ont voté
+        {voteState.hasVoted.length}/{voters.length} ont voté
       </p>
 
       {isHost && (

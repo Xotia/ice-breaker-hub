@@ -13,6 +13,7 @@ import type {
   ISpyfallRound,
   ISpyfallScore,
   IPlayer,
+  SpyfallRule,
 } from '@spyfall/shared';
 
 /** Progression du vote, sans révéler les choix (qui a voté, pas pour qui). */
@@ -34,6 +35,8 @@ interface GameStore {
   isHost: boolean;
   /** Chrono réglé par l'hôte ; `null` : sans chrono. */
   discussionMinutes: number | null;
+  /** Règle d'accusation choisie par l'hôte. */
+  rule: SpyfallRule;
 
   // --- Manche en cours ---
   game: ISpyfallGame | null;
@@ -62,6 +65,7 @@ interface GameStore {
   setPlayers: (players: IPlayer[]) => void;
   setIsHost: (isHost: boolean) => void;
   setDiscussionMinutes: (discussionMinutes: number | null) => void;
+  setRule: (rule: SpyfallRule) => void;
   setGame: (game: ISpyfallGame | null) => void;
   setRound: (round: ISpyfallRound | null) => void;
   setMyRole: (role: ISpyfallRole | null) => void;
@@ -101,6 +105,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   players: [],
   isHost: false,
   discussionMinutes: null,
+  rule: 'until-found',
   ...initialGameState,
   scores: [],
   gameEnded: null,
@@ -111,6 +116,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setPlayers: (players) => set({ players }),
   setIsHost: (isHost) => set({ isHost }),
   setDiscussionMinutes: (discussionMinutes) => set({ discussionMinutes }),
+  setRule: (rule) => set({ rule }),
   setGame: (game) => set({ game }),
   setRound: (round) => set({ round }),
   setMyRole: (myRole) => set({ myRole }),
@@ -152,6 +158,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       players: [],
       isHost: false,
       discussionMinutes: null,
+      rule: 'until-found',
       ...initialGameState,
       scores: [],
       gameEnded: null,

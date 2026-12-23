@@ -10,7 +10,9 @@ import {
   ISpyfallRole,
   ISpyfallScore,
   SPYFALL_CHRONO_MINUTES,
+  SPYFALL_RULES,
   SpyfallPhase,
+  type SpyfallRule,
 } from '@spyfall/shared';
 import { PlayerService } from '../../../auth/player/player.service';
 import { SpyfallGame } from '../entities/spyfall-game.entity';
@@ -23,6 +25,7 @@ import { DISCUSSION_OVERRIDE_MS, MIN_PLAYERS } from './spyfall.constants';
 import {
   assignRoles,
   departureEffect,
+  isImposterAlone,
   isVoteComplete,
   pickUnusedLocation,
   resolveBonusGuess,
@@ -35,6 +38,8 @@ export interface VoteResolvedResult {
   accusedPlayerId: string | null;
   wasImposter: boolean;
   scores: ISpyfallScore[];
+  /** Manche revenue en discussion après ce vote, `null` si le vote la conclut. */
+  resumed: SpyfallRound | null;
 }
 
 // Résultat renvoyé par `submitBonusGuess`.
@@ -127,6 +132,19 @@ export class SpyfallGameService {
     return minutes;
   }
 
+  /** Enregistre la règle choisie. Refusé une fois la première manche lancée. */
+  async setRule(sessionId: string, rule: unknown): Promise<SpyfallRule> {
+    if (!SPYFALL_RULES.includes(rule as SpyfallRule)) {
+      throw new BadRequestException('Règle non proposée');
+    }
+    const game = await this.getOrCreateGame(sessionId);
+    if (game.currentRoundNumber > 0) {
+      throw new BadRequestException("La règle se choisit en salle d'attente");
+    }
+    await this.gameRepository.update(game.id, { rule: rule as SpyfallRule });
+    return rule as SpyfallRule;
+  }
+
   /**
    * Démarre une nouvelle manche : tire un lieu, un imposteur, distribue des
    * activités uniques aux innocents et crée les `SpyfallRole` correspondants.
@@ -170,6 +188,9 @@ export class SpyfallGameService {
         guessedLocation: null,
         accusedPlayerId: null,
         cancelled: false,
+        rule: game.rule,
+        eliminatedIds: null,
+        notice: null,
       }),
     );
 
@@ -232,10 +253,7 @@ export class SpyfallGameService {
     const game = await this.gameRepository.findOne({
       where: { id: round.gameId },
     });
-    const minutes = game?.discussionMinutes ?? null;
-    const phaseEndsAt = minutes
-      ? new Date(Date.now() + (DISCUSSION_OVERRIDE_MS ?? minutes * 60_000))
-      : null;
+    const phaseEndsAt = this.discussionDeadline(game);
 
     await this.roundRepository.update(roundId, {
       phase: SpyfallPhase.DISCUSSION,
@@ -283,10 +301,14 @@ export class SpyfallGameService {
     ]);
     const inRound = (id: string) =>
       present.has(id) && roles.some((r) => r.playerId === id);
+    const eliminated = round.eliminatedIds ?? [];
     if (!inRound(voterId)) {
       throw new BadRequestException('Vous ne participez pas à cette manche');
     }
-    if (!inRound(votedPlayerId)) {
+    if (eliminated.includes(voterId)) {
+      throw new BadRequestException('Vous êtes éliminé : vous ne votez plus');
+    }
+    if (!inRound(votedPlayerId) || eliminated.includes(votedPlayerId)) {
       throw new BadRequestException("Ce joueur n'est plus dans la manche");
     }
     const existing = await this.voteRepository.findOne({
@@ -314,7 +336,8 @@ export class SpyfallGameService {
   /**
    * Résout le vote : détermine l'accusé (majorité stricte), applique le scoring,
    * puis passe en BONUS_GUESS si l'imposteur est désigné (lui seul a droit à la
-   * devinette), sinon directement en ROUND_RESULTS.
+   * devinette). Sinon : ROUND_RESULTS, ou, avec la règle `until-found`, retour
+   * en discussion tant qu'il reste au moins deux innocents.
    */
   async resolveVotes(roundId: string): Promise<VoteResolvedResult> {
     const round = await this.getRoundOrThrow(roundId);
@@ -331,11 +354,31 @@ export class SpyfallGameService {
     }
 
     // Un joueur parti ne marque plus de points ; l'imposteur parti a déjà
-    // annulé la manche (voir `handleDeparture`).
+    // annulé la manche (voir `handleDeparture`). Un éliminé reste inscrit : il
+    // marque comme les autres innocents.
     const resolution = resolveVote(
       votes,
       roles.filter((r) => present.has(r.playerId)),
     );
+
+    let eliminatedIds = round.eliminatedIds ?? null;
+    if (round.rule === 'until-found' && !resolution.accusedIsImposter) {
+      const accused = resolution.accusedPlayerId;
+      if (accused) {
+        eliminatedIds = [...(eliminatedIds ?? []), accused];
+      }
+      if (!isImposterAlone(roles, present, eliminatedIds ?? [])) {
+        return {
+          accusedPlayerId: accused,
+          wasImposter: false,
+          scores: await this.getScores(game.sessionId),
+          resumed: await this.resumeDiscussion(game, roundId, accused, {
+            eliminatedIds,
+          }),
+        };
+      }
+    }
+
     for (const { playerId, delta } of resolution.scoreDeltas) {
       await this.addPoints(game.sessionId, playerId, delta);
     }
@@ -346,6 +389,7 @@ export class SpyfallGameService {
     await this.roundRepository.update(roundId, {
       accusedPlayerId: resolution.accusedPlayerId,
       phase,
+      eliminatedIds,
     });
     await this.gameRepository.update(game.id, { status: phase });
 
@@ -353,6 +397,7 @@ export class SpyfallGameService {
       accusedPlayerId: resolution.accusedPlayerId,
       wasImposter: resolution.accusedIsImposter,
       scores: await this.getScores(game.sessionId),
+      resumed: null,
     };
   }
 
@@ -436,17 +481,22 @@ export class SpyfallGameService {
 
   /**
    * Vrai si le vote n'attend plus personne : chaque joueur qui a un rôle dans la
-   * manche, toujours inscrit et connecté, a voté.
+   * manche, non éliminé, toujours inscrit et connecté, a voté.
    */
   async isVoteComplete(sessionId: string, roundId: string): Promise<boolean> {
-    const [roles, votes, players] = await Promise.all([
+    const [round, roles, votes, players] = await Promise.all([
+      this.getRoundOrThrow(roundId),
       this.roleRepository.find({ where: { roundId } }),
       this.voteRepository.find({ where: { roundId } }),
       this.playerService.findBySessionId(sessionId),
     ]);
+    const eliminated = round.eliminatedIds ?? [];
     const roleHolders = new Set(roles.map((r) => r.playerId));
     const expected = players
-      .filter((p) => p.socketId && roleHolders.has(p.id))
+      .filter(
+        (p) =>
+          p.socketId && roleHolders.has(p.id) && !eliminated.includes(p.id),
+      )
       .map((p) => p.id);
     return isVoteComplete(
       votes.map((v) => v.voterId),
@@ -458,7 +508,8 @@ export class SpyfallGameService {
    * Applique le départ définitif d'un joueur à la manche active : ses votes,
    * émis ou reçus, sont retirés (ceux qui l'avaient désigné revotent). Si c'était
    * l'imposteur, la manche est annulée sans points avant la fin du vote, ou close
-   * sans point bonus pendant sa devinette.
+   * sans point bonus pendant sa devinette. Avec la règle `until-found`, le départ
+   * d'un innocent peut donner la manche à l'imposteur.
    */
   async handleDeparture(
     sessionId: string,
@@ -501,6 +552,13 @@ export class SpyfallGameService {
     if (effect === 'skip-bonus') {
       await this.skipBonusGuess(round.id);
       return { roundId: round.id, effect, phase: SpyfallPhase.ROUND_RESULTS };
+    }
+    if (await this.endIfImposterAlone(round)) {
+      return {
+        roundId: round.id,
+        effect: 'imposter-wins',
+        phase: SpyfallPhase.ROUND_RESULTS,
+      };
     }
     return { roundId: round.id, effect, phase: round.phase };
   }
@@ -551,6 +609,74 @@ export class SpyfallGameService {
         points: n,
       }),
     );
+  }
+
+  /** Échéance du chrono à partir de maintenant, `null` sans chrono. */
+  private discussionDeadline(game: SpyfallGame | null): Date | null {
+    const minutes = game?.discussionMinutes ?? null;
+    return minutes
+      ? new Date(Date.now() + (DISCUSSION_OVERRIDE_MS ?? minutes * 60_000))
+      : null;
+  }
+
+  /**
+   * Revient en discussion après un vote : mêmes lieu et rôles, votes effacés,
+   * chrono relancé, et l'annonce de ce qui s'est passé.
+   */
+  private async resumeDiscussion(
+    game: SpyfallGame,
+    roundId: string,
+    eliminatedId: string | null,
+    patch: { eliminatedIds: string[] | null },
+  ): Promise<SpyfallRound> {
+    const players = await this.playerService.findBySessionId(game.sessionId);
+    const pseudo = players.find((p) => p.id === eliminatedId)?.pseudo;
+    await this.voteRepository.delete({ roundId });
+    await this.roundRepository.update(roundId, {
+      ...patch,
+      phase: SpyfallPhase.DISCUSSION,
+      phaseEndsAt: this.discussionDeadline(game),
+      notice: eliminatedId
+        ? `${pseudo ?? 'Le joueur désigné'} était innocent. La discussion reprend.`
+        : "Égalité : personne n'est éliminé. La discussion reprend.",
+    });
+    await this.gameRepository.update(game.id, {
+      status: SpyfallPhase.DISCUSSION,
+    });
+    return this.getRoundOrThrow(roundId);
+  }
+
+  /**
+   * Après un départ, avec la règle `until-found` : clôt la manche au profit de
+   * l'imposteur s'il ne reste que lui et un innocent.
+   */
+  private async endIfImposterAlone(round: SpyfallRound): Promise<boolean> {
+    const playing =
+      round.phase === SpyfallPhase.ROLE_REVEAL ||
+      round.phase === SpyfallPhase.DISCUSSION ||
+      round.phase === SpyfallPhase.VOTE;
+    if (round.rule !== 'until-found' || !playing) {
+      return false;
+    }
+    const [roles, present, game] = await Promise.all([
+      this.roleRepository.find({ where: { roundId: round.id } }),
+      this.presentPlayerIds(round.id),
+      this.gameRepository.findOne({ where: { id: round.gameId } }),
+    ]);
+    if (!game || !isImposterAlone(roles, present, round.eliminatedIds ?? [])) {
+      return false;
+    }
+    for (const role of roles.filter((r) => r.isImposter)) {
+      await this.addPoints(game.sessionId, role.playerId, 1);
+    }
+    await this.roundRepository.update(round.id, {
+      phase: SpyfallPhase.ROUND_RESULTS,
+      phaseEndsAt: null,
+    });
+    await this.gameRepository.update(game.id, {
+      status: SpyfallPhase.ROUND_RESULTS,
+    });
+    return true;
   }
 
   /** Joueurs toujours inscrits dans la session de la manche. */

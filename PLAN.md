@@ -420,6 +420,9 @@ maj: 2026-12-17
 - **Exigences** : E5, E21
 - **Prérequis** : étape 12 commitée. Le dossier de travail est aussi celui du
   déploiement : pas de build sur le NAS pendant le développement.
+- **Ajout du 2026-12-23** (E31) : réglage « Jusqu'à trouver l'imposteur » (par
+  défaut) ou « Une seule accusation ». La règle du lot 1 (innocent désigné,
+  égalité ou aucun vote : résultats directs) ne vaut plus que pour la seconde.
 
 ### Lot 1 — Corrections
 

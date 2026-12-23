@@ -114,7 +114,7 @@ test("Accessibilité : Spyfall", async ({ browser }) => {
   await bouton(entree, "Rejoindre").click();
   await expect(entree.locator(".error")).toBeVisible();
   await auditer(entree, "code de partie inconnu");
-  const pseudos = ["Ana", "Ben", "Chloe"];
+  const pseudos = ["Ana", "Ben", "Chloe", "Dan"];
   const pages = await openLobby(browser, "spyfall", pseudos);
   const [host, invite] = pages;
   await auditer(host, "lobby, hôte");
@@ -138,8 +138,21 @@ test("Accessibilité : Spyfall", async ({ browser }) => {
     await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible();
   }
   await auditer(host, "vote");
+  // Un innocent éliminé : la reprise et l'écran de l'éliminé.
+  const elimine = [1, 2, 3].find((i) => i !== imposteur)!;
   for (const [i, page] of pages.entries()) {
-    const pour = i === imposteur ? (imposteur + 1) % 3 : imposteur;
+    const pour = i === elimine ? 0 : elimine;
+    await page.locator(".vote-option", { hasText: pseudos[pour] }).click();
+  }
+  await expect(pages[elimine].getByText("Vous êtes éliminé : vous ne votez plus.")).toBeVisible();
+  await auditer(host, "discussion reprise");
+  await auditer(pages[elimine], "éliminé, discussion");
+  await passerAuVote(host);
+  await expect(pages[elimine].getByText("Vous ne votez plus. Attendez le résultat.")).toBeVisible();
+  await auditer(pages[elimine], "éliminé, vote");
+  for (const [i, page] of pages.entries()) {
+    if (i === elimine) continue;
+    const pour = i === imposteur ? [0, 1, 2, 3].find((j) => j !== i && j !== elimine)! : imposteur;
     await page.locator(".vote-option", { hasText: pseudos[pour] }).click();
   }
   const devin = pages[imposteur];

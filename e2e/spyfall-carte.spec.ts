@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { SPYFALL_LOCATIONS } from "../apps/backend/src/games/spyfall/data/spyfall-locations";
-import { openLobby, passerAuVote, test, trouverImposteur } from "./players";
+import { choisirUneSeuleAccusation, openLobby, passerAuVote, test, trouverImposteur } from "./players";
 
 // La carte de rôle ne doit pas désigner l'imposteur de loin : même mise en page,
 // mêmes couleurs et même hauteur pour les deux rôles.
@@ -40,6 +40,7 @@ test("Spyfall : la carte est la même pour les deux rôles ; la masquer garde sa
   browser,
 }) => {
   const pages = await openLobby(browser, "spyfall", ["Ana", "Ben", "Chloe"]);
+  await choisirUneSeuleAccusation(pages[0]);
   await pages[0].getByRole("button", { name: "Lancer la partie" }).click();
   const i = await trouverImposteur(pages);
   const imposteur = pages[i];

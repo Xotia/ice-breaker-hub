@@ -137,21 +137,34 @@ test("Spyfall à 8", async () => {
   await expect(joueurs[7].getByRole("heading", { name: "Manche 1" })).toBeVisible();
   await verifierEcrans("spyfall-role");
 
-  // Tous contre l'imposteur : lui seul démasqué a droit à la devinette.
+  // Règle par défaut : d'abord un innocent éliminé, puis tous contre
+  // l'imposteur, qui seul démasqué a droit à la devinette.
   const imposteur = await trouverSeul((page) =>
     page.locator(".role-card", { hasText: "Vous êtes l'imposteur" }).count(),
   );
+  const elimine = imposteur === 7 ? 6 : 7;
+  const ouvrirVote = async () => {
+    await joueurs[0].getByRole("button", { name: "Passer au vote" }).click();
+    await joueurs[0].getByRole("dialog").getByRole("button", { name: "Oui, voter" }).click();
+    for (const page of joueurs) {
+      await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible();
+    }
+  };
+  // Nom exact : « Ana » est aussi dans « Hana ».
+  const voter = (page: Page, pour: number) =>
+    page.getByRole("button", { name: PSEUDOS[pour], exact: true }).click();
   await joueurs[0].getByRole("button", { name: "Démarrer la discussion" }).click();
-  await joueurs[0].getByRole("button", { name: "Passer au vote" }).click();
-  await joueurs[0].getByRole("dialog").getByRole("button", { name: "Oui, voter" }).click();
-  for (const page of joueurs) {
-    await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible();
-  }
+  await ouvrirVote();
   await verifierEcrans("spyfall-vote");
+  for (const [i, page] of joueurs.entries()) await voter(page, i === elimine ? 0 : elimine);
+  for (const page of joueurs) {
+    await expect(page.getByText(`${PSEUDOS[elimine]} était innocent. La discussion reprend.`)).toBeVisible();
+  }
+  await verifierEcrans("spyfall-reprise");
+  await ouvrirVote();
   for (const [i, page] of joueurs.entries()) {
-    const pour = i === imposteur ? (imposteur + 1) % PSEUDOS.length : imposteur;
-    // Nom exact : « Ana » est aussi dans « Hana ».
-    await page.getByRole("button", { name: PSEUDOS[pour], exact: true }).click();
+    if (i === elimine) continue;
+    await voter(page, i === imposteur ? [0, 1, 2].find((j) => j !== imposteur)! : imposteur);
   }
   await joueurs[imposteur].locator(".bonus-option").first().click();
   for (const page of joueurs) {

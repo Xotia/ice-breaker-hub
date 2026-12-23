@@ -190,6 +190,24 @@ export function resolveVote(
   return { accusedPlayerId, accusedIsImposter, scoreDeltas };
 }
 
+/**
+ * Règle « jusqu'à trouver l'imposteur » : il gagne quand il ne reste que lui et
+ * au plus un innocent, ni éliminé ni parti.
+ */
+export function isImposterAlone(
+  roles: readonly { playerId: string; isImposter: boolean }[],
+  presentIds: ReadonlySet<string>,
+  eliminatedIds: readonly string[],
+): boolean {
+  const innocentsLeft = roles.filter(
+    (r) =>
+      !r.isImposter &&
+      presentIds.has(r.playerId) &&
+      !eliminatedIds.includes(r.playerId),
+  );
+  return innocentsLeft.length <= 1;
+}
+
 /** Normalise un nom de lieu pour une comparaison tolérante (casse / espaces). */
 function normalizeLocation(name: string): string {
   return name.trim().toLocaleLowerCase();
@@ -225,7 +243,9 @@ export type DepartureEffect =
   /** L'imposteur part avant la fin du vote : manche annulée, sans points. */
   | 'cancel-round'
   /** L'imposteur part pendant sa devinette : manche close, sans point bonus. */
-  | 'skip-bonus';
+  | 'skip-bonus'
+  /** Un innocent part et il n'en reste qu'un : l'imposteur gagne la manche. */
+  | 'imposter-wins';
 
 /**
  * Décide de l'effet du départ d'un joueur qui a un rôle dans la manche. Un

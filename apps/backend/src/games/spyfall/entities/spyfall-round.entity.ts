@@ -6,7 +6,7 @@ import {
   OneToMany,
   PrimaryColumn,
 } from 'typeorm';
-import { SpyfallPhase } from '@spyfall/shared';
+import { SpyfallPhase, type SpyfallRule } from '@spyfall/shared';
 import { SpyfallGame } from './spyfall-game.entity';
 import { SpyfallRole } from './spyfall-role.entity';
 import { SpyfallVote } from './spyfall-vote.entity';
@@ -46,6 +46,19 @@ export class SpyfallRound {
   // Manche annulée sans points : l'imposteur a quitté la partie avant la fin du vote.
   @Column({ default: false })
   cancelled: boolean;
+
+  // Règle figée au lancement. `single` par défaut : une manche créée avant ce
+  // réglage garde son déroulement.
+  @Column({ type: 'text', default: 'single' })
+  rule: SpyfallRule;
+
+  // Innocents éliminés, `null` tant qu'il n'y en a pas.
+  @Column({ type: 'simple-json', nullable: true })
+  eliminatedIds: string[] | null;
+
+  // Annonce affichée quand la discussion reprend après un vote.
+  @Column({ type: 'text', nullable: true })
+  notice: string | null;
 
   @ManyToOne(() => SpyfallGame, (game) => game.rounds)
   @JoinColumn({ name: 'gameId' })

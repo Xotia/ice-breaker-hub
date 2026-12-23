@@ -41,6 +41,10 @@ export default function RoundReveal({ round, roles, players, voteResult }: Props
   const bonusCorrect =
     bonusAttempted && round.guessedLocation === round.location;
 
+  // Règle « jusqu'à trouver l'imposteur » : non démasqué en fin de manche, il
+  // est resté seul avec un innocent.
+  const lastTwo = round.rule === 'until-found' && !imposterDetected;
+
   return (
     <section className="card round-reveal">
       <h2 className="vote-title">Fin de la manche {round.roundNumber}</h2>
@@ -80,8 +84,9 @@ export default function RoundReveal({ round, roles, players, voteResult }: Props
                   <strong>{playerName(round.accusedPlayerId)}</strong> a été désigné.
                 </>
               ) : (
-                "Aucune majorité : personne n'a été désigné."
+                !lastTwo && "Aucune majorité : personne n'a été désigné."
               )}
+              {lastTwo && " Il ne restait que l'imposteur et un innocent."}
             </p>
           </div>
 

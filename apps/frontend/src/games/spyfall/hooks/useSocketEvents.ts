@@ -46,6 +46,9 @@ interface RoundStartedPayload {
 interface PhaseChangedPayload {
   phase: SpyfallPhase;
   phaseEndsAt: string | null;
+  /** Présents quand la discussion reprend après un vote. */
+  notice?: string | null;
+  eliminatedIds?: string[];
 }
 interface VoteUpdatePayload {
   votesCount: number;
@@ -75,8 +78,9 @@ export function useSocketEvents(): void {
       store().setIsHost(isHost);
     };
 
-    const onConfigUpdated = ({ discussionMinutes }: ISpyfallConfig) => {
+    const onConfigUpdated = ({ discussionMinutes, rule }: ISpyfallConfig) => {
       store().setDiscussionMinutes(discussionMinutes);
+      store().setRule(rule);
     };
 
     const onPlayerJoined = ({ players }: PlayerJoinedPayload) => {
@@ -118,10 +122,14 @@ export function useSocketEvents(): void {
       store().setMyRole(role);
     };
 
-    const onPhaseChanged = ({ phase, phaseEndsAt }: PhaseChangedPayload) => {
+    const onPhaseChanged = (change: PhaseChangedPayload) => {
       const round = store().round;
       if (round) {
-        store().setRound({ ...round, phase, phaseEndsAt });
+        store().setRound({ ...round, ...change });
+      }
+      // Discussion reprise : les votes précédents sont effacés.
+      if (change.notice) {
+        store().setVoteState({ votesCount: 0, hasVoted: [] });
       }
     };
 

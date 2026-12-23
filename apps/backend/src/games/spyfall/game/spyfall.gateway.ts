@@ -9,6 +9,7 @@ import {
 import { Server, Socket } from 'socket.io';
 import {
   IPlayer,
+  ISpyfallConfig,
   ISpyfallGameEnded,
   ISpyfallRole,
   ISpyfallRound,
@@ -24,6 +25,7 @@ import { SessionMembershipService } from '../../../auth/membership/session-membe
 import { SessionSerializer } from '../../../auth/membership/session-serializer';
 import { Player } from '../../../auth/entities/player.entity';
 import { getAllowedOrigins } from '../../../common/cors';
+import { SpyfallGame } from '../entities/spyfall-game.entity';
 import { SpyfallRound } from '../entities/spyfall-round.entity';
 import { SpyfallRole } from '../entities/spyfall-role.entity';
 import { SpyfallGameService } from './spyfall-game.service';
@@ -165,9 +167,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       isHost,
     });
     const game = await this.gameService.findGame(data.sessionId);
-    client.emit(SpyfallEvents.CONFIG_UPDATED, {
-      discussionMinutes: game?.discussionMinutes ?? null,
-    });
+    client.emit(SpyfallEvents.CONFIG_UPDATED, this.toConfig(game));
 
     const joined = players.find((p) => p.id === data.playerId);
     this.server
@@ -264,19 +264,24 @@ export class SpyfallGateway implements OnGatewayDisconnect {
   @SubscribeMessage(SpyfallEvents.SET_CONFIG)
   async handleSetConfig(
     @ConnectedSocket() client: Socket,
-    @MessageBody() data: { discussionMinutes: unknown },
+    @MessageBody() data: { discussionMinutes?: unknown; rule?: unknown },
   ): Promise<void> {
     await this.inSession(client, async (ctx) => {
       if (!(await this.assertHost(client, ctx.sessionId))) {
         return;
       }
-      const discussionMinutes = await this.gameService.setDiscussionMinutes(
-        ctx.sessionId,
-        data?.discussionMinutes,
-      );
+      if (data?.rule !== undefined) {
+        await this.gameService.setRule(ctx.sessionId, data.rule);
+      } else {
+        await this.gameService.setDiscussionMinutes(
+          ctx.sessionId,
+          data?.discussionMinutes,
+        );
+      }
+      const game = await this.gameService.findGame(ctx.sessionId);
       this.server
         .to(ctx.sessionId)
-        .emit(SpyfallEvents.CONFIG_UPDATED, { discussionMinutes });
+        .emit(SpyfallEvents.CONFIG_UPDATED, this.toConfig(game));
     });
   }
 
@@ -378,6 +383,13 @@ export class SpyfallGateway implements OnGatewayDisconnect {
         return;
       }
       const round = await this.activeRoundOrThrow(ctx.sessionId, data.roundId);
+      // Clic arrivé juste après la résolution : la discussion a déjà repris.
+      if (
+        round.rule === 'until-found' &&
+        round.phase === SpyfallPhase.DISCUSSION
+      ) {
+        return;
+      }
       await this.doResolveVotes(round.id, ctx.sessionId);
     });
   }
@@ -525,14 +537,25 @@ export class SpyfallGateway implements OnGatewayDisconnect {
 
   /**
    * Résout le vote et diffuse le résultat (appelé par l'hôte ou en auto). Sans
-   * imposteur désigné, pas de devinette : la manche est aussitôt révélée.
+   * imposteur désigné, pas de devinette : la manche est aussitôt révélée, ou la
+   * discussion reprend sans que rien d'autre que l'annonce ne soit envoyé.
    */
   private async doResolveVotes(
     roundId: string,
     sessionId: string,
   ): Promise<void> {
     this.clearDiscussionTimer(roundId);
-    const result = await this.gameService.resolveVotes(roundId);
+    const { resumed, ...result } = await this.gameService.resolveVotes(roundId);
+    if (resumed) {
+      this.server.to(sessionId).emit(SpyfallEvents.PHASE_CHANGED, {
+        phase: resumed.phase,
+        phaseEndsAt: resumed.phaseEndsAt?.toISOString() ?? null,
+        notice: resumed.notice,
+        eliminatedIds: resumed.eliminatedIds ?? [],
+      });
+      this.scheduleDiscussionTimer(roundId, sessionId, resumed.phaseEndsAt);
+      return;
+    }
     this.server.to(sessionId).emit(SpyfallEvents.VOTE_RESOLVED, result);
     if (!result.wasImposter) {
       await this.endRound(roundId, sessionId);
@@ -915,6 +938,17 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       guessedLocation: round.guessedLocation,
       accusedPlayerId: round.accusedPlayerId,
       cancelled: round.cancelled,
+      rule: round.rule,
+      eliminatedIds: round.eliminatedIds ?? [],
+      notice: round.notice,
+    };
+  }
+
+  /** Réglages de la partie ; ceux par défaut tant qu'elle n'est pas créée. */
+  private toConfig(game: SpyfallGame | null): ISpyfallConfig {
+    return {
+      discussionMinutes: game?.discussionMinutes ?? null,
+      rule: game?.rule ?? 'until-found',
     };
   }
 

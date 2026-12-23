@@ -49,11 +49,14 @@ export enum SpyfallEvents {
   YOUR_ROLE = 'your-role',
   /** C→S (hôte) : démarre la discussion — `{ roundId }` */
   START_DISCUSSION = 'start-discussion',
-  /** C→S (hôte, salle d'attente) : règle le chrono — `ISpyfallConfig` */
+  /** C→S (hôte, salle d'attente) : un réglage à la fois — `Partial<ISpyfallConfig>` */
   SET_CONFIG = 'set-config',
   /** S→C : réglage courant, aussi envoyé à qui rejoint — `ISpyfallConfig` */
   CONFIG_UPDATED = 'config-updated',
-  /** S→C : changement de phase — `{ phase, phaseEndsAt }` */
+  /**
+   * S→C : changement de phase — `{ phase, phaseEndsAt }`. Quand la discussion
+   * reprend après un vote, aussi `{ notice, eliminatedIds }`.
+   */
   PHASE_CHANGED = 'phase-changed',
   /** C→S (hôte) : arrête la discussion et ouvre le vote — `{ roundId }` */
   START_VOTE = 'start-vote',
