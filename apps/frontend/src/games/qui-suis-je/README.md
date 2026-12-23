@@ -3,8 +3,8 @@
 Jeu sans serveur, sur un seul téléphone posé devant le joueur qui devine, écran
 tourné vers les autres (E11). État dans
 `store/gameStore.ts`, règles dans `lib/logic.ts` (pures), cartes, mélange,
-et minuteur repris de `../times-up/`. Le son du chrono est propre à ce jeu
-(`lib/chrono.ts`).
+et minuteur repris de `../times-up/`. Les sons du chrono sont partagés avec
+Time's Up (`src/lib/chrono.ts`).
 
 ## Règles
 

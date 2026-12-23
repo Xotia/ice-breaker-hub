@@ -1,4 +1,4 @@
-// Sons du chrono de "Qui suis-je ?", synthétisés avec WebAudio : aucun fichier
+// Sons du chrono de "Qui suis-je ?" et Time's Up, synthétisés avec WebAudio : aucun fichier
 // audio. Un seul AudioContext partagé. Tout est optionnel : une erreur (pas de
 // WebAudio, lecture refusée) est ignorée et ne bloque jamais le jeu.
 

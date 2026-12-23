@@ -62,10 +62,15 @@ distance ». Tout le monde passe par le lien public.
 
 ### Time's Up
 
-- [ ] A10 🟠 Partie courte (2 équipes, 10 cartes, 20 s) : les trois manches
-      s'enchaînent avec les mêmes cartes, le total est juste.
-- [ ] A11 🟠 Le signal de fin de tour s'entend dans une pièce bruyante.
-- [ ] A12 🟠 « Passer » : la carte revient plus tard dans la manche.
+- [ ] A10 🟠 Partie courte (2 équipes, 20 s) : manche 1, puis, quand chaque équipe a
+      joué, « Refaire un tour » et « Passer à la manche 2 » avec le nombre de cartes
+      trouvées. Manches 2 et 3 : ces seules cartes, nombre restant affiché, total
+      juste. Sans aucune carte trouvée, seul « Refaire un tour » est proposé.
+- [ ] A11 🟠 Sons, sur iPhone et Android : tic chaque seconde, plus aigu dans les
+      10 dernières, ding et vibration (Android) au temps écoulé, audibles dans une
+      pièce bruyante. Aucun ding quand la dernière carte est trouvée.
+- [ ] A12 🟠 « Passer », ou temps écoulé avec une carte à l'écran : elle ne revient
+      pas tout de suite, mais reste en jeu (sauf s'il n'en reste qu'une).
 - [ ] A13 ⚪ Verrouiller 10 s en plein tour : le temps a continué de passer.
 
 ### Une famille en or
@@ -166,6 +171,7 @@ distance ». Tout le monde passe par le lien public.
 - [ ] C9 🔴 Une partie à 4 ou plus, depuis l'accueil jusqu'aux scores, nuit de
       2 minutes complète. Un seul téléphone a les trois boutons, et ce n'est pas le
       même au mot suivant. « Passer le mot » change bien de mot.
+      Aux scores, deux appuis rapides sur « Manche suivante » ne sautent aucun Rêveur.
 - [ ] C10 🟠 Le rêveur a les yeux fermés : personne n'a besoin de son téléphone
       pour continuer. Pendant son récit, il ne voit aucun mot ; le dernier arbitre
       coche, les autres voient les coches. La liste apparaît chez lui avec les scores.

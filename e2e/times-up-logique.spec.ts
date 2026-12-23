@@ -5,9 +5,9 @@ import { expect, test } from "@playwright/test";
 import { CARDS } from "../apps/frontend/src/games/times-up/data/cards";
 import {
   ROUND_COUNT,
+  anotherTurn,
   createGame,
   currentCard,
-  drawCards,
   endTurn,
   found,
   nextRound,
@@ -31,9 +31,18 @@ function seeded(seed: number) {
   };
 }
 
-/** Partie de 4 cartes à 2 équipes, au début du premier tour. */
-function enTour(cardCount = 4, teams = ["A", "B"]): GameState {
-  return startTurn(startRound(createGame(DECK, teams, cardCount, seeded(1))));
+/** Partie au début du premier tour, avec un paquet de `count` cartes. */
+function enTour(count = 4, teams = ["A", "B"]): GameState {
+  return startTurn(startRound(createGame(DECK.slice(0, count), teams, seeded(1))));
+}
+
+/** Manche 1 jusqu'au choix : la première équipe trouve `count` cartes. */
+function auChoix(count: number, teams = ["A", "B"]): GameState {
+  let g = enTour(12, teams);
+  for (let i = 0; i < count; i++) g = found(g);
+  g = endTurn(g);
+  while (g.phase === "handover") g = endTurn(startTurn(g));
+  return g;
 }
 
 test("paquet : 200 cartes uniques et non vides", () => {
@@ -43,34 +52,28 @@ test("paquet : 200 cartes uniques et non vides", () => {
   expect(new Set(normalisees).size).toBe(CARDS.length);
 });
 
-test("tirage : cartes distinctes, bon nombre, paquet inchangé", () => {
+test("création : 2 à 4 équipes, tout le paquet mélangé, aucune carte trouvée", () => {
   const copie = [...DECK];
-  const tirees = drawCards(DECK, 5, seeded(2));
-  expect(tirees).toHaveLength(5);
-  expect(new Set(tirees).size).toBe(5);
-  for (const c of tirees) expect(DECK).toContain(c);
-  expect(DECK).toEqual(copie);
-  expect(drawCards(DECK, 50)).toHaveLength(DECK.length);
-  expect([...shuffle(DECK, seeded(3))].sort()).toEqual([...DECK].sort());
-});
-
-test("création : 2 à 4 équipes, scores à zéro, règle de la manche 1", () => {
-  const g = createGame(DECK, ["A", "B", "C"], 6, seeded(1));
+  const g = createGame(DECK, ["A", "B", "C"], seeded(1));
   expect(g.teams).toEqual([
     { name: "A", score: 0 },
     { name: "B", score: 0 },
     { name: "C", score: 0 },
   ]);
-  expect(g.cards).toHaveLength(6);
-  expect(g.pile).toHaveLength(6);
+  expect(g.cards).toEqual([]);
+  expect([...g.pile].sort()).toEqual([...DECK].sort());
+  expect(g.pile).not.toEqual(DECK);
+  expect(DECK).toEqual(copie);
+  expect([...shuffle(DECK, seeded(3))].sort()).toEqual([...DECK].sort());
   expect(g.round).toBe(0);
   expect(g.phase).toBe("rules");
-  expect(() => createGame(DECK, ["A"], 5)).toThrow();
-  expect(() => createGame(DECK, ["A", "B", "C", "D", "E"], 5)).toThrow();
+  expect(() => createGame(DECK, ["A"])).toThrow();
+  expect(() => createGame(DECK, ["A", "B", "C", "D", "E"])).toThrow();
+  expect(() => createGame([], ["A", "B"])).toThrow();
 });
 
 test("carte masquée hors tour, visible pendant le tour", () => {
-  const g = createGame(DECK, ["A", "B"], 4, seeded(1));
+  const g = createGame(DECK, ["A", "B"], seeded(1));
   expect(currentCard(g)).toBeNull();
   const handover = startRound(g);
   expect(handover.phase).toBe("handover");
@@ -106,13 +109,59 @@ test("passer la dernière carte la remet en jeu", () => {
   expect(g.phase).toBe("turn");
 });
 
-test("fin du temps : équipe suivante, cartes masquées, temps non reporté", () => {
-  const g = endTurn(found(enTour()));
+test("fin du temps : équipe suivante, carte affichée remise au fond, pas perdue", () => {
+  const depart = found(enTour());
+  const affichee = currentCard(depart)!;
+  const g = endTurn(depart);
   expect(g.teamIndex).toBe(1);
   expect(g.phase).toBe("handover");
   expect(currentCard(g)).toBeNull();
   expect(g.pile).toHaveLength(3);
-  expect(endTurn(startTurn(g)).teamIndex).toBe(0);
+  expect(g.pile.at(-1)).toBe(affichee);
+  expect(currentCard(startTurn(g))).not.toBe(affichee);
+});
+
+test("manche 1 : le choix quand chaque équipe a joué, pas avant", () => {
+  let g = endTurn(enTour(12, ["A", "B", "C"]));
+  expect(g.phase).toBe("handover");
+  g = endTurn(startTurn(g));
+  expect(g.phase).toBe("handover");
+  g = endTurn(startTurn(g));
+  expect(g).toMatchObject({ phase: "choice", round: 0, teamIndex: 0 });
+  // Refaire un tour : de nouveau un tour par équipe avant le choix.
+  g = anotherTurn(g);
+  expect(g).toMatchObject({ phase: "handover", teamIndex: 0 });
+  g = endTurn(startTurn(g));
+  g = endTurn(startTurn(g));
+  expect(g.phase).toBe("handover");
+  expect(endTurn(startTurn(g)).phase).toBe("choice");
+});
+
+test("aucune carte trouvée : impossible de passer à la manche 2", () => {
+  const g = auChoix(0);
+  expect(g.cards).toEqual([]);
+  expect(nextRound(g)).toBe(g);
+  expect(anotherTurn(g).phase).toBe("handover");
+});
+
+test("manches 2 et 3 : seulement les cartes trouvées, et pas de choix", () => {
+  const choix = auChoix(3);
+  const trouvees = [...choix.cards].sort();
+  expect(trouvees).toHaveLength(3);
+  let g = nextRound(choix, seeded(9));
+  // Chaque équipe a joué autant : l'équipe A, dont c'est le tour, commence.
+  expect(g).toMatchObject({ round: 1, phase: "rules", teamIndex: 0 });
+  expect([...g.pile].sort()).toEqual(trouvees);
+  for (let i = 0; i < 4; i++) {
+    g = endTurn(startTurn(g.phase === "rules" ? startRound(g) : g));
+    expect(g.phase).toBe("handover");
+  }
+  expect([...g.pile].sort()).toEqual(trouvees);
+  g = startTurn(g);
+  while (g.phase === "turn") g = found(g);
+  g = nextRound(g, seeded(2));
+  expect(g.round).toBe(2);
+  expect([...g.pile].sort()).toEqual(trouvees);
 });
 
 test("pile vide avant la fin du temps : la manche se termine", () => {
@@ -129,37 +178,31 @@ test("pile vide avant la fin du temps : la manche se termine", () => {
   expect(endTurn(g)).toBe(g);
 });
 
-test("manche suivante : mêmes cartes remélangées, équipe suivante, scores conservés", () => {
+test("paquet épuisé en manche 1 : manche suivante avec tout, équipe suivante", () => {
   let g = enTour(5);
   for (let i = 0; i < 5; i++) g = found(g);
-  const cartes = [...g.cards].sort();
+  expect(g.phase).toBe("roundEnd");
   g = nextRound(g, seeded(9));
-  expect(g.round).toBe(1);
-  expect(g.phase).toBe("rules");
-  expect(g.teamIndex).toBe(1);
-  expect([...g.pile].sort()).toEqual(cartes);
+  expect(g).toMatchObject({ round: 1, phase: "rules", teamIndex: 1 });
+  expect([...g.pile].sort()).toEqual([...DECK.slice(0, 5)].sort());
   expect(g.teams[0].score).toBe(5);
 });
 
 test("trois manches : scores cumulés par équipe et résultats", () => {
   const rng = seeded(4);
-  let g = createGame(DECK, ["A", "B", "C"], 3, rng);
-  for (let manche = 0; manche < ROUND_COUNT; manche++) {
+  let g = nextRound(auChoix(3, ["A", "B", "C"]), rng);
+  for (let manche = 1; manche < ROUND_COUNT; manche++) {
     expect(g.round).toBe(manche);
     g = startTurn(startRound(g));
     // Premier tour de la manche : une carte trouvée, puis temps écoulé.
-    g = endTurn(found(g));
-    g = startTurn(g);
-    // Tour suivant : le reste de la pile est trouvé.
+    g = startTurn(endTurn(found(g)));
     while (g.phase === "turn") g = found(g);
     expect(g.phase).toBe("roundEnd");
     g = nextRound(g, rng);
   }
   expect(g.phase).toBe("results");
-  const total = g.teams.reduce((s, t) => s + t.score, 0);
-  expect(total).toBe(3 * ROUND_COUNT);
-  const parManche = g.roundScores.map((r) => r.reduce((s, x) => s + x, 0));
-  expect(parManche).toEqual([3, 3, 3]);
+  expect(g.teams.reduce((s, t) => s + t.score, 0)).toBe(3 * ROUND_COUNT);
+  expect(g.roundScores.map((r) => r.reduce((s, x) => s + x, 0))).toEqual([3, 3, 3]);
   expect(g.teams.map((t) => t.score)).toEqual(
     g.teams.map((_, i) => g.roundScores.reduce((s, r) => s + r[i], 0)),
   );

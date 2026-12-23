@@ -1,13 +1,22 @@
 // Page de jeu "Time's Up" : règle de la manche, passage du téléphone (cartes
-// masquées), tour chronométré, récapitulatif de manche. Les règles sont dans
+// masquées), tour chronométré, choix de fin de manche 1, récapitulatif de manche. Les règles sont dans
 // lib/logic.ts ; ici, uniquement l'affichage et le minuteur.
 
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { playDing, playTick, unlockAudio } from "../../../lib/chrono";
 import { ROUND_COUNT, ROUND_RULES, currentCard, teamLabel, type GameState } from "../lib/logic";
-import { signalTimeUp } from "../lib/signal";
 import { useSecondsLeft } from "../lib/useSecondsLeft";
 import { useGameStore } from "../store/gameStore";
+
+const cards = (n: number) => `${n} carte${n > 1 ? "s" : ""}`;
+const foundCards = (n: number) => `${cards(n)} trouvée${n > 1 ? "s" : ""}`;
+
+/** Manche 1 : les cartes trouvées ; ensuite : ce qu'il reste à faire deviner. */
+function counter(game: GameState): string {
+  if (game.round === 0) return foundCards(game.cards.length);
+  return `${cards(game.pile.length)} restante${game.pile.length > 1 ? "s" : ""}`;
+}
 
 function Scoreboard({ game }: { game: GameState }) {
   return (
@@ -31,10 +40,16 @@ function TurnView({ game }: { game: GameState }) {
   const remaining = useSecondsLeft(deadline);
   const over = useRef(false);
 
+  // Un tic par changement de seconde. Le ding ne sonne que si le temps est
+  // écoulé : une pile vidée démonte le tour avant l'échéance.
   useEffect(() => {
-    if (remaining > 0 || over.current) return;
+    if (remaining > 0) {
+      playTick(remaining <= 10);
+      return;
+    }
+    if (over.current) return;
     over.current = true;
-    signalTimeUp();
+    playDing();
     timeUp();
   }, [remaining, timeUp]);
 
@@ -46,9 +61,7 @@ function TurnView({ game }: { game: GameState }) {
       <p className="tu-card" data-testid="carte">
         {currentCard(game)}
       </p>
-      <p className="hint">
-        {game.pile.length} carte{game.pile.length > 1 ? "s" : ""} à faire deviner
-      </p>
+      <p className="hint">{counter(game)}</p>
       <div className="btn-group">
         <button className="btn btn-primary btn-large" onClick={found}>
           Trouvé
@@ -68,6 +81,7 @@ export default function GamePage() {
   const beginRound = useGameStore((s) => s.beginRound);
   const beginTurn = useGameStore((s) => s.beginTurn);
   const continueAfterRound = useGameStore((s) => s.continueAfterRound);
+  const anotherTurn = useGameStore((s) => s.anotherTurn);
 
   const phase = game?.phase;
   useEffect(() => {
@@ -93,7 +107,11 @@ export default function GamePage() {
           </p>
           <h2>{rule.title}</h2>
           <p>{rule.rule}</p>
-          <p className="hint">{game.pile.length} cartes, remélangées.</p>
+          <p className="hint">
+            {game.round === 0
+              ? "Tout le paquet, mélangé. Les cartes trouvées serviront aux manches suivantes."
+              : `Les ${foundCards(game.pile.length)}, remélangées.`}
+          </p>
           <button className="btn btn-primary btn-large" onClick={beginRound}>
             C'est parti
           </button>
@@ -106,17 +124,44 @@ export default function GamePage() {
             Manche {game.round + 1} : {rule.title}
           </p>
           <h2>Passe le téléphone à l'équipe {team}</h2>
+          {game.round > 0 && <p className="hint">{counter(game)}</p>}
           <p className="hint">
             Les cartes sont masquées. Un tour dure {turnSeconds} s ; celui qui fait deviner garde
             le téléphone.
           </p>
-          <button className="btn btn-primary btn-large" onClick={beginTurn}>
+          <button
+            className="btn btn-primary btn-large"
+            onClick={() => {
+              unlockAudio();
+              beginTurn();
+            }}
+          >
             Prêt, lancer le tour
           </button>
         </section>
       )}
 
       {game.phase === "turn" && <TurnView game={game} />}
+
+      {game.phase === "choice" && (
+        <section className="card">
+          <h2>Chaque équipe a joué</h2>
+          <p role="status">{foundCards(game.cards.length)}.</p>
+          <p className="hint">
+            {game.cards.length === 0
+              ? "Les manches suivantes reprennent les cartes trouvées : il en faut au moins une."
+              : "Les manches suivantes reprennent ces cartes. Pour en avoir plus, refaites un tour."}
+          </p>
+          <button className="btn btn-secondary btn-large" onClick={anotherTurn}>
+            Refaire un tour
+          </button>
+          {game.cards.length > 0 && (
+            <button className="btn btn-primary btn-large" onClick={continueAfterRound}>
+              Passer à la manche 2
+            </button>
+          )}
+        </section>
+      )}
 
       {game.phase === "roundEnd" && (
         <section className="card">

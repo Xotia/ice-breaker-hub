@@ -251,23 +251,28 @@ test("Accessibilité : Tout Pile", async ({ page }) => {
 });
 
 test("Accessibilité : Time's Up", async ({ page }) => {
+  await page.clock.install();
   await page.goto("/times-up");
   await auditer(page, "entrée");
-  await bouton(page, "10 cartes").click();
   await bouton(page, "Commencer la partie").click();
   await auditer(page, "règle de la manche");
   await bouton(page, "C'est parti").click();
   await auditer(page, "passage du téléphone");
   await bouton(page, "Prêt, lancer le tour").click();
   await auditer(page, "tour");
-  for (let manche = 1; manche <= 3; manche++) {
-    if (manche > 1) {
-      await bouton(page, "C'est parti").click();
-      await bouton(page, "Prêt, lancer le tour").click();
-    }
-    for (let i = 0; i < 10; i++) await bouton(page, "Trouvé").click();
+  await bouton(page, "Trouvé").click();
+  await page.clock.fastForward(31_000);
+  await bouton(page, "Prêt, lancer le tour").click();
+  await page.clock.fastForward(31_000);
+  await expect(page.getByRole("heading", { name: "Chaque équipe a joué" })).toBeVisible();
+  await auditer(page, "choix");
+  await bouton(page, "Passer à la manche 2").click();
+  for (let manche = 2; manche <= 3; manche++) {
+    await bouton(page, "C'est parti").click();
+    await bouton(page, "Prêt, lancer le tour").click();
+    await bouton(page, "Trouvé").click();
     await expect(page.getByRole("heading", { name: `Manche ${manche} terminée` })).toBeVisible();
-    if (manche === 1) await auditer(page, "fin de manche");
+    if (manche === 2) await auditer(page, "fin de manche");
     await bouton(page, manche < 3 ? "Manche suivante" : "Voir les résultats").click();
   }
   await expect(page.getByRole("heading", { name: "Résultats" })).toBeVisible();

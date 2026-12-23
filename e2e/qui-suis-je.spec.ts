@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { dings, espionnerSons, tics } from "./sons";
 
 // Téléphone en paysage, posé devant le joueur qui devine.
 test.use({ viewport: { width: 812, height: 375 } });
@@ -122,61 +123,6 @@ test("Qui suis-je ? : en portrait, invitation à tourner sans blocage", async ({
   await expect(page.getByText("Tourne le téléphone en paysage.")).toBeHidden();
   await verifierCarte(page);
 });
-
-/** Remplace AudioContext par un faux qui enregistre chaque note jouée. */
-async function espionnerSons(page: Page): Promise<() => Promise<Son[]>> {
-  await page.addInitScript(() => {
-    const sons: Son[] = [];
-    (window as unknown as { __sons: Son[] }).__sons = sons;
-    class FauxAudioContext {
-      state = "running";
-      currentTime = 0;
-      destination = {};
-      resume() {
-        return Promise.resolve();
-      }
-      createGain() {
-        const gain = {
-          initial: 0,
-          setValueAtTime(v: number) {
-            gain.initial = v;
-          },
-          exponentialRampToValueAtTime() {},
-        };
-        return { gain, connect() {} };
-      }
-      createOscillator() {
-        const osc = {
-          frequency: { value: 0 },
-          amp: null as null | { gain: { initial: number } },
-          connect(node: { gain?: { initial: number } }) {
-            if (node.gain) osc.amp = node as { gain: { initial: number } };
-          },
-          start() {},
-          stop(t: number) {
-            sons.push({
-              freq: osc.frequency.value,
-              gain: osc.amp?.gain.initial ?? 0,
-              duree: t,
-            });
-          },
-        };
-        return osc;
-      }
-    }
-    Object.defineProperty(window, "AudioContext", { value: FauxAudioContext });
-  });
-  return () => page.evaluate(() => (window as unknown as { __sons: Son[] }).__sons.slice());
-}
-
-interface Son {
-  freq: number;
-  gain: number;
-  duree: number;
-}
-
-const tics = (sons: Son[]) => sons.filter((s) => s.duree < 0.1);
-const dings = (sons: Son[]) => sons.filter((s) => s.duree >= 1);
 
 test("Qui suis-je ? : un tic par seconde, plus aigu en fin de tour, un seul ding", async ({
   page,

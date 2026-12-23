@@ -626,7 +626,8 @@ maj: 2026-12-17
 
 ## Étape 19 — Time's Up : sons et nombre de cartes
 
-- **Statut** : à faire (demandé par Kévin le 2026-12-23, après une partie)
+- **Statut** : en cours (23/12) : code et tests écrits ; reste la partie manuelle
+  de Kévin (A10 à A13). Demandé après une partie
 - **Échéance** : 28 décembre
 - **Exigences** : E9, E27
 - **Prérequis** : étape 13 terminée

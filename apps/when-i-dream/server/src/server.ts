@@ -29,7 +29,6 @@ import {
   unbindSocket,
 } from "./rooms.js";
 import {
-  advanceRound,
   getAssignment,
   initGame,
   markReady,
@@ -37,6 +36,7 @@ import {
   markWordWrong,
   passWord,
   rematchGame,
+  requestNextRound,
   settleRound,
   setWordChecked,
   startRound,
@@ -271,12 +271,12 @@ export function attachWhenIDream(httpServer: HttpServer): void {
         return;
       }
       const { room, playerId } = session;
-      const player = room.players.find((p) => p.id === playerId);
-      if (!player?.isHost) {
-        ack({ error: "Seul l'hôte peut passer à la manche suivante." });
+      const result = requestNextRound(room, playerId);
+      if ("error" in result) {
+        ack(result);
         return;
       }
-      const assignments = advanceRound(room);
+      const { assignments } = result;
 
       ack({ ok: true });
       broadcastRoomState(room);

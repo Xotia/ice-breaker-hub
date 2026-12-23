@@ -1,28 +1,15 @@
-// Accueil "Time's Up" : équipes, durée du tour, nombre de cartes.
+// Accueil "Time's Up" : équipes et durée du tour.
 // Jeu 100 % local (un seul téléphone) : pas d'identité joueur, pas de session.
 
 import { useNavigate } from "react-router-dom";
 import BackToHubButton from "../../../hub/BackToHubButton";
 import { MAX_TEAMS, MIN_TEAMS } from "../lib/logic";
-import {
-  CARD_COUNT_OPTIONS,
-  TURN_SECONDS_OPTIONS,
-  useGameStore,
-} from "../store/gameStore";
+import { TURN_SECONDS_OPTIONS, useGameStore } from "../store/gameStore";
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const {
-    teamCount,
-    teamNames,
-    turnSeconds,
-    cardCount,
-    setTeamCount,
-    setTeamName,
-    setTurnSeconds,
-    setCardCount,
-    start,
-  } = useGameStore();
+  const { teamCount, teamNames, turnSeconds, setTeamCount, setTeamName, setTurnSeconds, start } =
+    useGameStore();
 
   function handleStart() {
     start();
@@ -37,8 +24,8 @@ export default function HomePage() {
 
       <h1>⏱️ Time's Up</h1>
       <p className="subtitle">
-        Trois manches avec les mêmes cartes : description libre, un seul mot, puis mime. Un seul
-        téléphone, passé de main en main.
+        Trois manches : description libre, un seul mot, puis mime. Les cartes trouvées à la
+        première reviennent aux deux suivantes. Un seul téléphone, passé de main en main.
       </p>
 
       <section className="card">
@@ -85,23 +72,6 @@ export default function HomePage() {
                 onClick={() => setTurnSeconds(s)}
               >
                 {s} s
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="field">
-          <span className="field-label">Cartes par partie</span>
-          <div className="btn-group">
-            {CARD_COUNT_OPTIONS.map((n) => (
-              <button
-                key={n}
-                type="button"
-                aria-pressed={cardCount === n}
-                className={`btn ${cardCount === n ? "btn-primary" : "btn-secondary"}`}
-                onClick={() => setCardCount(n)}
-              >
-                {n} cartes
               </button>
             ))}
           </div>

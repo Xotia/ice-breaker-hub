@@ -407,6 +407,23 @@ export function viewFor(room: Room, playerId: string): Room {
 }
 
 /**
+ * The host asks for the next round. Refused until the current one is scored, so that a double
+ * tap cannot skip a Dreamer: the second request finds the new round, not scored yet.
+ */
+export function requestNextRound(
+  room: Room,
+  playerId: string,
+): { error: string } | { assignments: Map<string, RoleAssignment> | null } {
+  if (!room.players.find((p) => p.id === playerId)?.isHost) {
+    return { error: "Seul l'hôte peut passer à la manche suivante." };
+  }
+  if (room.status !== "in-progress" || !room.day?.scored) {
+    return { error: "La manche n'est pas terminée." };
+  }
+  return { assignments: advanceRound(room) };
+}
+
+/**
  * Moves the room on to the next round, unless every present player has already been Dreamer or
  * fewer than MIN_PLAYERS remain — the game then ends and this returns null (see RULES.md "Fin
  * de partie").

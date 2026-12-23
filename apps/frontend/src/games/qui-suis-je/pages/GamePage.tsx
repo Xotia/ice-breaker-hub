@@ -4,9 +4,9 @@
 
 import { useEffect } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { playDing, playTick, unlockAudio } from "../../../lib/chrono";
 import { useSecondsLeft } from "../../times-up/lib/useSecondsLeft";
 import FitWord from "../components/FitWord";
-import { playDing, playTick, unlockAudio } from "../lib/chrono";
 import { foundCount, isLastTurn, totalTurns, type GameState, type Outcome } from "../lib/logic";
 import { useGameStore } from "../store/gameStore";
 

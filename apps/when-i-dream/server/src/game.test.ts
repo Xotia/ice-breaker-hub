@@ -18,6 +18,7 @@ import {
   markWordWrong,
   passWord,
   rematchGame,
+  requestNextRound,
   settleRound,
   setWordChecked,
   startNight,
@@ -198,6 +199,38 @@ function dayRoom(found: number): Room {
   markWordWrong(room, room.arbiterId!, word(room));
   return room;
 }
+
+describe("manche suivante demandée par l'hôte", () => {
+  it("un double appui ne saute pas de Rêveur", () => {
+    const room = dayRoom(0);
+    submitRecount(room, room.arbiterId!);
+
+    expect(requestNextRound(room, "p1")).toHaveProperty("assignments");
+    expect(requestNextRound(room, "p1")).toEqual({ error: expect.any(String) });
+
+    expect(room.round).toBe(2);
+    expect(room.dreamerId).toBe("p2");
+  });
+
+  it("refusée tant que la manche n'est pas comptée, et à un autre que l'hôte", () => {
+    const night = nightRoom();
+    expect(requestNextRound(night, "p1")).toHaveProperty("error");
+    const day = dayRoom(1);
+    expect(requestNextRound(day, "p1")).toHaveProperty("error");
+    submitRecount(day, day.arbiterId!);
+    expect(requestNextRound(day, "p2")).toHaveProperty("error");
+    expect([night.round, day.round]).toEqual([1, 1]);
+  });
+
+  it("acceptée après une manche annulée par le départ du Rêveur", () => {
+    const room = nightRoom(5);
+    player(room, "p1").connection = "left";
+    player(room, "p2").isHost = true;
+    cancelRound(room);
+    expect(requestNextRound(room, "p2")).toHaveProperty("assignments");
+    expect(room.round).toBe(2);
+  });
+});
 
 describe("arbitre", () => {
   it.each([
