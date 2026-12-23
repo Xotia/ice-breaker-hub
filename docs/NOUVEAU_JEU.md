@@ -191,6 +191,7 @@ reste en salle d'attente quand la partie démarre.
 4. Front : la page d'entrée crée et rejoint avec
    [`useLobbyEntry("mon-jeu")`](../apps/frontend/src/hub/useLobbyEntry.ts).
 5. Ajoute ton jeu à `e2e/jeu-de-la-session.spec.ts`.
+6. Front : la salle d'attente a pour `<h1>` le nom du jeu, identique à celui de l'accueil, suivi de `<p className="tagline">Salle d'attente</p>`.
 
 ---
 

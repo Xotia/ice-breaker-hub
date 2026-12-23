@@ -89,7 +89,8 @@ export default function LobbyPage() {
         visible={animatorNotice}
         onDismiss={() => useGameStore.getState().setAnimatorNotice(false)}
       />
-      <h1>Salle d'attente</h1>
+      <h1>Blind Test</h1>
+      <p className="tagline">Salle d'attente</p>
 
       {sessionId && <InvitePanel gamePath="/blind-test" code={sessionId} />}
 

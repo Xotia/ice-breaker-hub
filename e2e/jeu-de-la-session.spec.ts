@@ -4,6 +4,16 @@ import { openLobby, openPhone, test } from "./players";
 // Un code appartient au jeu qui l'a créé : saisi depuis l'accueil d'un autre
 // jeu, il mène dans la salle du bon jeu.
 
+/** Titre de la salle d'attente : le même que sur l'accueil du jeu. */
+const TITRES = {
+  spyfall: "🕵️ Spyfall",
+  undercover: "🕵️ Undercover",
+  "rank-king": "👑 Rank King",
+  "blind-test": "Blind Test",
+} as const;
+
+const titre = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
+
 /** Saisit `code` depuis l'accueil `/depuis`, comme à la main sur son téléphone. */
 async function rejoindre(browser: Browser, depuis: string, code: string, pseudo: string): Promise<Page> {
   const page = await openPhone(browser, `/${depuis}`);
@@ -26,7 +36,7 @@ for (const { jeu, depuis, lancer } of COUPLES) {
     const [hote] = await openLobby(browser, jeu, pseudos);
     const code = await hote.locator(".session-code").innerText();
     const egare = await rejoindre(browser, depuis, code, "Chloe");
-    await expect(egare.getByRole("heading", { name: "Salle d'attente" })).toBeVisible();
+    await expect(titre(egare, TITRES[jeu])).toBeVisible();
     // Arrivé après : sa venue redonne à l'hôte la liste complète.
     const normal = await rejoindre(browser, jeu, code, "Ben");
     await expect(hote.getByText(`Joueurs (${pseudos.length + 2})`)).toBeVisible();
@@ -37,11 +47,24 @@ for (const { jeu, depuis, lancer } of COUPLES) {
   });
 }
 
+test("chaque salle d'attente porte le nom de son jeu", async ({ browser }) => {
+  for (const jeu of ["spyfall", "undercover", "rank-king", "blind-test"] as const) {
+    const [hote] = await openLobby(browser, jeu, ["Ana"], jeu === "blind-test" ? "Présents" : "Joueurs");
+    await expect(titre(hote, TITRES[jeu])).toBeVisible();
+    await expect(hote.getByText("Salle d'attente", { exact: true })).toBeVisible();
+  }
+  const page = await openPhone(browser, "/when-i-dream/");
+  await page.getByTestId("home-name-input").fill("Ana");
+  await page.getByTestId("home-create-button").click();
+  await expect(page.getByTestId("lobby-player-list")).toBeVisible();
+  await expect(titre(page, "When I Dream")).toBeVisible();
+});
+
 test("la salle d'un autre jeu dit à qui est le code, et laisse sortir", async ({ browser }) => {
   const [hote] = await openLobby(browser, "spyfall", ["Ana"]);
   const code = await hote.locator(".session-code").innerText();
   const invite = await rejoindre(browser, "spyfall", code, "Ben");
-  await expect(invite.getByRole("heading", { name: "Salle d'attente" })).toBeVisible();
+  await expect(titre(invite, TITRES.spyfall)).toBeVisible();
 
   for (const adresse of ["undercover/session/CODE/lobby", "rank-king/session/CODE/game", "blind-test/session/CODE/lobby"]) {
     await invite.goto(`/${adresse.replace("CODE", code)}`);

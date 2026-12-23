@@ -85,7 +85,8 @@ export default function LobbyPage() {
         visible={hostNotice}
         onDismiss={() => useGameStore.getState().setHostNotice(false)}
       />
-      <h1>Salle d'attente</h1>
+      <h1>🕵️ Undercover</h1>
+      <p className="tagline">Salle d'attente</p>
 
       {sessionId && <InvitePanel gamePath="/undercover" code={sessionId} />}
 
