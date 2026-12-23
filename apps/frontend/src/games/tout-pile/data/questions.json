@@ -58,7 +58,7 @@
   {
     "id": "q8",
     "text": "Quel est le nombre d'habitants de la ville de Tokyo (agglomération, en millions) ?",
-    "answer": 37000000,
+    "answer": 37,
     "exact": false,
     "category": "geographie",
     "source": "https://fr.wikipedia.org/wiki/Aire_urbaine_de_Tokyo"

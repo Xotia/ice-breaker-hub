@@ -88,6 +88,10 @@ Kévin, sur son Wi-Fi.
   et l'activité sont affichés en grand (demandé par Kévin le 2026-12-23, étape 13).
 - **E22** — Le pseudo saisi dans un jeu en réseau est repris dans les autres, When
   I Dream compris (demandé par Kévin le 2026-12-23, étape 14, pas urgent).
+- **E23** — Tout Pile : interface plus vivante, questions déjà vues évitées d'une
+  partie à l'autre, signalements réunis (demandé le 2026-12-23, étape 15).
+- **E24** — Une famille en or : l'animateur garde sa vue pendant qu'un autre écran
+  montre le tableau (demandé le 2026-12-23, étape 16, pas urgent).
 - **E19** — Éventuel, non planifié : Spyfall, « decks » alternatifs, vus par
   Kévin sur spyfall.co le 10 décembre. Deck « Animaux » (« trouver le chasseur
   parmi les animaux ») : sans doute un animal secret partagé par les joueurs,

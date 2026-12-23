@@ -518,3 +518,45 @@ maj: 2026-12-17
   puis l'inverse ; stockage vide ou indisponible.
 - **Fichiers** : `apps/frontend/src/hub/AuthContext.tsx`,
   `apps/when-i-dream/web/src/`, `e2e/when-i-dream.spec.ts`
+
+## Étape 15 — Tout Pile : interface et signalements
+
+- **Statut** : à faire (demandé par Kévin le 2026-12-23, après une partie)
+- **Échéance** : interface avant le gel du 28 décembre si le temps le permet,
+  sinon après le 31
+- **Exigences** : E7, E23
+- **Prérequis** : étape 13 terminée
+- **Livrable** :
+  - Interface plus vivante : question en grand, couleurs des équipes, révélation
+    mise en scène. Contraste AA, tenue à 320 px. Captures montrées à Kévin.
+  - Questions : l'ordre est déjà tiré au hasard à chaque partie. Retenir sur
+    l'appareil les questions déjà vues, pour qu'une nouvelle partie commence par
+    les autres.
+  - Signalements réunis au même endroit. Aujourd'hui ils restent sur l'appareil
+    qui a signalé (`/tout-pile/flags`, `localStorage`). À trancher : les envoyer
+    au serveur suppose un volume, car chaque déploiement efface la base.
+- **Déjà corrigé le 2026-12-23** : question q8 (Tokyo, « en millions »), réponse
+  37 au lieu de 37000000. Aucune autre question ne mélange ces unités.
+- **Tests** : deux parties de suite sans question commune tant qu'il en reste ;
+  stockage indisponible ; e2e existants.
+- **Fichiers** : `apps/frontend/src/games/tout-pile/`, `e2e/tout-pile.spec.ts`
+
+## Étape 16 — Une famille en or : tableau sur un second écran
+
+- **Statut** : à faire, pas urgent (demandé par Kévin le 2026-12-23)
+- **Échéance** : après le 31 décembre
+- **Exigences** : E13, E24
+- **Prérequis** : étape 10 validée
+- **Livrable** : l'animateur garde sa vue sur son téléphone pendant qu'un autre
+  appareil (télé, PC, tablette) affiche le tableau en direct, rejoint par code ou
+  QR code. Le jeu est aujourd'hui sans serveur : l'état passe par le serveur, sur
+  le mécanisme de connexion commun (`docs/NOUVEAU_JEU.md`). Le mode à un seul
+  appareil reste possible.
+- **Points d'attention** : l'écran du tableau ne reçoit jamais les réponses
+  masquées, même dans les données ; il se remet à jour après une coupure ; un
+  rechargement chez l'animateur ne perd plus la partie.
+- **Tests** : unitaire sur les données envoyées au tableau ; e2e animateur et
+  tableau sur deux appareils, coupure et rechargement compris. Manuel (Kévin) :
+  sur la télé.
+- **Fichiers** : `apps/frontend/src/games/famille-en-or/`,
+  `apps/backend/src/games/`, `docs/decisions/`

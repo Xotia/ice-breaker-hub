@@ -18,6 +18,8 @@ interface Props {
   roundId: string;
   isHost: boolean;
   voteState: VoteState;
+  /** Repères posés pendant la discussion, rappelés sans voter à leur place. */
+  suspects: string[];
 }
 
 export default function VotePanel({
@@ -26,6 +28,7 @@ export default function VotePanel({
   roundId,
   isHost,
   voteState,
+  suspects,
 }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -62,6 +65,7 @@ export default function VotePanel({
               {player.avatar || '🙂'}
             </span>
             <span className="vote-pseudo">{player.pseudo}</span>
+            {suspects.includes(player.id) && <span className="suspect-tag">🔎 Suspect</span>}
           </button>
         ))}
       </div>

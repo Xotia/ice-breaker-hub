@@ -11,7 +11,7 @@
 // non fermée). On les rétablit défensivement au cas où la page serait chargée
 // directement (deep-link / rechargement).
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { SpyfallEvents, SpyfallPhase } from '@spyfall/shared';
 import { useAuth } from '../../../hub/AuthContext';
@@ -19,9 +19,11 @@ import { connection, socket } from '../services/socket';
 import ConnectionOverlay from '../../../hub/ConnectionOverlay';
 import GameExitControls from '../../../hub/GameExitControls';
 import HostChangeNotice from '../../../hub/HostChangeNotice';
-import { getLocations } from '../services/api';
 import { useGameStore } from '../store/gameStore';
 import { useSocketEvents } from '../hooks/useSocketEvents';
+import { useLocations } from '../hooks/useLocations';
+import { useMarks } from '../hooks/useMarks';
+import LocationList from '../components/LocationList';
 import PlayerList from '../components/PlayerList';
 import RoleCard from '../components/RoleCard';
 import Timer from '../components/Timer';
@@ -51,22 +53,14 @@ export default function GamePage() {
   const gameEnded = useGameStore((s) => s.gameEnded);
   const hostNotice = useGameStore((s) => s.hostNotice);
 
-  const [locations, setLocations] = useState<string[]>([]);
+  const { locations, failed: locationsFailed, retry: retryLocations } = useLocations();
+  const { suspects, crossed, toggleSuspect, toggleLocation } = useMarks(round?.id, playerId);
 
   // Branche tous les listeners WebSocket (met à jour le store).
   useSocketEvents();
 
-  // L'imposteur a besoin de la liste des lieux pour sa devinette bonus : on la
-  // charge à l'entrée en phase BONUS_GUESS (une seule fois).
   const phase = round?.phase;
   const isImposter = myRole?.isImposter ?? false;
-  useEffect(() => {
-    if (phase === SpyfallPhase.BONUS_GUESS && isImposter && locations.length === 0) {
-      getLocations()
-        .then(setLocations)
-        .catch(() => setLocations([]));
-    }
-  }, [phase, isImposter, locations.length]);
 
   // Sans identité, retour à l'accueil. Sinon, rétablit la connexion si besoin.
   useEffect(() => {
@@ -158,7 +152,13 @@ export default function GamePage() {
       {phase === SpyfallPhase.DISCUSSION && (
         <section className="card">
           <span className="field-label">Joueurs ({players.length})</span>
-          <PlayerList players={players} currentPlayerId={playerId} />
+          <PlayerList
+            players={players}
+            currentPlayerId={playerId}
+            suspects={suspects}
+            onToggleSuspect={toggleSuspect}
+          />
+          <p className="hint">Touchez un joueur pour le marquer suspect. Visible de vous seul.</p>
           <p className="hint">
             Discutez pour démasquer l'imposteur.{' '}
             {round.phaseEndsAt
@@ -184,6 +184,17 @@ export default function GamePage() {
           roundId={round.id}
           isHost={isHost}
           voteState={voteState}
+          suspects={suspects}
+        />
+      )}
+
+      {(phase === SpyfallPhase.DISCUSSION || phase === SpyfallPhase.VOTE) && (
+        <LocationList
+          locations={locations}
+          failed={locationsFailed}
+          onRetry={retryLocations}
+          crossed={crossed}
+          onToggle={toggleLocation}
         />
       )}
 
@@ -194,6 +205,9 @@ export default function GamePage() {
             isImposter={isImposter}
             roundId={round.id}
             locations={locations}
+            failed={locationsFailed}
+            onRetry={retryLocations}
+            crossed={crossed}
           />
           {isHost && (
             <HostAction

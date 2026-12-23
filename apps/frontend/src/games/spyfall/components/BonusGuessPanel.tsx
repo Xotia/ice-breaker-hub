@@ -9,15 +9,27 @@
 import { useState } from 'react';
 import { SpyfallEvents } from '@spyfall/shared';
 import { socket } from '../services/socket';
+import LocationsPending from './LocationsPending';
 
 interface Props {
   isImposter: boolean;
   roundId: string;
   /** Lieux possibles (chargés depuis le backend) ; vide tant que non chargés. */
   locations: string[];
+  failed: boolean;
+  onRetry: () => void;
+  /** Lieux barrés par ce joueur : signalés, toujours sélectionnables. */
+  crossed: string[];
 }
 
-export default function BonusGuessPanel({ isImposter, roundId, locations }: Props) {
+export default function BonusGuessPanel({
+  isImposter,
+  roundId,
+  locations,
+  failed,
+  onRetry,
+  crossed,
+}: Props) {
   const [guessed, setGuessed] = useState<string | null>(null);
 
   if (!isImposter) {
@@ -45,14 +57,21 @@ export default function BonusGuessPanel({ isImposter, roundId, locations }: Prop
       </p>
 
       {locations.length === 0 ? (
-        <p className="hint">Chargement des lieux…</p>
+        <LocationsPending failed={failed} onRetry={onRetry} />
       ) : (
         <div className="bonus-grid">
           {locations.map((location) => (
             <button
               key={location}
               type="button"
-              className={`bonus-option${guessed === location ? ' bonus-option-selected' : ''}`}
+              className={[
+                'bonus-option',
+                crossed.includes(location) && 'bonus-option-crossed',
+                guessed === location && 'bonus-option-selected',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              aria-label={crossed.includes(location) ? `${location}, barré` : undefined}
               disabled={guessed !== null}
               onClick={() => handleGuess(location)}
             >

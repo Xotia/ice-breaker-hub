@@ -907,7 +907,7 @@ input[type="range"] {
 /* Devinette de l'imposteur (Spyfall) : 54 lieux, cibles d'au moins 44 px. */
 .bonus-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   gap: 8px;
 }
 .bonus-option {
@@ -931,6 +931,68 @@ input[type="range"] {
   border-color: var(--accent);
   background: rgba(230, 57, 70, 0.15);
   opacity: 1;
+}
+/* Lieu barré pour soi : trait, croix et bordure, pas la couleur seule. */
+.bonus-option[aria-pressed="true"],
+.bonus-option-crossed {
+  border-style: dashed;
+  border-color: var(--text-muted);
+  background: transparent;
+  text-decoration: line-through;
+}
+.bonus-option[aria-pressed="true"]::before,
+.bonus-option-crossed::before {
+  content: "✕ " / "";
+}
+.location-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.location-list[hidden] {
+  display: none;
+}
+
+/* ===== SPYFALL : SOUPÇONS ===== */
+.player-item-markable {
+  padding: 0;
+}
+.player-mark {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.player-mark[aria-pressed="true"] {
+  border-color: var(--gold);
+}
+.player-mark .player-pseudo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.suspect-tag {
+  padding: 2px 8px;
+  border: 1px dashed var(--text-muted);
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.player-mark[aria-pressed="true"] .suspect-tag,
+.vote-option .suspect-tag {
+  border: 1px solid var(--gold);
+  color: var(--gold);
 }
 
 /* ===== INVITATION ET CONNEXION ===== */

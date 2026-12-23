@@ -126,6 +126,10 @@ test("Accessibilité : Spyfall", async ({ browser }) => {
   const imposteur = await trouverImposteur(pages);
   await bouton(host, "Démarrer la discussion").click();
   await auditer(host, "discussion");
+  await host.getByRole("button", { name: "Suspect : Ben" }).click();
+  await host.getByRole("button", { name: "Afficher la liste des lieux" }).click();
+  await host.locator(".location-list .bonus-option").first().click();
+  await auditer(host, "discussion, suspect et lieu barré");
   await passerAuVote(host);
   for (const page of pages) {
     await expect(page.getByText("Qui est l'imposteur ?")).toBeVisible();

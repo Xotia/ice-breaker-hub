@@ -29,9 +29,9 @@ distance ». Tout le monde passe par le lien public.
 - [ ] G2 🔴 Spyfall : un joueur en 4G et deux sur le Wi-Fi, de l'invitation aux
       résultats.
 - [ ] G3 🔴 When I Dream : même répartition, jusqu'aux scores.
-- [ ] G4 🔴 En 4G, téléphone verrouillé 2 minutes : retour dans la partie sans
+- [x] G4 🔴 En 4G, téléphone verrouillé 2 minutes : retour dans la partie sans
       recharger.
-- [ ] G5 🔴 Jellyfin et Aimant répondent toujours, avant et après la publication.
+- [x] G5 🔴 Jellyfin et Aimant répondent toujours, avant et après la publication.
 - [ ] G6 🟠 Après le retrait du port 10000, le lien ne répond plus.
 - [ ] G7 ⚪ Un appareil qui utilisait une ancienne appli sur le port 10000 voit
       bien Ice-Breaker (sinon, effacer les données du site).
@@ -43,9 +43,9 @@ distance ». Tout le monde passe par le lien public.
 
 - [ ] A1 🔴 L'image se construit et `/health` affiche `{"status":"ok"}` depuis
       un téléphone (commandes dans `README.md`, « Déploiement »).
-- [ ] A2 🔴 L'accueil montre neuf jeux, sans Faux-Culte, sur les deux téléphones.
+- [x] A2 🔴 L'accueil montre neuf jeux, sans Faux-Culte, sur les deux téléphones.
       Chaque carte ouvre son jeu, « ← Retour aux jeux » ramène à l'accueil.
-- [ ] A3 🔴 QR code : créer une partie de Spyfall sur un téléphone, la rejoindre
+- [x] A3 🔴 QR code : créer une partie de Spyfall sur un téléphone, la rejoindre
       avec l'appareil photo de l'autre. Le code est déjà rempli. Refaire en
       inversant les téléphones.
 - [ ] A4 🟠 « Copier » le code, puis partager le lien par SMS ou WhatsApp : le
@@ -56,7 +56,7 @@ distance ». Tout le monde passe par le lien public.
 
 ### Tout Pile
 
-- [ ] A8 🟠 Deux questions, une par équipe : une « exacte », une « à 5 % près »,
+- [x] A8 🟠 Deux questions, une par équipe : une « exacte », une « à 5 % près »,
       et la marge est affichée. Les scores sont justes.
 - [ ] A9 ⚪ Noms et couleurs d'équipe modifiés : bien lisibles pendant la partie.
 
@@ -74,7 +74,7 @@ distance ». Tout le monde passe par le lien public.
       l'équipe.
 - [ ] A15 🟠 Trois fautes puis vol réussi ; une autre manche avec vol raté.
 - [ ] A16 🟠 « Annuler » après une erreur de l'animateur.
-- [ ] A17 🔴 Tableau, sur l'appareil prévu pour la soirée : lisible à la distance
+- [x] A17 🔴 Tableau, sur l'appareil prévu pour la soirée : lisible à la distance
       des joueurs, aucune réponse masquée visible.
 
 ### Secours sur le PC (voir `README.md`)
