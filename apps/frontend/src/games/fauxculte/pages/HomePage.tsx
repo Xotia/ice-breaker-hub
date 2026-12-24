@@ -64,8 +64,8 @@ export default function HomePage() {
   }
 
   async function submit(findSession: () => Promise<string>) {
-    if (!pseudo.trim()) {
-      setError("Choisis un pseudo");
+    if (pseudo.trim().length < 2) {
+      setError("Choisis un pseudo d'au moins 2 caractères");
       return;
     }
     setLoading(true);

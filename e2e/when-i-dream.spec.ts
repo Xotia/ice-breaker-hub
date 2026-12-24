@@ -148,6 +148,37 @@ test("When I Dream : le premier Rêveur est tiré au sort, pas forcément l'hôt
   expect(inviteReveur).toBe(true);
 });
 
+test("When I Dream : l'hôte règle la durée de la nuit, visible de tous et gardée", async ({
+  browser,
+}) => {
+  const erreurs: string[] = [];
+  const pages = await ouvrirSalon(browser, erreurs);
+  const [hote, invite] = pages as [Page, Page];
+  const choix = (nom: string) => hote.getByRole("radio", { name: nom, exact: true });
+
+  // 2 minutes par défaut ; les invités lisent le réglage sans pouvoir le changer.
+  await expect(choix("2 min")).toBeChecked();
+  await expect(invite.getByTestId("lobby-night-duration")).toHaveText("Durée de la nuit : 2 min");
+  await expect(invite.getByRole("radio")).toHaveCount(0);
+
+  // `click` et non `check` : la case ne change qu'à la réponse du serveur.
+  await choix("1 min 30").click();
+  await expect(choix("1 min 30")).toBeChecked();
+  for (const page of pages.slice(1)) {
+    await expect(page.getByTestId("lobby-night-duration")).toHaveText("Durée de la nuit : 1 min 30");
+  }
+  await hote.reload();
+  await expect(choix("1 min 30")).toBeChecked();
+
+  // L'hôte part : le suivant reprend la main et trouve le réglage.
+  await quitter(hote);
+  await expect(invite.getByRole("radio", { name: "1 min 30" })).toBeChecked();
+  await invite.getByRole("radio", { name: "3 min" }).click();
+  await expect(invite.getByRole("radio", { name: "3 min" })).toBeChecked();
+  await expect(pages[2]!.getByTestId("lobby-night-duration")).toHaveText("Durée de la nuit : 3 min");
+  expect(erreurs, erreurs.join("\n")).toEqual([]);
+});
+
 test("When I Dream : un arbitre pour toute la nuit, mots cachés au Rêveur, récit coché en direct", async ({
   browser,
 }) => {

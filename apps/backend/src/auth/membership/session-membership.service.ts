@@ -1,7 +1,8 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Player } from '../entities/player.entity';
 import { PlayerService } from '../player/player.service';
 import { SessionService } from '../session/session.service';
+import { journal } from '../../common/journal';
 import { SessionSerializer } from './session-serializer';
 
 /** Délai pendant lequel un hôte coupé garde son rôle (surchargeable par `HOST_GRACE_MS`). */
@@ -41,8 +42,6 @@ export interface LeaveOutcome {
  */
 @Injectable()
 export class SessionMembershipService implements OnModuleDestroy {
-  private readonly logger = new Logger(SessionMembershipService.name);
-
   /** sessionId → minuteur de l'hôte coupé. */
   private readonly hostTimers = new Map<
     string,
@@ -155,10 +154,14 @@ export class SessionMembershipService implements OnModuleDestroy {
           this.handOverAfterGrace(sessionId, playerId, onHandover),
         )
         .catch((error: unknown) =>
-          this.logger.error(
-            `Passation de l'hôte impossible (session ${sessionId})`,
-            error instanceof Error ? error.stack : String(error),
-          ),
+          journal({
+            level: 'erreur',
+            game: 'hub',
+            code: sessionId,
+            event: 'passation-hote',
+            playerId,
+            error,
+          }),
         );
     }, this.hostGraceMs());
     // Un minuteur en attente ne doit pas empêcher l'arrêt du processus.

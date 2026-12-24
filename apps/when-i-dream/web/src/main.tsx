@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { ErrorBoundary } from "../../../frontend/src/lib/ErrorBoundary";
+import { watchErrors } from "../../../frontend/src/lib/report";
 import "./index.css";
 
 // La clé d'accès (`#cle=…`) ne reste pas dans la barre d'adresse d'un appareil
@@ -12,6 +14,8 @@ function retirerCle() {
 retirerCle();
 addEventListener("hashchange", retirerCle);
 
+watchErrors();
+
 const container = document.getElementById("root");
 if (!container) {
   throw new Error("Root element #root not found");
@@ -19,6 +23,8 @@ if (!container) {
 
 createRoot(container).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

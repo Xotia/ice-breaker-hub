@@ -13,6 +13,7 @@ import {
   type RoomJoinPayload,
   type SessionResumeAck,
   type SessionResumePayload,
+  type SetNightPayload,
 } from "@when-i-dream/shared";
 import { clearSession, getSocket, loadSession, saveSession } from "./useSocketConnection";
 
@@ -155,6 +156,16 @@ export function useRoom() {
     });
   }, []);
 
+  const setNightSeconds = useCallback((seconds: number) => {
+    setError(null);
+    const payload: SetNightPayload = { seconds };
+    getSocket().emit(SOCKET_EVENTS.ROOM_SET_NIGHT, payload, (ack: ActionAck) => {
+      if ("error" in ack) {
+        setError(ack.error);
+      }
+    });
+  }, []);
+
   const setReady = useCallback(() => {
     setError(null);
     const socket = getSocket();
@@ -248,6 +259,7 @@ export function useRoom() {
     joinRoom,
     leaveRoom,
     startGame,
+    setNightSeconds,
     setReady,
     passWord,
     markWordFound,

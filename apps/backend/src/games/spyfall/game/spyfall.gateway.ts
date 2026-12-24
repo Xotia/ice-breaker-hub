@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import {
   ConnectedSocket,
   MessageBody,
@@ -20,7 +21,7 @@ import {
 import { PlayerService } from '../../../auth/player/player.service';
 import { SessionService } from '../../../auth/session/session.service';
 import { refuseOtherGame } from '../../../auth/session/session-game';
-import { logGameEvent } from '../../../auth/membership/game-log';
+import { logGameError, logGameEvent } from '../../../auth/membership/game-log';
 import { SessionMembershipService } from '../../../auth/membership/session-membership.service';
 import { SessionSerializer } from '../../../auth/membership/session-serializer';
 import { Player } from '../../../auth/entities/player.entity';
@@ -96,7 +97,9 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     // et passe après la jointure (voir `handleDisconnect`).
     (client.data as { sessionId?: string }).sessionId = data.sessionId;
     await this.serializer.run(data.sessionId, () =>
-      this.guarded(client, () => this.doJoin(client, data)),
+      this.guarded(client, SpyfallEvents.JOIN_SESSION, data.sessionId, () =>
+        this.doJoin(client, data),
+      ),
     );
   }
 
@@ -199,7 +202,9 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       return; // le socket n'a jamais tenté de rejoindre une partie
     }
     await this.serializer.run(sessionId, () =>
-      this.guarded(client, () => this.doDisconnect(client, sessionId)),
+      this.guarded(client, 'coupure', sessionId, () =>
+        this.doDisconnect(client, sessionId),
+      ),
     );
   }
 
@@ -238,7 +243,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     }
     let ok = false;
     await this.serializer.run(sessionId, () =>
-      this.guarded(client, async () => {
+      this.guarded(client, SpyfallEvents.LEAVE_GAME, sessionId, async () => {
         const ctx = this.contexts.get(client.id);
         if (!ctx) {
           return;
@@ -255,7 +260,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
 
   @SubscribeMessage(SpyfallEvents.END_GAME)
   async handleEndGame(@ConnectedSocket() client: Socket): Promise<void> {
-    await this.inSession(client, async (ctx) => {
+    await this.inSession(client, SpyfallEvents.END_GAME, async (ctx) => {
       if (await this.assertHost(client, ctx.sessionId)) {
         await this.finishGame(ctx.sessionId);
       }
@@ -271,7 +276,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { discussionMinutes?: unknown; rule?: unknown },
   ): Promise<void> {
-    await this.inSession(client, async (ctx) => {
+    await this.inSession(client, SpyfallEvents.SET_CONFIG, async (ctx) => {
       if (!(await this.assertHost(client, ctx.sessionId))) {
         return;
       }
@@ -296,12 +301,16 @@ export class SpyfallGateway implements OnGatewayDisconnect {
 
   @SubscribeMessage(SpyfallEvents.START_GAME)
   async handleStartGame(@ConnectedSocket() client: Socket): Promise<void> {
-    await this.inSession(client, (ctx) => this.launchRound(client, ctx));
+    await this.inSession(client, SpyfallEvents.START_GAME, (ctx) =>
+      this.launchRound(client, ctx),
+    );
   }
 
   @SubscribeMessage(SpyfallEvents.NEXT_ROUND)
   async handleNextRound(@ConnectedSocket() client: Socket): Promise<void> {
-    await this.inSession(client, (ctx) => this.launchRound(client, ctx));
+    await this.inSession(client, SpyfallEvents.NEXT_ROUND, (ctx) =>
+      this.launchRound(client, ctx),
+    );
   }
 
   @SubscribeMessage(SpyfallEvents.START_DISCUSSION)
@@ -309,22 +318,29 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { roundId: string },
   ): Promise<void> {
-    await this.inSession(client, async (ctx) => {
-      if (!(await this.assertHost(client, ctx.sessionId))) {
-        return;
-      }
-      const round = await this.activeRoundOrThrow(ctx.sessionId, data.roundId);
-      const started = await this.gameService.startDiscussion(round.id);
-      this.server.to(ctx.sessionId).emit(SpyfallEvents.PHASE_CHANGED, {
-        phase: started.phase,
-        phaseRemainingMs: remainingMs(started.phaseEndsAt),
-      });
-      this.scheduleDiscussionTimer(
-        started.id,
-        ctx.sessionId,
-        started.phaseEndsAt,
-      );
-    });
+    await this.inSession(
+      client,
+      SpyfallEvents.START_DISCUSSION,
+      async (ctx) => {
+        if (!(await this.assertHost(client, ctx.sessionId))) {
+          return;
+        }
+        const round = await this.activeRoundOrThrow(
+          ctx.sessionId,
+          data.roundId,
+        );
+        const started = await this.gameService.startDiscussion(round.id);
+        this.server.to(ctx.sessionId).emit(SpyfallEvents.PHASE_CHANGED, {
+          phase: started.phase,
+          phaseRemainingMs: remainingMs(started.phaseEndsAt),
+        });
+        this.scheduleDiscussionTimer(
+          started.id,
+          ctx.sessionId,
+          started.phaseEndsAt,
+        );
+      },
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -336,7 +352,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { roundId: string },
   ): Promise<void> {
-    await this.inSession(client, async (ctx) => {
+    await this.inSession(client, SpyfallEvents.START_VOTE, async (ctx) => {
       if (!(await this.assertHost(client, ctx.sessionId))) {
         return;
       }
@@ -356,6 +372,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
   ): Promise<void> {
     await this.inSession(
       client,
+      SpyfallEvents.CAST_VOTE,
       async (ctx) => {
         if (await this.rejectIfEnded(client, ctx.sessionId)) {
           return;
@@ -383,7 +400,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { roundId: string },
   ): Promise<void> {
-    await this.inSession(client, async (ctx) => {
+    await this.inSession(client, SpyfallEvents.RESOLVE_VOTES, async (ctx) => {
       if (!(await this.assertHost(client, ctx.sessionId))) {
         return;
       }
@@ -410,6 +427,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
   ): Promise<void> {
     await this.inSession(
       client,
+      SpyfallEvents.BONUS_GUESS,
       async (ctx) => {
         if (await this.rejectIfEnded(client, ctx.sessionId)) {
           return;
@@ -442,7 +460,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { roundId: string },
   ): Promise<void> {
-    await this.inSession(client, async (ctx) => {
+    await this.inSession(client, SpyfallEvents.SKIP_GUESS, async (ctx) => {
       if (!(await this.assertHost(client, ctx.sessionId))) {
         return;
       }
@@ -463,6 +481,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
    */
   private async inSession(
     client: Socket,
+    event: string,
     task: (ctx: SocketContext) => Promise<void>,
     notJoinedMessage?: string,
   ): Promise<void> {
@@ -474,7 +493,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       return;
     }
     await this.serializer.run(queued.sessionId, () =>
-      this.guarded(client, async () => {
+      this.guarded(client, event, queued.sessionId, async () => {
         const ctx = this.contexts.get(client.id);
         if (ctx) {
           await task(ctx);
@@ -486,11 +505,16 @@ export class SpyfallGateway implements OnGatewayDisconnect {
   /** Renvoie à ce client l'erreur d'une action au lieu de la laisser remonter. */
   private async guarded(
     client: Socket,
+    event: string,
+    sessionId: string,
     action: () => Promise<void>,
   ): Promise<void> {
+    // Lu avant l'action : une coupure ou un départ efface le contexte.
+    const playerId = this.contexts.get(client.id)?.playerId;
     try {
       await action();
     } catch (error) {
+      logGameError('spyfall', sessionId, event, playerId, error);
       this.emitError(client, error);
     }
   }
@@ -510,7 +534,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     }
     const active = await this.gameService.getActiveRound(sessionId);
     if (active && active.phase !== SpyfallPhase.ROUND_RESULTS) {
-      throw new Error('Une manche est déjà en cours');
+      throw new BadRequestException('Une manche est déjà en cours');
     }
     const game = await this.gameService.getOrCreateGame(sessionId);
     const round = await this.gameService.startRound(game.id);
@@ -812,7 +836,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
   ): Promise<SpyfallRound> {
     const round = await this.gameService.getActiveRound(sessionId);
     if (!round || round.id !== roundId) {
-      throw new Error('Manche introuvable ou terminée');
+      throw new BadRequestException('Manche introuvable ou terminée');
     }
     return round;
   }
@@ -845,7 +869,15 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       // Dans la file de la session, comme toute modification de la partie.
       void this.serializer
         .run(sessionId, () => this.onDiscussionEnded(roundId, sessionId))
-        .catch(() => undefined);
+        .catch((error: unknown) =>
+          logGameError(
+            'spyfall',
+            sessionId,
+            'chrono-discussion',
+            undefined,
+            error,
+          ),
+        );
     }, delay);
     timer.unref?.();
     this.discussionTimers.set(roundId, timer);

@@ -14,10 +14,12 @@
 import { randomUUID } from "node:crypto";
 import {
   DISCONNECT_GRACE_GAME_MS,
+  DEFAULT_NIGHT_SECONDS,
   DISCONNECT_GRACE_LOBBY_MS,
   EMPTY_ROOM_TTL_MS,
   MAX_PLAYERS,
   MIN_PLAYERS,
+  NIGHT_SECONDS_CHOICES,
   type Player,
   type ResumeFailure,
   type Room,
@@ -103,6 +105,7 @@ export function createRoom(hostName: string): { room: Room; player: Player; toke
     code,
     status: "lobby",
     players: [host],
+    nightSeconds: DEFAULT_NIGHT_SECONDS,
     dreamerId: null,
     arbiterId: null,
     round: 0,
@@ -222,6 +225,10 @@ export function resumeSession(
     }
   }
 
+  // Le joueur que ce socket représentait jusqu'ici est coupé, sinon il resterait « en ligne ».
+  const previous = socketIndex.get(socketId);
+  if (previous && previous.playerId !== entry.playerId) markDisconnected(socketId);
+
   bindSocket(socketId, room.code, entry.playerId);
   player.connection = "online";
   player.graceEndsAt = null;
@@ -306,7 +313,10 @@ export function forceDropPlayer(room: Room, playerId: string): Room | undefined 
  * every player whose grace period has run out (lobby -> full removal, in-game -> "left"),
  * and deletes rooms that have had zero "online" players for EMPTY_ROOM_TTL_MS.
  */
-export function sweepRooms(now: number): { room: Room; deleted: boolean }[] {
+export function sweepRooms(
+  now: number,
+  onExpired: (room: Room, playerId: string) => void = () => {},
+): { room: Room; deleted: boolean }[] {
   const changed: { room: Room; deleted: boolean }[] = [];
 
   for (const room of [...rooms.values()]) {
@@ -316,6 +326,7 @@ export function sweepRooms(now: number): { room: Room; deleted: boolean }[] {
     for (const player of [...room.players]) {
       if (player.connection !== "reconnecting" || player.graceEndsAt === null) continue;
       if (now < player.graceEndsAt) continue;
+      onExpired(room, player.id);
 
       if (room.status === "lobby") {
         const updated = removePlayer(player.id);
@@ -353,6 +364,25 @@ export function sweepRooms(now: number): { room: Room; deleted: boolean }[] {
   }
 
   return changed;
+}
+
+/** Host only, and only in the lobby: the length stays the same for the whole game. */
+export function setNightSeconds(
+  room: Room,
+  playerId: string,
+  seconds: unknown,
+): { ok: true } | { error: string } {
+  if (!room.players.find((p) => p.id === playerId)?.isHost) {
+    return { error: "Seul l'hôte peut régler la durée de la nuit." };
+  }
+  if (room.status !== "lobby") {
+    return { error: "La durée se règle en salle d'attente." };
+  }
+  if (!(NIGHT_SECONDS_CHOICES as readonly unknown[]).includes(seconds)) {
+    return { error: "Durée de nuit non proposée." };
+  }
+  room.nightSeconds = seconds as number;
+  return { ok: true };
 }
 
 export function startRoom(code: string): Room | { error: string } {

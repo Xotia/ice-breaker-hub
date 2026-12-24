@@ -1,7 +1,7 @@
 // uuid est publié en ESM : jest ne le charge pas, et ces tests n'en ont pas besoin.
 jest.mock('uuid', () => ({ v4: () => 'uuid-de-test' }));
 
-import { BadRequestException, Logger } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { SessionSerializer } from '../membership/session-serializer';
 import { BlindTestGateway } from '../../games/blind-test/game/blind-test.gateway';
 import { RankKingGateway } from '../../games/rank-king/game/rank-king.gateway';
@@ -96,7 +96,7 @@ describe('jeu d’une session', () => {
   );
 
   it('journalise connexion et coupure sans pseudo', async () => {
-    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    const log = jest.spyOn(console, 'log').mockImplementation();
     const player = {
       id: '12345678-abcd-efgh',
       pseudo: 'Secretine',
@@ -130,9 +130,12 @@ describe('jeu d’une session', () => {
     await gateway.handleJoin(client as never, data); // écran rallumé
     await gateway.handleDisconnect(client as never);
 
-    expect(log.mock.calls.map(([line]) => line as string)).toEqual([
-      'spyfall ABCDE connexion 12345678',
-      'spyfall ABCDE coupure 12345678',
+    // Sans l'horodatage qui ouvre chaque ligne.
+    expect(
+      log.mock.calls.map(([line]) => (line as string).replace(/^\S+ /, '')),
+    ).toEqual([
+      'info spyfall ABCDE connexion 12345678',
+      'info spyfall ABCDE coupure 12345678',
     ]);
     log.mockRestore();
   });

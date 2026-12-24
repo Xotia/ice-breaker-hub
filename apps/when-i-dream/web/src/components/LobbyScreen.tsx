@@ -1,4 +1,5 @@
 import { MAX_PLAYERS, MIN_PLAYERS, type Room } from "@when-i-dream/shared";
+import { NightSetting } from "./NightSetting";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { InvitePanel } from "./InvitePanel";
 import { PlayerConnectionBadge } from "./PlayerConnectionBadge";
@@ -8,6 +9,7 @@ interface LobbyScreenProps {
   isHost: boolean;
   error: string | null;
   onStart: () => void;
+  onNightSeconds: (seconds: number) => void;
   onForceDrop: (playerId: string) => void;
 }
 
@@ -16,6 +18,7 @@ export function LobbyScreen({
   isHost,
   error,
   onStart,
+  onNightSeconds,
   onForceDrop,
 }: LobbyScreenProps) {
   const playerCount = room.players.length;
@@ -34,6 +37,8 @@ export function LobbyScreen({
           </li>
         ))}
       </ul>
+
+      <NightSetting seconds={room.nightSeconds} isHost={isHost} onChange={onNightSeconds} />
 
       {error && (
         <p className="lobby__error" role="alert">

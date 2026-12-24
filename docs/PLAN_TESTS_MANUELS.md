@@ -235,6 +235,9 @@ distance ». Tout le monde passe par le lien public.
 
 - [ ] C13 🔴 Dix extraits avec la vraie playlist et la vraie enceinte. À la fin,
       un point par bonne réponse, animateur absent du classement.
+- [ ] C16 🟠 When I Dream, salle d'attente : l'hôte choisit 1 min 30, les autres
+      lisent « Durée de la nuit : 1 min 30 » ; le sablier démarre à 1:30, et
+      « Rejouer » garde ce réglage.
 
 ## D. Incidents, pendant les parties B et C
 
@@ -287,6 +290,10 @@ Une famille en or, **recharger la page perd la partie**.
       s'ouvrent, le texte défile, « Fermer » ou un appui à côté ferment, le pseudo
       en cours de saisie reste. Lancer la partie pendant qu'un joueur lit : il
       suit et la fenêtre disparaît.
+- [ ] E6 🔴 Journal, après déploiement : jouer une manche, puis
+      `sudo docker compose exec hub cat /journal/journal.log` : code de partie et
+      manche présents, aucun pseudo, mot ni adresse IP. Redéployer : les lignes
+      d'avant sont toujours là.
 
 ## F. Répétition et gel
 

@@ -2,9 +2,18 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { NextFunction, Request, Response } from 'express';
+import { journal } from './journal';
 
 const BASE = '/when-i-dream';
-const WEB_DIR = join(__dirname, '..', '..', '..', 'when-i-dream', 'web', 'dist');
+const WEB_DIR = join(
+  __dirname,
+  '..',
+  '..',
+  '..',
+  'when-i-dream',
+  'web',
+  'dist',
+);
 
 /**
  * Branche When I Dream dans le processus du hub : ses sockets sur
@@ -18,7 +27,9 @@ export async function serveWhenIDream(
   app: NestExpressApplication,
 ): Promise<void> {
   const { attachWhenIDream } = await import('@when-i-dream/server');
-  attachWhenIDream(app.getHttpServer());
+  attachWhenIDream(app.getHttpServer(), (entry) =>
+    journal({ ...entry, game: 'when-i-dream' }),
+  );
 
   const indexFile = join(WEB_DIR, 'index.html');
   if (!existsSync(indexFile)) {

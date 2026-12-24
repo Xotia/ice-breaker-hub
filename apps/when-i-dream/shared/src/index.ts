@@ -29,6 +29,8 @@ export interface Room {
   code: string;
   status: RoomStatus;
   players: Player[];
+  /** Length of each night in seconds, chosen by the host in the lobby; kept for a rematch. */
+  nightSeconds: number;
   /** Current Dreamer's player id, or null in the lobby. Public: everyone sees who dreams. */
   dreamerId: string | null;
   /** 0 in the lobby, 1 once the first round has started. */
@@ -76,7 +78,7 @@ export interface ResolvedCard {
  * card resolved so far this round instead of a single cardResult.
  */
 export interface NightState {
-  /** Server timestamp (ms epoch) when the 2-minute hourglass ends. Server use only: a phone's
+  /** Server timestamp (ms epoch) when the night hourglass ends. Server use only: a phone's
    *  clock may be wrong. */
   endsAt: number;
   /** Added to each copy sent: time left (ms). Clients count from reception. */
@@ -124,6 +126,19 @@ export interface RoundScoreBreakdown {
 /** Player count bounds enforced when starting a game (see docs/rules/RULES.md). */
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 10;
+
+/** Longest nickname, in UTF-16 units: what `maxLength` counts on the input. */
+export const MAX_NAME_LENGTH = 20;
+
+/** Night lengths the host may choose, in seconds. 2 minutes is the official hourglass. */
+export const NIGHT_SECONDS_CHOICES = [60, 90, 120, 180] as const;
+export const DEFAULT_NIGHT_SECONDS = 120;
+
+/** "1 min", "1 min 30", "2 min"… */
+export function formatNightSeconds(seconds: number): string {
+  const rest = seconds % 60;
+  return `${Math.floor(seconds / 60)} min${rest ? ` ${rest}` : ""}`;
+}
 
 /** Reconnection grace windows (see docs/steps/08-polish.md objective #2): shorter in the
  *  lobby (nothing at stake yet) than mid-game (protects the seat, not turn control). */
@@ -181,6 +196,8 @@ export const SOCKET_EVENTS = {
   ROOM_JOIN: "room:join",
   ROOM_LEAVE: "room:leave",
   ROOM_START: "room:start",
+  /** Client -> server, ack-based, host-only, lobby only: choose the night length. */
+  ROOM_SET_NIGHT: "room:set-night",
   ROOM_STATE: "room:state",
   /** Server -> client only, sent privately via io.to(playerId), never broadcast. */
   ROLE_ASSIGNED: "role:assigned",
@@ -236,6 +253,11 @@ export interface SessionResumePayload {
 export type SessionResumeAck =
   | { room: Room; playerId: string; role: RoleAssignment | null }
   | { error: string; reason: ResumeFailure };
+
+/** Client -> server, host only: night length, one of NIGHT_SECONDS_CHOICES. */
+export interface SetNightPayload {
+  seconds: number;
+}
 
 /** Client -> server, host-only: force-expire a non-"online" player's grace period. */
 export interface ForceDropPayload {

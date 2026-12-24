@@ -772,3 +772,14 @@ touché. Tests : `e2e/regles.spec.ts` ; manuel : E5.
 - Tests : `e2e/chronos-decales.spec.ts`, `e2e/chronos-sons.spec.ts`,
   `e2e/chrono-logique.spec.ts` ; manuel : B16, C6, C7, C15, D17.
 
+
+## Note du 2026-12-24 — durée de la nuit et journal des pannes
+
+- Demandé par Kévin : durée de la nuit de When I Dream réglable par l'hôte en
+  salle d'attente (1 min, 1 min 30, 2 min par défaut, 3 min).
+- Avant d'ouvrir l'appli à des amis : journal sans donnée personnelle
+  (`apps/backend/src/common/journal.ts`), erreurs des navigateurs comprises
+  (`POST /journal/navigateur`), écran « Recharger » au lieu d'une page blanche,
+  volume Docker `journal` séparé de la base. Non essayé sous Docker.
+- Tests : `journal.spec.ts`, `client-report.spec.ts`, `server.test.ts`,
+  `e2e/journal.spec.ts`, `e2e/when-i-dream.spec.ts` ; manuel : C16, E6.

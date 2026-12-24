@@ -1,18 +1,16 @@
 /**
  * Configuration lue dans l'environnement. When I Dream tourne dans le processus
- * du hub : le port et le CORS sont ceux du backend, il ne reste que la durée
- * de la nuit (raccourcie par les tests de bout en bout).
+ * du hub : le port et le CORS sont ceux du backend. Il ne reste que
+ * `WHEN_I_DREAM_NIGHT_MS`, qui impose la durée de la nuit quel que soit le
+ * réglage du salon (tests de bout en bout).
  */
 
-const DEFAULT_NIGHT_DURATION_MS = 120_000;
-
-/** Entier strictement positif, sinon la valeur par défaut. */
-function parsePositiveInt(raw: string | undefined, fallback: number): number {
-  if (!raw) return fallback;
+/** Entier strictement positif, sinon rien. */
+function parsePositiveInt(raw: string | undefined): number | undefined {
   const parsed = Number(raw);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
 }
 
 export const config = {
-  nightDurationMs: parsePositiveInt(process.env.WHEN_I_DREAM_NIGHT_MS, DEFAULT_NIGHT_DURATION_MS),
+  forcedNightMs: parsePositiveInt(process.env.WHEN_I_DREAM_NIGHT_MS),
 };

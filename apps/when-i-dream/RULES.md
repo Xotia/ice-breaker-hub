@@ -96,7 +96,9 @@ Une manche se compose de deux phases : **Nuit** puis **Jour**.
    table, non consultée. Le Rêveur met son masque de sommeil.
 2. Une carte de Rêve est tirée et révèle 4 Éléments possibles ; un seul Élément est visible/actif
    pour cette manche (les esprits voient tous le même Élément).
-3. Le sablier de 2 minutes est lancé. Le téléphone de l'arbitre, et lui seul, joue un tic chaque
+3. Le sablier de la nuit est lancé. Il dure **2 minutes** (la durée officielle) par défaut ;
+   en salle d'attente, l'hôte peut choisir 1 min, 1 min 30, 2 min ou 3 min pour toute la partie
+   (réglage visible de tous, gardé pour « Rejouer »). Le téléphone de l'arbitre, et lui seul, joue un tic chaque
    seconde, plus aigu dans les 10 dernières, puis un ding (avec vibration sur Android) quand le
    temps est écoulé. Le son suit le relais d'arbitre.
 4. **Un seul esprit est l'arbitre pour toute la nuit** : celui qui suit le Rêveur dans l'ordre
@@ -105,7 +107,7 @@ Une manche se compose de deux phases : **Nuit** puis **Jour**.
    - L'indice ne peut pas être dérivé du mot de l'Élément (même racine).
    - L'indice ne peut pas sonner comme l'Élément ni en être une traduction directe.
    - Il n'y a **aucune limite de temps individuelle** par indice : seul le sablier global de
-     2 minutes contraint la manche.
+     la nuit contraint la manche.
 5. À tout moment, le Rêveur peut interrompre pour proposer une réponse (une seule proposition à
    la fois). L'arbitre seul a les trois boutons :
    - **« Le Rêveur a trouvé ! »** → la carte est placée côté **Fée** (jaune).
@@ -159,7 +161,7 @@ Le Rêveur ne reçoit aucun mot de l'application, ni cet historique, avant les s
 
 - **Indice invalide** : aucune pénalité de score n'existe. Les joueurs le règlent à l'oral ;
   l'arbitre peut passer le mot (bouton "Passer le mot").
-- **Limite de temps par indice** : il n'y en a pas. Seul le sablier de manche (2 minutes) compte.
+- **Limite de temps par indice** : il n'y en a pas. Seul le sablier de manche (2 minutes par défaut) compte.
 - **Égalité en fin de partie** : aucun mécanisme de départage. Si plusieurs joueurs terminent
   à égalité au score cumulé le plus élevé, la victoire est partagée entre eux.
 

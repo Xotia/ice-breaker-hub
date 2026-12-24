@@ -1,6 +1,7 @@
 import type { Server as HttpServer } from "node:http";
 import { Server } from "socket.io";
 import {
+  MAX_NAME_LENGTH,
   MAX_PLAYERS,
   MIN_PLAYERS,
   SOCKET_EVENTS,
@@ -12,6 +13,7 @@ import {
   type RoomAck,
   type RoomCreatePayload,
   type RoomJoinPayload,
+  type SetNightPayload,
   type SessionResumeAck,
   type SessionResumePayload,
 } from "@when-i-dream/shared";
@@ -24,6 +26,7 @@ import {
   markDisconnected,
   quitRoom,
   resumeSession,
+  setNightSeconds,
   startRoom,
   sweepRooms,
   unbindSocket,
@@ -44,14 +47,32 @@ import {
   viewFor,
 } from "./game.js";
 
+/** Une entrée du journal ; le hub y ajoute le jeu et la met en forme. */
+export interface JournalEntry {
+  level: "info" | "erreur";
+  code?: string;
+  event: string;
+  playerId?: string;
+  error?: unknown;
+}
+
+export type Journal = (entry: JournalEntry) => void;
+
+/** Hors du hub : le type de l'événement seulement, jamais le message d'une erreur. */
+const toConsole: Journal = ({ level, code, event }) =>
+  console.log(`${level} when-i-dream ${code ?? "-"} ${event}`);
+
 /**
  * Attache When I Dream à un serveur HTTP existant (celui du hub). Le chemin
  * Socket.IO est propre au jeu pour ne pas se mélanger à ceux des autres jeux.
  */
-export function attachWhenIDream(httpServer: HttpServer): void {
+export function attachWhenIDream(httpServer: HttpServer, journal: Journal = toConsole): void {
   const io = new Server(httpServer, {
     path: "/when-i-dream/socket.io",
     serveClient: false,
+    // Les plus gros messages d'un téléphone (jeton, pseudo, code) tiennent en
+    // quelques centaines d'octets ; 1 Mo par défaut.
+    maxHttpBufferSize: 10_000,
   });
 
   /** Sent player by player: the Dreamer does not receive what the others do. */
@@ -62,6 +83,23 @@ export function attachWhenIDream(httpServer: HttpServer): void {
     }
   }
 
+  /** Une ligne pour le joueur de cette connexion : jamais de pseudo ni de mot. */
+  function note(event: string, session: { room: Room; playerId: string } | undefined): void {
+    if (session) {
+      journal({ level: "info", code: session.room.code, event, playerId: session.playerId });
+    }
+  }
+
+  /** Refus d'entrer dans une salle, ou `null`. */
+  function entryError(socketId: string, name: string): string | null {
+    if (name.length > MAX_NAME_LENGTH) {
+      return `Le pseudo est limité à ${MAX_NAME_LENGTH} caractères.`;
+    }
+    // Sinon la salle précédente garderait un joueur « en ligne » : jamais balayée.
+    if (findSession(socketId)) return "Vous êtes déjà dans une partie : quittez-la d'abord.";
+    return null;
+  }
+
   io.on("connection", (socket) => {
     // When I Dream tourne dans le processus du hub : une exception dans un
     // gestionnaire (message mal formé, accusé absent) ne doit pas l'arrêter.
@@ -70,14 +108,19 @@ export function attachWhenIDream(httpServer: HttpServer): void {
         try {
           handler(...(args as A));
         } catch (error) {
-          console.error(`[socket] ${event} :`, error);
+          const session = findSession(socket.id);
+          journal({
+            level: "erreur",
+            code: session?.room.code,
+            event,
+            playerId: session?.playerId,
+            error,
+          });
           const ack = args.at(-1);
           if (typeof ack === "function") ack({ error: "Action impossible." });
         }
       });
     }
-
-    console.log(`[socket] client connected: ${socket.id}`);
 
     on(SOCKET_EVENTS.PING, () => {
       socket.emit(SOCKET_EVENTS.PONG);
@@ -91,8 +134,14 @@ export function attachWhenIDream(httpServer: HttpServer): void {
           ack({ error: "Le pseudo est requis." });
           return;
         }
+        const refused = entryError(socket.id, name);
+        if (refused) {
+          ack({ error: refused });
+          return;
+        }
         const { room, player, token } = createRoom(name);
         bindSocket(socket.id, room.code, player.id);
+        note("connexion", findSession(socket.id));
         void socket.join(room.code);
         void socket.join(player.id);
         ack({ room, playerId: player.id, sessionToken: token });
@@ -107,6 +156,11 @@ export function attachWhenIDream(httpServer: HttpServer): void {
         ack({ error: "Le pseudo et le code sont requis." });
         return;
       }
+      const refused = entryError(socket.id, name);
+      if (refused) {
+        ack({ error: refused });
+        return;
+      }
       const result = joinRoom(code, name);
       if ("error" in result) {
         ack(result);
@@ -114,6 +168,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       }
       const { room, player, token } = result;
       bindSocket(socket.id, room.code, player.id);
+      note("connexion", findSession(socket.id));
       void socket.join(room.code);
       void socket.join(player.id);
       ack({ room, playerId: player.id, sessionToken: token });
@@ -128,18 +183,27 @@ export function attachWhenIDream(httpServer: HttpServer): void {
           ack({ error: "Session invalide.", reason: "unknown-session" });
           return;
         }
+        const previous = findSession(socket.id);
         const result = resumeSession(token, socket.id);
         if ("reason" in result) {
           ack({ error: "Ta session a expiré.", reason: result.reason });
           return;
         }
         const { room, player, supersededSocketId } = result;
+        // Un retour au premier plan rejoue la reprise : une seule ligne par connexion.
+        if (!socket.rooms.has(player.id)) note("connexion", findSession(socket.id));
         if (supersededSocketId) {
           const supersededSocket = io.sockets.sockets.get(supersededSocketId);
           if (supersededSocket) {
             supersededSocket.emit(SOCKET_EVENTS.SESSION_SUPERSEDED);
             supersededSocket.disconnect(true);
           }
+        }
+        // Reprise d'une autre partie sur la même connexion (autre onglet) : quitter l'ancienne.
+        if (previous && previous.playerId !== player.id) {
+          void socket.leave(previous.room.code);
+          void socket.leave(previous.playerId);
+          broadcastRoomState(previous.room);
         }
         void socket.join(room.code);
         void socket.join(player.id);
@@ -154,6 +218,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       const session = findSession(socket.id);
       unbindSocket(socket.id);
       if (session) {
+        note("départ", session);
         const { room, playerId } = session;
         void socket.leave(room.code);
         void socket.leave(playerId);
@@ -163,6 +228,18 @@ export function attachWhenIDream(httpServer: HttpServer): void {
         }
       }
       ack?.({ ok: true });
+    });
+
+    on(SOCKET_EVENTS.ROOM_SET_NIGHT, (payload: SetNightPayload, ack: (res: ActionAck) => void) => {
+      const session = findSession(socket.id);
+      if (!session) {
+        ack({ error: "Vous ne faites partie d'aucune partie." });
+        return;
+      }
+      const { room, playerId } = session;
+      const result = setNightSeconds(room, playerId, payload?.seconds);
+      ack(result);
+      if ("ok" in result) broadcastRoomState(room);
     });
 
     on(SOCKET_EVENTS.ROOM_START, (ack: (res: ActionAck) => void) => {
@@ -186,6 +263,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       result.round = 1;
       const assignments = startRound(result);
 
+      note("manche", session);
       ack({ ok: true });
       broadcastRoomState(result);
       // Private per-player role assignments — never broadcast to room.code.
@@ -278,6 +356,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
       }
       const { assignments } = result;
 
+      if (assignments) note("manche", session);
       ack({ ok: true });
       broadcastRoomState(room);
       // null means the game just ended — no new round to assign roles for; clients read
@@ -314,6 +393,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
         return;
       }
       const assignments = rematchGame(room);
+      note("manche", session);
 
       ack({ ok: true });
       broadcastRoomState(room);
@@ -342,6 +422,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
           ack({ error: "Action impossible pour ce joueur." });
           return;
         }
+        note("départ", { room, playerId: target.id });
         const updated = forceDropPlayer(room, target.id);
         ack({ ok: true });
         if (updated) {
@@ -351,7 +432,7 @@ export function attachWhenIDream(httpServer: HttpServer): void {
     );
 
     on("disconnect", () => {
-      console.log(`[socket] client disconnected: ${socket.id}`);
+      note("coupure", findSession(socket.id));
       const result = markDisconnected(socket.id);
       if (!result) return;
       broadcastRoomState(result.room);
@@ -363,14 +444,14 @@ export function attachWhenIDream(httpServer: HttpServer): void {
   // keeps the process (or the test runner) alive on its own.
   setInterval(() => {
     try {
-      const changes = sweepRooms(Date.now());
+      const changes = sweepRooms(Date.now(), (room, playerId) => note("départ", { room, playerId }));
       for (const { room, deleted } of changes) {
         if (!deleted) {
           broadcastRoomState(room);
         }
       }
     } catch (error) {
-      console.error("[sweep]", error);
+      journal({ level: "erreur", event: "balayage", error });
     }
   }, 5_000).unref();
 }

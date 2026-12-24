@@ -54,7 +54,8 @@ export function GameRules() {
               Marchand de sable.
             </li>
             <li>
-              Pendant 2 minutes, les autres voient un mot et donnent à tour de rôle un indice d'un
+              Pendant la nuit (2 minutes, ou la durée choisie par l'hôte en salle d'attente&nbsp;: de 1 à
+              3 minutes), les autres voient un mot et donnent à tour de rôle un indice d'un
               seul mot, sans mot de la même famille ni traduction.
             </li>
             <li>

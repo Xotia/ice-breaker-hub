@@ -18,7 +18,7 @@ import {
 import { PlayerService } from '../../../auth/player/player.service';
 import { SessionService } from '../../../auth/session/session.service';
 import { refuseOtherGame } from '../../../auth/session/session-game';
-import { logGameEvent } from '../../../auth/membership/game-log';
+import { logGameError, logGameEvent } from '../../../auth/membership/game-log';
 import { SessionMembershipService } from '../../../auth/membership/session-membership.service';
 import { SessionSerializer } from '../../../auth/membership/session-serializer';
 import { Player } from '../../../auth/entities/player.entity';
@@ -93,7 +93,9 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
     // Posé tout de suite : une coupure qui suit rejoint la file de cette session.
     (client.data as { sessionId?: string }).sessionId = data.sessionId;
     await this.serializer.run(data.sessionId, () =>
-      this.guarded(client, () => this.doJoin(client, data)),
+      this.guarded(client, RankKingEvents.JOIN_SESSION, data.sessionId, () =>
+        this.doJoin(client, data),
+      ),
     );
   }
 
@@ -187,7 +189,9 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
       return;
     }
     await this.serializer.run(sessionId, () =>
-      this.guarded(client, () => this.doDisconnect(client, sessionId)),
+      this.guarded(client, 'coupure', sessionId, () =>
+        this.doDisconnect(client, sessionId),
+      ),
     );
   }
 
@@ -224,7 +228,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
     }
     let ok = false;
     await this.serializer.run(sessionId, () =>
-      this.guarded(client, async () => {
+      this.guarded(client, RankKingEvents.LEAVE_GAME, sessionId, async () => {
         const ctx = this.contexts.get(client.id);
         if (!ctx) {
           return;
@@ -241,7 +245,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
 
   @SubscribeMessage(RankKingEvents.END_GAME)
   async handleEndGame(@ConnectedSocket() client: Socket): Promise<void> {
-    await this.inSession(client, async (ctx) => {
+    await this.inSession(client, RankKingEvents.END_GAME, async (ctx) => {
       if (await this.assertHost(client, ctx.sessionId)) {
         await this.finishGame(ctx.sessionId);
       }
@@ -258,7 +262,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
     @MessageBody()
     data: { roundsSetting?: number | null; voteSeconds?: number | null },
   ): Promise<void> {
-    await this.inSession(client, async (ctx) => {
+    await this.inSession(client, RankKingEvents.SET_CONFIG, async (ctx) => {
       if (!(await this.assertHost(client, ctx.sessionId))) {
         return;
       }
@@ -285,7 +289,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
 
   @SubscribeMessage(RankKingEvents.START_GAME)
   async handleStartGame(@ConnectedSocket() client: Socket): Promise<void> {
-    await this.inSession(client, async (ctx) => {
+    await this.inSession(client, RankKingEvents.START_GAME, async (ctx) => {
       if (!(await this.assertHost(client, ctx.sessionId))) {
         return;
       }
@@ -303,7 +307,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
   /** Manche suivante ; après la dernière, termine la partie (classement final). */
   @SubscribeMessage(RankKingEvents.NEXT_ROUND)
   async handleNextRound(@ConnectedSocket() client: Socket): Promise<void> {
-    await this.inSession(client, async (ctx) => {
+    await this.inSession(client, RankKingEvents.NEXT_ROUND, async (ctx) => {
       if (!(await this.assertHost(client, ctx.sessionId))) {
         return;
       }
@@ -324,7 +328,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
 
   @SubscribeMessage(RankKingEvents.SKIP_ROUND)
   async handleSkipRound(@ConnectedSocket() client: Socket): Promise<void> {
-    await this.inSession(client, async (ctx) => {
+    await this.inSession(client, RankKingEvents.SKIP_ROUND, async (ctx) => {
       if (!(await this.assertHost(client, ctx.sessionId))) {
         return;
       }
@@ -339,6 +343,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
   ): Promise<void> {
     await this.inSession(
       client,
+      RankKingEvents.SUBMIT_RANKING,
       async (ctx) => {
         if (await this.rejectIfEnded(client, ctx.sessionId)) {
           return;
@@ -368,6 +373,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
   ): Promise<void> {
     await this.inSession(
       client,
+      RankKingEvents.CAST_VOTE,
       async (ctx) => {
         if (await this.rejectIfEnded(client, ctx.sessionId)) {
           return;
@@ -393,7 +399,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { roundId: string },
   ): Promise<void> {
-    await this.inSession(client, async (ctx) => {
+    await this.inSession(client, RankKingEvents.CLOSE_VOTE, async (ctx) => {
       if (await this.assertHost(client, ctx.sessionId)) {
         // Sans effet si le vote est déjà clos ou la manche dépassée.
         await this.revealRound(ctx.sessionId, data?.roundId);
@@ -412,6 +418,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
    */
   private async inSession(
     client: Socket,
+    event: string,
     task: (ctx: SocketContext) => Promise<void>,
     notJoinedMessage?: string,
   ): Promise<void> {
@@ -423,7 +430,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
       return;
     }
     await this.serializer.run(queued.sessionId, () =>
-      this.guarded(client, async () => {
+      this.guarded(client, event, queued.sessionId, async () => {
         const ctx = this.contexts.get(client.id);
         if (ctx) {
           await task(ctx);
@@ -434,11 +441,16 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
 
   private async guarded(
     client: Socket,
+    event: string,
+    sessionId: string,
     action: () => Promise<void>,
   ): Promise<void> {
+    // Lu avant l'action : une coupure ou un départ efface le contexte.
+    const playerId = this.contexts.get(client.id)?.playerId;
     try {
       await action();
     } catch (error) {
+      logGameError('rank-king', sessionId, event, playerId, error);
       this.emitError(client, error);
     }
   }
@@ -599,7 +611,9 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
             await this.revealRound(sessionId, round.id, true);
           }
         })
-        .catch(() => undefined);
+        .catch((error: unknown) =>
+          logGameError('rank-king', sessionId, 'chrono-vote', undefined, error),
+        );
     }, delay);
     timer.unref?.();
     this.voteTimers.set(sessionId, timer);

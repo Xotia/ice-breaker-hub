@@ -27,9 +27,10 @@ import {
   viewFor,
 } from "./game.js";
 import { config } from "./config.js";
-import { bindSocket, clearAllRooms, createRoom, joinRoom, markDisconnected, quitRoom, resumeSession, startRoom, sweepRooms } from "./rooms.js";
+import { bindSocket, clearAllRooms, createRoom, joinRoom, markDisconnected, quitRoom, resumeSession, setNightSeconds, startRoom, sweepRooms } from "./rooms.js";
 
 let roomCodeCounter = 0;
+const NIGHT_MS = 120_000;
 
 function makePlayers(count: number): Player[] {
   return Array.from({ length: count }, (_, i) => ({
@@ -50,6 +51,7 @@ function makeRoom(playerCount: number): Room {
     code: `CODE${roomCodeCounter}`,
     status: "in-progress",
     players,
+    nightSeconds: 120,
     dreamerId: null,
     arbiterId: null,
     round: 0,
@@ -80,7 +82,7 @@ afterEach(() => {
 });
 
 /** Lets the hourglass of the current night run out. */
-const expire = () => vi.advanceTimersByTime(config.nightDurationMs);
+const expire = () => vi.advanceTimersByTime(NIGHT_MS);
 
 describe("advanceRound", () => {
   it("starts the next round when players remain who have not yet been Dreamer", () => {
@@ -532,7 +534,7 @@ describe("fin du sablier", () => {
 
   it("un appui juste avant la fin compte", () => {
     const room = nightRoom();
-    vi.advanceTimersByTime(config.nightDurationMs - 1);
+    vi.advanceTimersByTime(NIGHT_MS - 1);
     markWordFound(room, "p2", word(room));
     vi.advanceTimersByTime(1);
     expect(room.night!.ended).toBe(true);
@@ -745,9 +747,97 @@ describe("temps restant joint à la vue", () => {
     vi.advanceTimersByTime(5_000);
 
     const view = viewFor(room, "p3");
-    expect(view.night!.remainingMs).toBe(config.nightDurationMs - 5_000);
+    expect(view.night!.remainingMs).toBe(NIGHT_MS - 5_000);
     expect(view.players[1]!.graceRemainingMs).toBe(55_000);
     expect(view.players[0]!.graceRemainingMs).toBeUndefined();
     expect(room.night).not.toHaveProperty("remainingMs");
+  });
+});
+
+describe("durée de la nuit", () => {
+  /** Salon de quatre, en salle d'attente, créé par le serveur. */
+  function salon() {
+    const { room, player: host } = createRoom("Ana");
+    const invites = ["Ben", "Chloe", "Dan"].map((name) => {
+      const joined = joinRoom(room.code, name);
+      if ("error" in joined) throw new Error(joined.error);
+      return joined.player;
+    });
+    return { room, host, invite: invites[0]! };
+  }
+
+  /** Lance la nuit du salon et dit combien de temps elle dure. */
+  function dureeDeNuit(room: Room): number {
+    const debut = Date.now();
+    startNight(room, () => {});
+    return room.night!.endsAt - debut;
+  }
+
+  afterEach(() => {
+    config.forcedNightMs = undefined;
+  });
+
+  it("vaut 2 minutes par défaut", () => {
+    config.forcedNightMs = undefined;
+    const { room } = salon();
+    expect(room.nightSeconds).toBe(120);
+    startRoom(room.code);
+    startGame(room);
+    expect(dureeDeNuit(room)).toBe(120_000);
+  });
+
+  it("se règle par l'hôte, et le sablier la suit", () => {
+    config.forcedNightMs = undefined;
+    const { room, host } = salon();
+    for (const seconds of [60, 90, 120, 180]) {
+      expect(setNightSeconds(room, host.id, seconds)).toEqual({ ok: true });
+    }
+    setNightSeconds(room, host.id, 90);
+    startRoom(room.code);
+    startGame(room);
+    let fini = false;
+    startNight(room, () => (fini = true));
+    vi.advanceTimersByTime(89_999);
+    expect(fini).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(fini).toBe(true);
+  });
+
+  it("est refusée à un invité, hors des choix, et une fois la partie lancée", () => {
+    const { room, host, invite } = salon();
+    expect(setNightSeconds(room, invite.id, 60)).toHaveProperty("error");
+    for (const valeur of [45, "60", undefined, null, 1e9]) {
+      expect(setNightSeconds(room, host.id, valeur)).toHaveProperty("error");
+    }
+    expect(room.nightSeconds).toBe(120);
+    startRoom(room.code);
+    expect(setNightSeconds(room, host.id, 60)).toHaveProperty("error");
+    room.status = "finished";
+    expect(setNightSeconds(room, host.id, 60)).toHaveProperty("error");
+    expect(room.nightSeconds).toBe(120);
+  });
+
+  it("reste après « Rejouer » et passe au nouvel hôte", () => {
+    const { room, host, invite } = salon();
+    setNightSeconds(room, host.id, 180);
+    quitRoom(host.id);
+    expect(room.nightSeconds).toBe(180);
+    expect(invite.isHost).toBe(true);
+    expect(setNightSeconds(room, invite.id, 60)).toEqual({ ok: true });
+    joinRoom(room.code, "Eva");
+    startRoom(room.code);
+    startGame(room);
+    room.status = "finished";
+    rematchGame(room, premier);
+    expect(room.nightSeconds).toBe(60);
+  });
+
+  it("WHEN_I_DREAM_NIGHT_MS impose sa durée", () => {
+    config.forcedNightMs = 8000;
+    const { room, host } = salon();
+    setNightSeconds(room, host.id, 180);
+    startRoom(room.code);
+    startGame(room);
+    expect(dureeDeNuit(room)).toBe(8000);
   });
 });

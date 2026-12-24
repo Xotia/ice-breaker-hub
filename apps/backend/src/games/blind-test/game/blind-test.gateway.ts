@@ -15,7 +15,7 @@ import {
 import { PlayerService } from '../../../auth/player/player.service';
 import { SessionService } from '../../../auth/session/session.service';
 import { refuseOtherGame } from '../../../auth/session/session-game';
-import { logGameEvent } from '../../../auth/membership/game-log';
+import { logGameError, logGameEvent } from '../../../auth/membership/game-log';
 import { SessionMembershipService } from '../../../auth/membership/session-membership.service';
 import { SessionSerializer } from '../../../auth/membership/session-serializer';
 import { Player } from '../../../auth/entities/player.entity';
@@ -78,7 +78,9 @@ export class BlindTestGateway implements OnGatewayDisconnect {
     // Posé tout de suite : une coupure qui suit rejoint la file de cette session.
     (client.data as { sessionId?: string }).sessionId = data.sessionId;
     await this.serializer.run(data.sessionId, () =>
-      this.guarded(client, () => this.doJoin(client, data)),
+      this.guarded(client, BlindTestEvents.JOIN_SESSION, data.sessionId, () =>
+        this.doJoin(client, data),
+      ),
     );
   }
 
@@ -170,7 +172,9 @@ export class BlindTestGateway implements OnGatewayDisconnect {
       return;
     }
     await this.serializer.run(sessionId, () =>
-      this.guarded(client, () => this.doDisconnect(client, sessionId)),
+      this.guarded(client, 'coupure', sessionId, () =>
+        this.doDisconnect(client, sessionId),
+      ),
     );
   }
 
@@ -206,7 +210,7 @@ export class BlindTestGateway implements OnGatewayDisconnect {
     }
     let ok = false;
     await this.serializer.run(sessionId, () =>
-      this.guarded(client, async () => {
+      this.guarded(client, BlindTestEvents.LEAVE_GAME, sessionId, async () => {
         const ctx = this.contexts.get(client.id);
         if (!ctx) {
           return;
@@ -224,7 +228,7 @@ export class BlindTestGateway implements OnGatewayDisconnect {
   /** L'hôte ou l'animateur met fin à la partie. */
   @SubscribeMessage(BlindTestEvents.END_GAME)
   async handleEndGame(@ConnectedSocket() client: Socket): Promise<void> {
-    await this.inSession(client, async (ctx) => {
+    await this.inSession(client, BlindTestEvents.END_GAME, async (ctx) => {
       if (await this.rejectIfEnded(client, ctx.sessionId)) {
         return;
       }
@@ -251,7 +255,7 @@ export class BlindTestGateway implements OnGatewayDisconnect {
 
   @SubscribeMessage(BlindTestEvents.START_GAME)
   async handleStartGame(@ConnectedSocket() client: Socket): Promise<void> {
-    await this.inSession(client, async (ctx) => {
+    await this.inSession(client, BlindTestEvents.START_GAME, async (ctx) => {
       if (await this.rejectIfEnded(client, ctx.sessionId)) {
         return;
       }
@@ -266,7 +270,7 @@ export class BlindTestGateway implements OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: ExtractPayload,
   ): Promise<void> {
-    await this.animatorAction(client, (ctx) =>
+    await this.animatorAction(client, BlindTestEvents.OPEN_BUZZERS, (ctx) =>
       this.gameService.open(ctx.sessionId, ctx.playerId, data?.extractNumber),
     );
   }
@@ -276,7 +280,7 @@ export class BlindTestGateway implements OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: ExtractPayload,
   ): Promise<void> {
-    await this.animatorAction(client, (ctx) =>
+    await this.animatorAction(client, BlindTestEvents.MARK_CORRECT, (ctx) =>
       this.gameService.correct(
         ctx.sessionId,
         ctx.playerId,
@@ -290,7 +294,7 @@ export class BlindTestGateway implements OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: ExtractPayload,
   ): Promise<void> {
-    await this.animatorAction(client, (ctx) =>
+    await this.animatorAction(client, BlindTestEvents.MARK_WRONG, (ctx) =>
       this.gameService.wrong(ctx.sessionId, ctx.playerId, data?.extractNumber),
     );
   }
@@ -300,7 +304,7 @@ export class BlindTestGateway implements OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: ExtractPayload,
   ): Promise<void> {
-    await this.animatorAction(client, (ctx) =>
+    await this.animatorAction(client, BlindTestEvents.SKIP_EXTRACT, (ctx) =>
       this.gameService.skip(ctx.sessionId, ctx.playerId, data?.extractNumber),
     );
   }
@@ -310,37 +314,47 @@ export class BlindTestGateway implements OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: ExtractPayload,
   ): Promise<void> {
-    await this.animatorAction(client, async (ctx) => {
-      const started = await this.gameService.next(
-        ctx.sessionId,
-        ctx.playerId,
-        data?.extractNumber,
-      );
-      if (started) {
-        logGameEvent('blind-test', ctx.sessionId, 'manche', ctx.playerId);
-      }
-      return started;
-    });
+    await this.animatorAction(
+      client,
+      BlindTestEvents.NEXT_EXTRACT,
+      async (ctx) => {
+        const started = await this.gameService.next(
+          ctx.sessionId,
+          ctx.playerId,
+          data?.extractNumber,
+        );
+        if (started) {
+          logGameEvent('blind-test', ctx.sessionId, 'manche', ctx.playerId);
+        }
+        return started;
+      },
+    );
   }
 
   /** L'hôte devient animateur quand l'animateur est déconnecté. */
   @SubscribeMessage(BlindTestEvents.BECOME_ANIMATOR)
   async handleBecomeAnimator(@ConnectedSocket() client: Socket): Promise<void> {
-    await this.inSession(client, async (ctx) => {
-      if (await this.rejectIfEnded(client, ctx.sessionId)) {
-        return;
-      }
-      const session = await this.sessionService.findOne(ctx.sessionId);
-      if (session?.hostPlayerId !== ctx.playerId) {
-        client.emit(BlindTestEvents.ERROR, {
-          message: "Action réservée à l'hôte de la partie",
-        });
-        return;
-      }
-      if (await this.gameService.becomeAnimator(ctx.sessionId, ctx.playerId)) {
-        await this.emitState(ctx.sessionId);
-      }
-    });
+    await this.inSession(
+      client,
+      BlindTestEvents.BECOME_ANIMATOR,
+      async (ctx) => {
+        if (await this.rejectIfEnded(client, ctx.sessionId)) {
+          return;
+        }
+        const session = await this.sessionService.findOne(ctx.sessionId);
+        if (session?.hostPlayerId !== ctx.playerId) {
+          client.emit(BlindTestEvents.ERROR, {
+            message: "Action réservée à l'hôte de la partie",
+          });
+          return;
+        }
+        if (
+          await this.gameService.becomeAnimator(ctx.sessionId, ctx.playerId)
+        ) {
+          await this.emitState(ctx.sessionId);
+        }
+      },
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -356,7 +370,7 @@ export class BlindTestGateway implements OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: ExtractPayload,
   ): Promise<void> {
-    await this.animatorAction(client, (ctx) =>
+    await this.animatorAction(client, BlindTestEvents.BUZZ, (ctx) =>
       this.gameService.buzz(ctx.sessionId, ctx.playerId, data?.extractNumber),
     );
   }
@@ -368,10 +382,12 @@ export class BlindTestGateway implements OnGatewayDisconnect {
   /** Action de jeu : si elle a eu un effet, l'état complet part à tous. */
   private async animatorAction(
     client: Socket,
+    event: string,
     action: (ctx: SocketContext) => Promise<boolean>,
   ): Promise<void> {
     await this.inSession(
       client,
+      event,
       async (ctx) => {
         if (await this.rejectIfEnded(client, ctx.sessionId)) {
           return;
@@ -391,6 +407,7 @@ export class BlindTestGateway implements OnGatewayDisconnect {
    */
   private async inSession(
     client: Socket,
+    event: string,
     task: (ctx: SocketContext) => Promise<void>,
     notJoinedMessage?: string,
   ): Promise<void> {
@@ -402,7 +419,7 @@ export class BlindTestGateway implements OnGatewayDisconnect {
       return;
     }
     await this.serializer.run(queued.sessionId, () =>
-      this.guarded(client, async () => {
+      this.guarded(client, event, queued.sessionId, async () => {
         const ctx = this.contexts.get(client.id);
         if (ctx) {
           await task(ctx);
@@ -413,11 +430,16 @@ export class BlindTestGateway implements OnGatewayDisconnect {
 
   private async guarded(
     client: Socket,
+    event: string,
+    sessionId: string,
     action: () => Promise<void>,
   ): Promise<void> {
+    // Lu avant l'action : une coupure ou un départ efface le contexte.
+    const playerId = this.contexts.get(client.id)?.playerId;
     try {
       await action();
     } catch (error) {
+      logGameError('blind-test', sessionId, event, playerId, error);
       this.emitError(client, error);
     }
   }

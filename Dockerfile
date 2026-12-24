@@ -16,11 +16,13 @@ COPY . .
 RUN npm run build && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:22-bookworm-slim
-ENV NODE_ENV=production PORT=3000 DATABASE_PATH=/data/hub.sqlite
+ENV NODE_ENV=production PORT=3000 DATABASE_PATH=/data/hub.sqlite JOURNAL_DIR=/journal
 WORKDIR /app
 COPY --from=build /app ./
-# Pas de volume : les parties sont jetables, chaque déploiement repart à neuf.
-RUN mkdir /data && chown node:node /data
+# Pas de volume pour la base : les parties sont jetables, chaque déploiement
+# repart à neuf. Seul le journal est gardé (volume nommé de compose.yml) : un
+# volume neuf reprend le propriétaire du dossier de l'image, ici `node`.
+RUN mkdir /data /journal && chown node:node /data /journal
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \

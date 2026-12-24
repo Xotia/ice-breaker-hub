@@ -12,6 +12,7 @@ export default defineConfig({
     // En développement, le backend du hub (port 3000) porte les sockets du jeu.
     proxy: {
       "/when-i-dream/socket.io": { target: "http://localhost:3000", ws: true },
+      "/journal": "http://localhost:3000",
     },
   },
 });

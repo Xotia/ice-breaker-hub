@@ -1,8 +1,12 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
 const PORT = 3100;
 // Port public, derrière le portail (e2e/acces-distant.spec.ts). Clé de test.
 const PUBLIC_PORT = 3101;
+// Journal sur disque du serveur de test (e2e/journal.spec.ts).
+export const JOURNAL_DIR = join(tmpdir(), "ice-breaker-journal-e2e");
 
 // Un seul serveur pour toute la suite, sur l'application compilée, avec une
 // base en mémoire. `127.0.0.1` et non `localhost` : voir e2e/players.ts.
@@ -29,6 +33,7 @@ export default defineConfig({
       PUBLIC_PORT: String(PUBLIC_PORT),
       PUBLIC_ACCESS_KEY: "cle-des-tests-e2e-0123456789abcdef",
       DATABASE_PATH: ":memory:",
+      JOURNAL_DIR,
       SPYFALL_DISCUSSION_MS: "8000",
       // Nuit de When I Dream raccourcie à 8 s (120 s en vrai).
       WHEN_I_DREAM_NIGHT_MS: "8000",

@@ -2,6 +2,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import { AuthProvider } from "./hub/AuthContext.tsx";
+import { ErrorBoundary } from "./lib/ErrorBoundary.tsx";
+import { watchErrors } from "./lib/report.ts";
+
+watchErrors();
 
 // La clé d'accès (`#cle=…`) ne reste pas dans la barre d'adresse d'un appareil
 // déjà entré, où le portail n'a pas eu à la retirer.
@@ -14,8 +18,10 @@ addEventListener("hashchange", retirerCle);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AuthProvider>
-      <App />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </ErrorBoundary>
   </StrictMode>,
 );

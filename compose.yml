@@ -14,3 +14,14 @@ services:
     environment:
       # Lue dans `.env`. Vide : le port public reste fermé.
       PUBLIC_ACCESS_KEY: "${PUBLIC_ACCESS_KEY:-}"
+    volumes:
+      # Journal des parties et des pannes, gardé d'un déploiement à l'autre.
+      - journal:/journal
+    logging:
+      driver: json-file
+      options:
+        max-size: "2m"
+        max-file: "5"
+
+volumes:
+  journal:

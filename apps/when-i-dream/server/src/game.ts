@@ -169,7 +169,7 @@ export function markReady(room: Room, playerId: string): void {
 }
 
 /**
- * Starts the 2-minute Night phase: the server is the sole authority on time, broadcasting
+ * Starts the Night phase (length chosen in the lobby): the server is the sole authority on time, broadcasting
  * only `endsAt` for clients to derive their own synchronized countdown from. Dream cards are
  * drawn in a chain — see resolveWord, used by passWord/markWordFound/markWordWrong —
  * until the hourglass runs out. The card still pending then counts for nobody.
@@ -179,8 +179,9 @@ export function startNight(room: Room, onExpire: () => void): void {
     throw new Error(`startNight called before initGame for room ${room.code}.`);
   }
 
+  const durationMs = config.forcedNightMs ?? room.nightSeconds * 1000;
   room.night = {
-    endsAt: Date.now() + config.nightDurationMs,
+    endsAt: Date.now() + durationMs,
     wordNumber: ++wordCounter,
     resolvedCards: [],
     ended: false,
@@ -190,7 +191,7 @@ export function startNight(room: Room, onExpire: () => void): void {
     if (room.night && !room.night.ended) {
       finalizeNight(room, onExpire);
     }
-  }, config.nightDurationMs);
+  }, durationMs);
   nightTimers.set(room.code, timer);
 }
 

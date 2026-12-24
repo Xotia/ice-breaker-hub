@@ -97,7 +97,7 @@ function createLimiter() {
 }
 
 /** Derrière Funnel, l'adresse du joueur est la dernière de `X-Forwarded-For`. */
-function clientAddress(req: IncomingMessage): string {
+export function clientAddress(req: IncomingMessage): string {
   const forwarded = req.headers['x-forwarded-for']?.toString().split(',').pop();
   return forwarded?.trim() || req.socket.remoteAddress || '';
 }

@@ -184,7 +184,10 @@ reste en salle d'attente quand la partie démarre.
 2. Serveur : dans `join-session`, juste après avoir trouvé la session, arrête-toi
    si `refuseOtherGame(client, session, "mon-jeu")`. Journalise connexion,
    coupure, départ et début de manche avec
-   [`logGameEvent`](../apps/backend/src/auth/membership/game-log.ts).
+   [`logGameEvent`](../apps/backend/src/auth/membership/game-log.ts). Là où la
+   gateway avale une erreur (`guarded`), appelle `logGameError` (même fichier) :
+   un refus normal est une `BadRequestException`, pas une `Error`. Ajoute aussi
+   le jeu à `GAMES` de `apps/backend/src/common/client-report.ts`.
 3. Front : ajoute le jeu à `GAMES`
    ([`games.ts`](../apps/frontend/src/hub/games.ts)) : ses avatars et la remise à
    zéro de son store. La salle d'attente est `/mon-jeu/session/:id/lobby`.

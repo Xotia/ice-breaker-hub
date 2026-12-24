@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MAX_NAME_LENGTH } from "@when-i-dream/shared";
 
 interface HomeScreenProps {
   error: string | null;
@@ -30,7 +31,7 @@ export function HomeScreen({ error, onCreate, onJoin }: HomeScreenProps) {
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder="Votre pseudo"
-          maxLength={20}
+          maxLength={MAX_NAME_LENGTH}
           autoComplete="off"
           data-testid="home-name-input"
         />

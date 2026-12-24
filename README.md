@@ -49,8 +49,9 @@ sur le même port : le serveur de jeu s'attache au serveur HTTP du hub
   Après une modification de `server/` ou `shared/`, relancer leur build
   (`npm run build:when-i-dream`, `npm run build --workspace=@when-i-dream/shared`)
   puis le backend.
-- `WHEN_I_DREAM_NIGHT_MS` : durée de la nuit en ms (120000 par défaut, 8000 dans
-  les tests e2e).
+- La nuit dure 2 minutes par défaut ; l'hôte choisit 1 min, 1 min 30, 2 min ou
+  3 min en salle d'attente. `WHEN_I_DREAM_NIGHT_MS`, si définie, impose sa durée
+  en ms (8000 dans les tests e2e).
 - Les cartes sont dans `apps/when-i-dream/server/data/*.json`.
 
 ## Prérequis
@@ -124,6 +125,51 @@ distance, voir « Jouer à distance ».
 | `CORS_ORIGINS` | réseau local | Origines autorisées, séparées par des virgules |
 | `PUBLIC_ACCESS_KEY` | aucune | Clé du lien d'accès à distance (32 caractères au moins), dans `.env` |
 | `PUBLIC_PORT` | 3001 | Port public, derrière le portail ; ouvert seulement avec la clé |
+| `JOURNAL_DIR` | aucun (`/journal` dans l'image) | Dossier du journal sur disque |
+
+## Journal (en cas de bug)
+
+Le serveur écrit une ligne par événement, à la fois dans `docker compose logs`
+et dans des fichiers gardés d'un déploiement à l'autre (volume `journal`).
+
+```
+<heure UTC> <niveau> <jeu> <code de partie> <événement> <début d'identifiant> <détail>
+```
+
+Niveaux : `info` (démarrage, connexion, coupure, départ, manche), `refus`
+(action refusée normalement, par exemple « Le chrono se règle en salle
+d'attente » ; When I Dream n'en écrit pas), `erreur` (panne du serveur, avec la
+pile), `navigateur` (panne sur un téléphone : message, pile, page, navigateur).
+L'heure est en UTC : une heure de moins qu'à Paris en hiver.
+
+Sur le NAS, dans `/volume1/projects/ice-breaker-hub` :
+
+```bash
+# Les pannes, en direct ou depuis le dernier déploiement
+sudo docker compose logs hub | grep -E ' (erreur|navigateur) '
+# Le fichier en cours (l'historique survit aux redéploiements)
+sudo docker compose exec hub cat /journal/journal.log
+# Tout copier dans le dossier ./journal-copie (à supprimer ensuite)
+sudo docker compose cp hub:/journal ./journal-copie
+# Vider
+sudo docker compose exec hub sh -c 'rm -f /journal/journal*.log'
+```
+
+`journal.log` est le plus récent, puis `journal.1.log` à `journal.4.log` : 5
+fichiers de 2 Mo au plus, les plus vieux sont écrasés. `docker compose down -v`
+efface aussi ce volume.
+
+**Ce qu'il contient** : jeu, code de partie, 8 caractères de l'identifiant d'un
+joueur, type d'erreur, pile, chemin de la page sans ce qui suit `?` ou `#`,
+version du navigateur. **Ce qu'il ne contient pas** : pseudo, rôle, mot, lieu,
+thème, clé d'accès, cookie, en-têtes, adresse IP, requêtes SQL. Dans un message
+d'erreur, ce qui est entre guillemets ou accolades est remplacé par `…`. Un
+message qui citerait une saisie sans guillemets passerait : relire avant de
+transmettre le journal.
+
+Un envoi depuis un navigateur est limité (5 par page, 10 par minute et par
+adresse, 60 au total) ; au-delà d'un débit fixé par niveau, les lignes sont
+abandonnées.
 
 ## Jouer à distance (Tailscale Funnel)
 

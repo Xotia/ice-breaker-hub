@@ -22,6 +22,7 @@ export default function App() {
     joinRoom,
     leaveRoom,
     startGame,
+    setNightSeconds,
     setReady,
     passWord,
     markWordFound,
@@ -55,6 +56,7 @@ export default function App() {
         isHost={isHost}
         error={error}
         onStart={startGame}
+        onNightSeconds={setNightSeconds}
         onForceDrop={forceDrop}
       />
     );
