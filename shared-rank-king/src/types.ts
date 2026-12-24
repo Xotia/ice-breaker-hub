@@ -17,6 +17,9 @@ export interface ISession {
   hostPlayerId: string | null;
 }
 
+/** Durées du vote que l'hôte peut choisir (secondes) ; `null` = sans chrono. */
+export const RANK_KING_CHRONO_SECONDS = [30, 45, 60, 90, 120] as const;
+
 export enum RankKingPhase {
   LOBBY = 'LOBBY',
   /** Le Roi classe les autres joueurs selon son thème secret. */
@@ -50,8 +53,8 @@ export interface IRankKingRoundView {
   ranking: IRankKingRankedPlayer[] | null;
   /** Les 4 propositions, dans un ordre mélangé ; `null` avant le vote. */
   options: string[] | null;
-  /** Fin du vote (ISO), `null` hors vote. */
-  voteEndsAt: string | null;
+  /** Temps restant du vote à l'envoi (ms), `null` hors vote ou sans chrono. */
+  voteRemainingMs: number | null;
   hasVoted: string[];
   /** Choix du joueur destinataire (jamais celui des autres). */
   myVote: number | null;
@@ -78,6 +81,8 @@ export interface IRankKingRoundEnded {
   scores: IRankKingScore[];
   /** Dernière manche jouée : « Manche suivante » devient « Classement final ». */
   isLast: boolean;
+  /** Le chrono s'est écoulé (envoi en direct seulement) : son de fin. */
+  timeUp?: boolean;
   /** Pseudos des joueurs partis nommés dans la manche (Roi parti, classés partis). */
   departedPlayers: IPlayer[];
 }

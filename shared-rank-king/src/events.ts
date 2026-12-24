@@ -28,9 +28,9 @@ export enum RankKingEvents {
   ERROR = 'error',
 
   // --- Config (lobby) ---
-  /** C→S (hôte) : nombre de manches, `null` = automatique — `{ sessionId, roundsSetting }` */
+  /** C→S (hôte) : nombre de manches (`null` = automatique) ou chrono du vote (`null` = sans) — `{ sessionId, roundsSetting?, voteSeconds? }` */
   SET_CONFIG = 'set-config',
-  /** S→C : `{ roundsSetting }` */
+  /** S→C : `{ roundsSetting, voteSeconds }` */
   CONFIG_UPDATED = 'config-updated',
 
   // --- Cycle d'une manche ---
@@ -48,7 +48,7 @@ export enum RankKingEvents {
   YOUR_THEME = 'your-theme',
   /** C→S (Roi) : classement des autres joueurs, du premier au dernier — `{ roundId, ranking: string[] }` */
   SUBMIT_RANKING = 'submit-ranking',
-  /** S→C : changement de phase — `{ phase, ranking, options, voteEndsAt }` */
+  /** S→C : changement de phase — `{ phase, ranking, options, voteRemainingMs }` */
   PHASE_CHANGED = 'phase-changed',
   /** C→S (hôte) : annule la manche en cours, sans points — `{ sessionId }` */
   SKIP_ROUND = 'skip-round',
@@ -56,6 +56,8 @@ export enum RankKingEvents {
   // --- Vote sur le thème ---
   /** C→S : choix d'une proposition — `{ roundId, optionIndex }` */
   CAST_VOTE = 'cast-vote',
+  /** C→S (hôte) : clôt le vote sans attendre les absents — `{ roundId }` */
+  CLOSE_VOTE = 'close-vote',
   /** S→C : progression du vote, sans les choix — `{ hasVoted[] }` */
   VOTE_UPDATE = 'vote-update',
 

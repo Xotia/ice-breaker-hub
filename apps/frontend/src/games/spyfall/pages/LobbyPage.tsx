@@ -19,6 +19,7 @@ import { useSocketEvents } from '../hooks/useSocketEvents';
 import PlayerList from '../components/PlayerList';
 import TimerSetting from '../components/TimerSetting';
 import RuleSetting from '../components/RuleSetting';
+import { useUnlockAudio } from '../../../lib/useCountdown';
 import ErrorBanner from '../components/ErrorBanner';
 import GameEndedScreen from '../components/GameEndedScreen';
 import GameTitle from '../../../hub/GameTitle';
@@ -40,6 +41,7 @@ export default function LobbyPage() {
 
   // Branche tous les listeners WebSocket (met à jour le store).
   useSocketEvents();
+  useUnlockAudio();
 
   // Connexion + jointure de la room. Sans identité, retour à l'accueil.
   useEffect(() => {

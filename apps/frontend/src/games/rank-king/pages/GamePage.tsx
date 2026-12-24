@@ -2,7 +2,7 @@
 //   RANKING → le Roi classe les autres joueurs (thème secret) ; les autres
 //             attendent. L'hôte peut annuler la manche (Roi absent).
 //   VOTE    → classement montré sans le thème ; les autres votent parmi 4
-//             propositions, minuteur et fin anticipée côté serveur.
+//             propositions ; chrono facultatif, fin anticipée ou par l'hôte.
 //   REVEAL  → thème réel, qui l'a trouvé, points, classement général ; l'hôte
 //             lance la manche suivante, ou le classement final.
 
@@ -16,6 +16,7 @@ import { EndGameControl, LeaveGameDoor } from '../../../hub/GameExitControls';
 import HostChangeNotice from '../../../hub/HostChangeNotice';
 import { useGameStore } from '../store/gameStore';
 import { useSocketEvents } from '../hooks/useSocketEvents';
+import { useUnlockAudio } from '../../../lib/useCountdown';
 import ErrorBanner from '../components/ErrorBanner';
 import GameEndedScreen from '../components/GameEndedScreen';
 import RankingPanel from '../components/RankingPanel';
@@ -38,6 +39,7 @@ export default function GamePage() {
   const hostNotice = useGameStore((s) => s.hostNotice);
 
   useSocketEvents();
+  useUnlockAudio();
 
   useEffect(() => {
     if (!playerId || !sessionId) {
@@ -142,6 +144,7 @@ export default function GamePage() {
           kingPseudo={kingPseudo}
           voterCount={others.length}
           theme={theme}
+          isHost={isHost}
         />
       )}
 

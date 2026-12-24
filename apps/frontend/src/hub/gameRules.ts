@@ -56,7 +56,8 @@ export const GAME_RULES = {
     steps: [
       "Un joueur est le Roi : lui seul voit un thème secret.",
       "Le Roi classe tous les autres joueurs selon ce thème, avec les boutons ▲ et ▼.",
-      "Les autres voient le classement et choisissent le thème parmi 4 propositions, en 45 secondes. Le choix peut changer tant que le vote est ouvert.",
+      "Les autres voient le classement et choisissent le thème parmi 4 propositions. Le choix peut changer tant que le vote est ouvert.",
+      "Le vote se ferme quand tous les joueurs connectés ont voté, ou quand l'hôte appuie sur « Clore le vote ». L'hôte peut aussi régler un chrono (de 30 à 120 secondes) avant de lancer.",
       "Le thème est révélé, puis un autre joueur devient Roi.",
     ],
     scoring: [

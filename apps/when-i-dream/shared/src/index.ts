@@ -17,6 +17,9 @@ export interface Player {
   connection: PlayerConnection;
   /** Epoch ms when the reconnection grace period ends; non-null only while "reconnecting". */
   graceEndsAt: number | null;
+  /** Added to each copy sent: time left in the grace period (ms). Clients count from
+   *  reception, never from the phone's clock. */
+  graceRemainingMs?: number;
 }
 
 export type RoomStatus = "lobby" | "in-progress" | "finished";
@@ -73,9 +76,11 @@ export interface ResolvedCard {
  * card resolved so far this round instead of a single cardResult.
  */
 export interface NightState {
-  /** Server timestamp (ms epoch) when the 2-minute hourglass ends. Clients derive the
-   *  countdown as endsAt - Date.now(): the server stays authoritative, not each client. */
+  /** Server timestamp (ms epoch) when the 2-minute hourglass ends. Server use only: a phone's
+   *  clock may be wrong. */
   endsAt: number;
+  /** Added to each copy sent: time left (ms). Clients count from reception. */
+  remainingMs?: number;
   /** Number of the current word, unique on the server. Every night action carries it, so a
    *  double or late tap cannot resolve the next word. */
   wordNumber: number;

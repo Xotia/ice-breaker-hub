@@ -54,7 +54,7 @@ export enum SpyfallEvents {
   /** S→C : réglage courant, aussi envoyé à qui rejoint — `ISpyfallConfig` */
   CONFIG_UPDATED = 'config-updated',
   /**
-   * S→C : changement de phase — `{ phase, phaseEndsAt }`. Quand la discussion
+   * S→C : changement de phase — `{ phase, phaseRemainingMs, timeUp? }`. Quand la discussion
    * reprend après un vote, aussi `{ notice, eliminatedIds }`.
    */
   PHASE_CHANGED = 'phase-changed',

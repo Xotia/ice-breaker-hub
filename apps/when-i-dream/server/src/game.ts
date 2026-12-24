@@ -390,6 +390,22 @@ export function settleRound(room: Room, onNightExpire: () => void): void {
 
 /** What one player may receive: the Dreamer gets no word until the round is scored. */
 export function viewFor(room: Room, playerId: string): Room {
+  return withTimeLeft(secretsFor(room, playerId), Date.now());
+}
+
+/** Adds the time left to each deadline: a client counts from reception, never from its clock. */
+function withTimeLeft(room: Room, now: number): Room {
+  const left = (end: number) => Math.max(0, end - now);
+  return {
+    ...room,
+    players: room.players.map((p) =>
+      p.graceEndsAt === null ? p : { ...p, graceRemainingMs: left(p.graceEndsAt) },
+    ),
+    night: room.night && { ...room.night, remainingMs: left(room.night.endsAt) },
+  };
+}
+
+function secretsFor(room: Room, playerId: string): Room {
   const gameState = games.get(room.code);
   if (!gameState || !room.night) return room;
   const role = gameState.assignments.get(playerId)?.role;

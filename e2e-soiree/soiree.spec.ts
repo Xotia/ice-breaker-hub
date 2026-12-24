@@ -207,7 +207,7 @@ test("Undercover à 8", async () => {
 
 test("Rank King à 8", async () => {
   await ouvrirSalle("rank-king");
-  await joueurs[0].getByRole("combobox").selectOption("1");
+  await joueurs[0].getByRole("combobox", { name: "Nombre de manches" }).selectOption("1");
   await lancerPartie();
 
   const roi = await trouverSeul((page) => page.getByTestId("theme").count());

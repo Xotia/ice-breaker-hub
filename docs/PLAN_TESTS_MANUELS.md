@@ -152,7 +152,10 @@ distance ». Tout le monde passe par le lien public.
 ### Spyfall (3 joueurs)
 
 - [ ] B16 🟠 Chrono réglé sur 3 minutes, une discussion en entier : le vote
-      s'ouvre sur tous les téléphones, y compris un écran éteint entre-temps.
+      s'ouvre sur tous les téléphones, y compris un écran éteint entre-temps, dont
+      le chrono est juste au rallumage. Seul le téléphone de l'hôte sonne (tic,
+      plus aigu dans les 10 dernières secondes, ding à la fin) ; « Passer au vote »
+      coupe le son sans ding.
       Puis une partie sans chrono : « Passer au vote » ouvre le vote.
 - [ ] B17 🟠 Deux manches de suite, puis « Fin de la partie » : les points
       s'additionnent, les ex æquo ont le même rang.
@@ -186,14 +189,19 @@ distance ». Tout le monde passe par le lien public.
 
 ### Rank King (4 joueurs ou plus)
 
-- [ ] C6 🔴 Deux manches au moins : le Roi classe avec ▲ et ▼, les autres votent.
-      Le Roi a +1 par joueur qui trouve, chaque joueur qui trouve a +2.
-- [ ] C7 🟠 Changer son vote, puis laisser finir les 45 s sans que tous votent.
+- [ ] C6 🔴 Deux manches au moins, sans chrono (réglage par défaut) : le Roi classe
+      avec ▲ et ▼, les autres votent. Le Roi a +1 par joueur qui trouve, chaque
+      joueur qui trouve a +2. Le vote se ferme quand tous ont voté. Une autre fois,
+      un joueur ne vote pas : l'hôte touche « Clore le vote » et confirme.
+- [ ] C7 🟠 Chrono du vote réglé sur 45 secondes (visible de tous en salle
+      d'attente). Changer son vote, puis laisser finir le temps sans que tous
+      votent. Seul le téléphone de l'hôte sonne, avec un ding à la fin ; aucun
+      ding si tous ont voté avant.
 - [ ] C8 🟠 Classer 7 joueurs reste facile sur le plus petit téléphone.
 
 ### When I Dream (4 joueurs ou plus)
 
-- [ ] C9 🔴 Une partie à 4 ou plus, depuis l'accueil jusqu'aux scores, nuit de
+- [x] C9 🔴 (validé le 2026-12-24) Une partie à 4 ou plus, depuis l'accueil jusqu'aux scores, nuit de
       2 minutes complète. Le premier Rêveur est tiré au sort : en relançant ou avec
       « Rejouer », ce n'est pas toujours l'hôte. Un seul téléphone a les trois boutons, celui du joueur
       qui suit le Rêveur, et il les garde sur tous les mots ; les autres voient son
@@ -217,6 +225,11 @@ distance ». Tout le monde passe par le lien public.
       du premier. Faire partir l'arbitre, puis le Rêveur en pleine nuit (manche annulée),
       puis l'hôte : la partie continue ou se termine, jamais bloquée. « ← Retour aux
       jeux » ramène ensuite à l'accueil.
+
+- [ ] C15 🟠 Sons de la nuit : seul le téléphone de l'arbitre sonne (tic, plus
+      aigu dans les 10 dernières secondes, ding au temps écoulé), aussi sur iPhone.
+      Si l'arbitre part ou se coupe, le son suit son remplaçant. Aucun ding si le
+      Rêveur quitte avant la fin.
 
 ### Blind Test à tous
 
@@ -251,6 +264,11 @@ Verrouiller au moins 2 minutes, puis rallumer **sans recharger la page**.
 - [ ] D13 ⚪ Retour arrière du téléphone en pleine partie, puis retour au jeu.
 - [ ] D14 ⚪ Deux parties en même temps (deux jeux différents) : aucun mélange.
 - [ ] D15 ⚪ Économie d'énergie activée sur un téléphone.
+- [ ] D17 🔴 Un téléphone à l'heure décalée (heure automatique désactivée, avancée
+      de 5 minutes), dans Spyfall, Rank King (avec chrono) et When I Dream : il
+      affiche le même chrono que les autres, à une seconde près, aussi après un
+      rechargement. Écran éteint 20 s en plein chrono puis rallumé : toujours juste.
+      Remettre l'heure automatique ensuite.
 - [x] D16 🔴 Créer une partie de Spyfall, puis, sur un autre téléphone, ouvrir
       Undercover et y saisir ce code : on arrive dans la salle de Spyfall (le
       titre indique « 🕵️ Spyfall ») avec le même pseudo, et on suit la partie au

@@ -189,7 +189,7 @@ describe('confidentialité du thème', () => {
         'ranking',
         'roundNumber',
         'totalRounds',
-        'voteEndsAt',
+        'voteRemainingMs',
       ].sort(),
     );
     expect(json).not.toContain('correctIndex');
@@ -220,6 +220,7 @@ describe('confidentialité du thème', () => {
 describe('classement du Roi', () => {
   it('passe la manche au vote et fige les pseudos classés', async () => {
     const { service, players } = makeService(4);
+    await service.updateVoteSeconds(SESSION, 30);
     const round = await service.startRound(SESSION);
     const others = players.filter((p) => p.id !== round.kingId);
     const submitted = await service.submitRanking(
@@ -400,5 +401,42 @@ describe('départs et annulation', () => {
     expect(await service.cancelRound(SESSION)).toBeNull();
     const next = await service.startRound(SESSION);
     expect(next.number).toBe(1);
+  });
+});
+
+describe('chrono du vote', () => {
+  it('est absent par défaut : le vote n’a pas d’échéance', async () => {
+    const { service, players } = makeService(4);
+    const round = await startAndRank(service, players);
+    const game = (await service.findGame(SESSION)) as RankKingGame;
+    expect(game.round!.voteEndsAt).toBeNull();
+    expect(
+      service.toRoundView(game, game.round!, round.kingId).voteRemainingMs,
+    ).toBeNull();
+  });
+
+  it('réglé, il est envoyé en temps restant', async () => {
+    const { service, players } = makeService(4);
+    await service.updateVoteSeconds(SESSION, 90);
+    const round = await startAndRank(service, players);
+    const game = (await service.findGame(SESSION)) as RankKingGame;
+    const left = service.toRoundView(game, game.round!, round.kingId)
+      .voteRemainingMs as number;
+    expect(left).toBeGreaterThan(89_000);
+    expect(left).toBeLessThanOrEqual(90_000);
+  });
+
+  it('refuse une autre valeur, ou un réglage après le lancement', async () => {
+    const { service } = makeService(4);
+    for (const value of [0, 31, 600, '30', 1.5]) {
+      await expect(service.updateVoteSeconds(SESSION, value)).rejects.toThrow(
+        /chrono du vote/,
+      );
+    }
+    await service.updateVoteSeconds(SESSION, null);
+    await service.startRound(SESSION);
+    await expect(service.updateVoteSeconds(SESSION, 30)).rejects.toThrow(
+      /déjà lancée/,
+    );
   });
 });

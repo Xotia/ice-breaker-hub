@@ -11,7 +11,7 @@ interface PlayerConnectionBadgeProps {
  *  good) — see docs/steps/08-polish.md #2. Renders nothing for "online" players. Gives the
  *  host a "Continuer sans lui" escape hatch for any non-"online" player. */
 export function PlayerConnectionBadge({ player, isHost, onForceDrop }: PlayerConnectionBadgeProps) {
-  const remaining = useGraceCountdown(player.graceEndsAt);
+  const remaining = useGraceCountdown(player);
 
   if (player.connection === "online") return null;
 

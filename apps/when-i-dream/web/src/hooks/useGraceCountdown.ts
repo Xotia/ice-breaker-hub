@@ -1,24 +1,8 @@
-import { useEffect, useState } from "react";
+import type { Player } from "@when-i-dream/shared";
+import { useDeadline, useMsLeft } from "./useDeadline";
 
-function secondsRemaining(graceEndsAt: number | null): number {
-  if (graceEndsAt === null) return 0;
-  return Math.max(0, Math.ceil((graceEndsAt - Date.now()) / 1000));
-}
-
-/** Live countdown (whole seconds remaining) derived from a server-provided `graceEndsAt`
- *  epoch ms — same "server stays authoritative" pattern as NightScreen's hourglass timer.
- *  Returns 0 once expired or when there's no active grace period. */
-export function useGraceCountdown(graceEndsAt: number | null): number {
-  const [remaining, setRemaining] = useState(() => secondsRemaining(graceEndsAt));
-
-  useEffect(() => {
-    setRemaining(secondsRemaining(graceEndsAt));
-    if (graceEndsAt === null) return;
-    const interval = setInterval(() => {
-      setRemaining(secondsRemaining(graceEndsAt));
-    }, 250);
-    return () => clearInterval(interval);
-  }, [graceEndsAt]);
-
-  return remaining;
+/** Whole seconds left in a player's reconnection grace period, counted from the reception of
+ *  the room that carried it. 0 once expired (or if the player isn't reconnecting). */
+export function useGraceCountdown(player: Player): number {
+  return Math.ceil(useMsLeft(useDeadline(player, player.graceRemainingMs)) / 1000);
 }

@@ -4,6 +4,7 @@ import { JudgedHistory } from "./JudgedHistory";
 import { PlayerConnectionBadge } from "./PlayerConnectionBadge";
 import { SideIcon } from "./SideIcon";
 import { vibrate } from "../haptics";
+import { useDeadline, useMsLeft } from "../hooks/useDeadline";
 
 interface NightScreenProps {
   room: Room;
@@ -16,20 +17,6 @@ interface NightScreenProps {
   onMarkFound: (wordNumber: number) => void;
   onMarkWrong: (wordNumber: number) => void;
   onForceDrop: (playerId: string) => void;
-}
-
-function useCountdown(endsAt: number, ended: boolean): number {
-  const [remaining, setRemaining] = useState(() => Math.max(0, endsAt - Date.now()));
-
-  useEffect(() => {
-    if (ended) return;
-    const interval = setInterval(() => {
-      setRemaining(Math.max(0, endsAt - Date.now()));
-    }, 250);
-    return () => clearInterval(interval);
-  }, [endsAt, ended]);
-
-  return remaining;
 }
 
 /** Buttons stay inactive this long after a new word, so that a second tap meant for the
@@ -66,7 +53,7 @@ export function NightScreen({
 }: NightScreenProps) {
   const night = room.night;
 
-  const remaining = useCountdown(night?.endsAt ?? Date.now(), night?.ended ?? true);
+  const remaining = useMsLeft(useDeadline(night, night?.remainingMs));
 
   const locked = useWordLock(night?.wordNumber ?? 0);
 

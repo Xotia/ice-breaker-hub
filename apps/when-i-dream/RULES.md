@@ -96,7 +96,9 @@ Une manche se compose de deux phases : **Nuit** puis **Jour**.
    table, non consultée. Le Rêveur met son masque de sommeil.
 2. Une carte de Rêve est tirée et révèle 4 Éléments possibles ; un seul Élément est visible/actif
    pour cette manche (les esprits voient tous le même Élément).
-3. Le sablier de 2 minutes est lancé.
+3. Le sablier de 2 minutes est lancé. Le téléphone de l'arbitre, et lui seul, joue un tic chaque
+   seconde, plus aigu dans les 10 dernières, puis un ding (avec vibration sur Android) quand le
+   temps est écoulé. Le son suit le relais d'arbitre.
 4. **Un seul esprit est l'arbitre pour toute la nuit** : celui qui suit le Rêveur dans l'ordre
    des joueurs. L'application indique son nom. Les indices tournent à l'oral autour de la table,
    chacun avec **un indice d'un seul mot** décrivant l'Élément actif :
@@ -205,3 +207,6 @@ départagée — voir ci-dessus).
   arrivé après la fin est ignoré.
 - 2026-12-24 — Demandes de Kévin : le premier Rêveur est tiré au hasard à chaque partie (c'était
   toujours l'hôte) ; l'écran de nuit de l'arbitre ne répète plus qu'il garde les boutons.
+- 2026-12-24 — Demande de Kévin : sons du sablier sur le seul téléphone de l'arbitre (les joueurs
+  sont dans la même pièce). Le décompte part du temps restant envoyé par le serveur, pas de
+  l'heure du téléphone.

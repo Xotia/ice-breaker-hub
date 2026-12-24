@@ -255,16 +255,24 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
   @SubscribeMessage(RankKingEvents.SET_CONFIG)
   async handleSetConfig(
     @ConnectedSocket() client: Socket,
-    @MessageBody() data: { roundsSetting: number | null },
+    @MessageBody()
+    data: { roundsSetting?: number | null; voteSeconds?: number | null },
   ): Promise<void> {
     await this.inSession(client, async (ctx) => {
       if (!(await this.assertHost(client, ctx.sessionId))) {
         return;
       }
-      const game = await this.gameService.updateConfig(
-        ctx.sessionId,
-        data?.roundsSetting ?? null,
-      );
+      // Chaque réglage est envoyé seul : l'autre ne doit pas être écrasé.
+      const game =
+        data?.voteSeconds !== undefined
+          ? await this.gameService.updateVoteSeconds(
+              ctx.sessionId,
+              data.voteSeconds,
+            )
+          : await this.gameService.updateConfig(
+              ctx.sessionId,
+              data?.roundsSetting ?? null,
+            );
       this.server
         .to(ctx.sessionId)
         .emit(RankKingEvents.CONFIG_UPDATED, this.configPayload(game));
@@ -345,7 +353,7 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
           phase: round.phase,
           ranking: round.ranking,
           options: this.gameService.optionsOf(round),
-          voteEndsAt: new Date(round.voteEndsAt as number).toISOString(),
+          voteRemainingMs: RankKingGameService.voteRemainingMs(round),
         });
         this.scheduleVoteTimer(ctx.sessionId, round);
       },
@@ -377,6 +385,20 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
       },
       'Session non rejointe',
     );
+  }
+
+  /** L'hôte clôt le vote sans attendre ceux qui n'ont pas voté. */
+  @SubscribeMessage(RankKingEvents.CLOSE_VOTE)
+  async handleCloseVote(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { roundId: string },
+  ): Promise<void> {
+    await this.inSession(client, async (ctx) => {
+      if (await this.assertHost(client, ctx.sessionId)) {
+        // Sans effet si le vote est déjà clos ou la manche dépassée.
+        await this.revealRound(ctx.sessionId, data?.roundId);
+      }
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -466,14 +488,18 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
     }
   }
 
-  /** Clôt le vote (tous ont voté, ou temps écoulé) et révèle la manche. */
-  private async revealRound(sessionId: string, roundId: string): Promise<void> {
+  /** Clôt le vote (tous ont voté, hôte, ou temps écoulé) et révèle la manche. */
+  private async revealRound(
+    sessionId: string,
+    roundId: string,
+    timeUp = false,
+  ): Promise<void> {
     const round = await this.gameService.resolveVote(sessionId, roundId);
     if (!round) {
       return;
     }
     this.clearVoteTimer(sessionId);
-    await this.emitRoundEnded(sessionId, round);
+    await this.emitRoundEnded(sessionId, round, timeUp);
   }
 
   /** Annule la manche active (Roi parti, ou « Passer cette manche » de l'hôte). */
@@ -489,13 +515,12 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
   private async emitRoundEnded(
     sessionId: string,
     round: RankKingRoundState,
+    timeUp = false,
   ): Promise<void> {
-    this.server
-      .to(sessionId)
-      .emit(
-        RankKingEvents.ROUND_ENDED,
-        await this.buildRoundEnded(sessionId, round),
-      );
+    this.server.to(sessionId).emit(RankKingEvents.ROUND_ENDED, {
+      ...(await this.buildRoundEnded(sessionId, round)),
+      timeUp,
+    });
   }
 
   private async buildRoundEnded(
@@ -561,14 +586,17 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
     round: RankKingRoundState,
   ): void {
     this.clearVoteTimer(sessionId);
-    const delay = Math.max(0, (round.voteEndsAt ?? Date.now()) - Date.now());
+    if (round.voteEndsAt === null) {
+      return; // sans chrono : tous les votants, ou l'hôte, closent le vote
+    }
+    const delay = Math.max(0, round.voteEndsAt - Date.now());
     const timer = setTimeout(() => {
       this.voteTimers.delete(sessionId);
       // Dans la file de la session, comme toute modification de la partie.
       void this.serializer
         .run(sessionId, async () => {
           if (!(await this.isEnded(sessionId))) {
-            await this.revealRound(sessionId, round.id);
+            await this.revealRound(sessionId, round.id, true);
           }
         })
         .catch(() => undefined);
@@ -589,8 +617,12 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
 
   private configPayload(game: RankKingGame): {
     roundsSetting: number | null;
+    voteSeconds: number | null;
   } {
-    return { roundsSetting: game.roundsSetting };
+    return {
+      roundsSetting: game.roundsSetting,
+      voteSeconds: game.voteSeconds ?? null,
+    };
   }
 
   private async broadcastPlayers(sessionId: string): Promise<void> {
@@ -664,11 +696,14 @@ export class RankKingGateway implements OnGatewayDisconnect, OnModuleDestroy {
       if (round) {
         await this.emitRoundEnded(sessionId, round);
       }
-    } else if (result.voteChanged) {
-      const round = await this.gameService.getRound(sessionId);
-      this.server.to(sessionId).emit(RankKingEvents.VOTE_UPDATE, {
-        hasVoted: Object.keys(round?.votes ?? {}),
-      });
+    } else {
+      if (result.voteChanged) {
+        const round = await this.gameService.getRound(sessionId);
+        this.server.to(sessionId).emit(RankKingEvents.VOTE_UPDATE, {
+          hasVoted: Object.keys(round?.votes ?? {}),
+        });
+      }
+      // Celui qui part était peut-être le dernier attendu.
       await this.resolveVoteIfComplete(sessionId);
     }
   }

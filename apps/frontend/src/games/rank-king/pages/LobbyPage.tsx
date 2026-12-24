@@ -15,6 +15,8 @@ import { useGameStore } from '../store/gameStore';
 import { useSocketEvents } from '../hooks/useSocketEvents';
 import PlayerList from '../components/PlayerList';
 import ConfigForm from '../components/ConfigForm';
+import TimerSetting from '../components/TimerSetting';
+import { useUnlockAudio } from '../../../lib/useCountdown';
 import ErrorBanner from '../components/ErrorBanner';
 import GameEndedScreen from '../components/GameEndedScreen';
 import { MAX_PLAYERS, MIN_PLAYERS, canStart, defaultRoundCount } from '../lib/config';
@@ -33,6 +35,7 @@ export default function LobbyPage() {
   const hostNotice = useGameStore((s) => s.hostNotice);
 
   useSocketEvents();
+  useUnlockAudio();
 
   useEffect(() => {
     if (!playerId || !sessionId) {
@@ -87,6 +90,8 @@ export default function LobbyPage() {
         <span className="field-label">Joueurs ({players.length})</span>
         <PlayerList players={players} currentPlayerId={playerId} />
       </section>
+
+      <TimerSetting seconds={config.voteSeconds} isHost={isHost} />
 
       {isHost ? (
         <>

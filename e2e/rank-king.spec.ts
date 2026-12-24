@@ -58,7 +58,7 @@ test("Rank King : 4 joueurs, du lobby au classement final, thème secret jusqu'�
 
   // L'hôte seul règle le nombre de manches : 2 pour une partie courte.
   await expect(pages[1].getByRole("combobox")).toHaveCount(0);
-  await host.getByRole("combobox").selectOption("2");
+  await host.getByRole("combobox", { name: "Nombre de manches" }).selectOption("2");
   await expect(pages[1].getByText("2 manches")).toBeVisible();
   await host.getByRole("button", { name: "Lancer la partie" }).click();
 
@@ -179,6 +179,8 @@ test("Rank King : le temps de vote écoulé révèle le thème sans attendre les
   browser,
 }) => {
   const pages = await openLobby(browser, "rank-king", PSEUDOS);
+  await pages[0].getByRole("combobox", { name: "Chrono du vote" }).selectOption("30");
+  await expect(pages[1].getByText("30 secondes")).toBeVisible();
   await pages[0].getByRole("button", { name: "Lancer la partie" }).click();
   const roi = await trouverRoi(pages);
   const theme = await themeDuRoi(pages[roi]);
@@ -310,5 +312,38 @@ test("Rank King : l'hôte met fin à la partie en pleine manche, rien n'est marq
     ).toBeVisible();
     await expect(page.locator(".scoreboard-row")).toHaveCount(4);
     await expect(page.getByText(/[1-9] pts?/)).toHaveCount(0);
+  }
+});
+
+test("Rank King sans chrono : l'hôte clôt le vote, avec confirmation s'il manque des votes", async ({
+  browser,
+}) => {
+  const pages = await openLobby(browser, "rank-king", PSEUDOS);
+  const [host] = pages;
+  await expect(host.getByRole("combobox", { name: "Chrono du vote" })).toHaveValue("");
+  await expect(pages[1].getByText("Sans chrono")).toBeVisible();
+  await host.getByRole("button", { name: "Lancer la partie" }).click();
+  const roi = await trouverRoi(pages);
+  const theme = await themeDuRoi(pages[roi]);
+  await pages[roi].getByRole("button", { name: "Valider le classement" }).click();
+
+  const votant = pages.findIndex((_, i) => i !== roi && i !== 0);
+  await pages[votant].getByRole("button", { name: theme, exact: true }).click();
+  await expect(host.getByText("1/3 ont voté")).toBeVisible();
+  for (const page of pages) await expect(page.getByRole("timer")).toHaveCount(0);
+  const clore = { name: "Clore le vote", exact: true };
+  for (const page of pages) {
+    await expect(page.getByRole("button", clore)).toHaveCount(page === host ? 1 : 0);
+  }
+
+  // Annuler la confirmation laisse le vote ouvert, et le choix modifiable.
+  await host.getByRole("button", clore).click();
+  await host.getByRole("dialog").getByRole("button", { name: "Annuler" }).click();
+  await expect(pages[votant].getByText("tant que le vote est ouvert")).toBeVisible();
+
+  await host.getByRole("button", clore).click();
+  await host.getByRole("dialog").getByRole("button", { name: "Oui, clore" }).click();
+  for (const page of pages) {
+    await expect(page.getByTestId("revealed-theme")).toHaveText(theme);
   }
 });

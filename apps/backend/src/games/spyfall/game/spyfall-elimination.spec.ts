@@ -381,7 +381,7 @@ describe('Spyfall — passerelle, discussion reprise', () => {
         SpyfallEvents.PHASE_CHANGED,
         {
           phase: SpyfallPhase.DISCUSSION,
-          phaseEndsAt: null,
+          phaseRemainingMs: null,
           notice: 'P2 était innocent. La discussion reprend.',
           eliminatedIds: ['p2'],
         },

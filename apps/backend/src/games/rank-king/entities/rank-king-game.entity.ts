@@ -42,6 +42,10 @@ export class RankKingGame {
   @Column({ type: 'integer', nullable: true })
   roundsSetting: number | null;
 
+  /** Chrono du vote en secondes ; `null` = sans chrono (défaut). */
+  @Column({ type: 'integer', nullable: true })
+  voteSeconds: number | null;
+
   /** Nombre de manches de la partie, figé au lancement ; 0 avant. */
   @Column({ default: 0 })
   totalRounds: number;

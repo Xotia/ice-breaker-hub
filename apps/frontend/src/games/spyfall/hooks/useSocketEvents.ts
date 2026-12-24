@@ -16,6 +16,8 @@ import {
   type ISpyfallRound,
   type ISpyfallScore,
 } from '@spyfall/shared';
+import { playDing } from '../../../lib/chrono';
+import { DING_MAX_LATE_MS, msLeft } from '../../../lib/deadline';
 import { useAuth } from '../../../hub/AuthContext';
 import { socket } from '../services/socket';
 import { useGameStore } from '../store/gameStore';
@@ -45,7 +47,9 @@ interface RoundStartedPayload {
 }
 interface PhaseChangedPayload {
   phase: SpyfallPhase;
-  phaseEndsAt: string | null;
+  phaseRemainingMs: number | null;
+  /** Le chrono vient de s'écouler. */
+  timeUp?: boolean;
   /** Présents quand la discussion reprend après un vote. */
   notice?: string | null;
   eliminatedIds?: string[];
@@ -107,6 +111,7 @@ export function useSocketEvents(): void {
 
     const onRoundStarted = ({ round, players }: RoundStartedPayload) => {
       store().setRound(round);
+      store().setRemaining(round.phaseRemainingMs);
       store().setPlayers(players);
       // Nouvelle manche : purge des résidus de la manche précédente. Le rôle est
       // remis à null en attendant le `your-role` privé (évite d'afficher l'ancien
@@ -122,7 +127,13 @@ export function useSocketEvents(): void {
       store().setMyRole(role);
     };
 
-    const onPhaseChanged = (change: PhaseChangedPayload) => {
+    const onPhaseChanged = ({ timeUp, ...change }: PhaseChangedPayload) => {
+      const { isHost, deadline } = store();
+      // Son de fin : sur le téléphone de l'hôte, et si le temps s'est écoulé.
+      if (timeUp && isHost && deadline && msLeft(deadline) > -DING_MAX_LATE_MS) {
+        playDing();
+      }
+      store().setRemaining(change.phaseRemainingMs);
       const round = store().round;
       if (round) {
         store().setRound({ ...round, ...change });
@@ -155,6 +166,7 @@ export function useSocketEvents(): void {
 
     const onRoundEnded = ({ round, roles, scores, departedPlayers }: RoundEndedPayload) => {
       store().setRound(round);
+      store().setRemaining(null);
       store().setRevealedRoles(roles);
       store().setScores(scores);
       store().setDepartedPlayers(departedPlayers ?? []);

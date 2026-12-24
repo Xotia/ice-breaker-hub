@@ -56,6 +56,7 @@ function createFixture(phase: SpyfallPhase) {
       .map(([, payload]) => (payload as { phase: SpyfallPhase }).phase);
 
   return {
+    sent,
     gateway,
     gameService,
     serializer,
@@ -112,5 +113,25 @@ describe('SpyfallGateway — actions de l’hôte', () => {
     expect(gameService.startVote).toHaveBeenCalledTimes(1);
     expect(phases()).toEqual([SpyfallPhase.DISCUSSION, SpyfallPhase.VOTE]);
     expect((host as { emit: jest.Mock }).emit).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['le chrono', true],
+    ['l’hôte', false],
+  ])('passage au vote par %s : timeUp = %s', async (_, timeUp) => {
+    jest.useFakeTimers();
+    const { gateway, serializer, host, sent } = createFixture(
+      SpyfallPhase.ROLE_REVEAL,
+    );
+    await gateway.handleStartDiscussion(host, { roundId: 'R' });
+    expect(sent[0][1]).toMatchObject({ phaseRemainingMs: 1000 });
+    if (timeUp) {
+      await jest.advanceTimersByTimeAsync(2000);
+      await serializer.run('S', () => Promise.resolve());
+    } else {
+      await gateway.handleStartVote(host, { roundId: 'R' });
+    }
+
+    expect(sent[1][1]).toMatchObject({ phaseRemainingMs: null, timeUp });
   });
 });

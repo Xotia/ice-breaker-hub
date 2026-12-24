@@ -5,6 +5,7 @@
 // Le backend fait autorité — le store ne fait que refléter ce qu'il reçoit.
 
 import { create } from 'zustand';
+import { deadlineIn, type Deadline } from '../../../lib/deadline';
 import type {
   ISession,
   ISpyfallGame,
@@ -41,6 +42,8 @@ interface GameStore {
   // --- Manche en cours ---
   game: ISpyfallGame | null;
   round: ISpyfallRound | null;
+  /** Fin du chrono, comptée depuis la réception ; `null` sans chrono. */
+  deadline: Deadline | null;
   myRole: ISpyfallRole | null;
 
   // --- Vote / résultats ---
@@ -68,6 +71,7 @@ interface GameStore {
   setRule: (rule: SpyfallRule) => void;
   setGame: (game: ISpyfallGame | null) => void;
   setRound: (round: ISpyfallRound | null) => void;
+  setRemaining: (ms: number | null) => void;
   setMyRole: (role: ISpyfallRole | null) => void;
   setVoteState: (voteState: VoteState) => void;
   setVoteResult: (voteResult: VoteResult | null) => void;
@@ -93,6 +97,7 @@ const EMPTY_VOTE_STATE: VoteState = { votesCount: 0, hasVoted: [] };
 const initialGameState = {
   game: null,
   round: null,
+  deadline: null,
   myRole: null,
   voteState: EMPTY_VOTE_STATE,
   voteResult: null,
@@ -119,6 +124,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setRule: (rule) => set({ rule }),
   setGame: (game) => set({ game }),
   setRound: (round) => set({ round }),
+  setRemaining: (ms) => set({ deadline: ms === null ? null : deadlineIn(ms) }),
   setMyRole: (myRole) => set({ myRole }),
   setVoteState: (voteState) => set({ voteState }),
   setVoteResult: (voteResult) => set({ voteResult }),
@@ -145,6 +151,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   resetRound: () =>
     set({
       round: null,
+      deadline: null,
       myRole: null,
       voteState: EMPTY_VOTE_STATE,
       voteResult: null,

@@ -5,6 +5,7 @@
 // avant la révélation ; `roundEnded` le porte pour tous ensuite.
 
 import { create } from 'zustand';
+import { deadlineIn, type Deadline } from '../../../lib/deadline';
 import {
   RankKingPhase,
   type IPlayer,
@@ -19,6 +20,8 @@ import {
 /** Config de partie : nombre de manches choisi, `null` = automatique. */
 export interface RankKingConfig {
   roundsSetting: number | null;
+  /** Chrono du vote en secondes, `null` = sans chrono. */
+  voteSeconds: number | null;
 }
 
 interface GameStore {
@@ -28,6 +31,8 @@ interface GameStore {
   config: RankKingConfig;
 
   round: IRankKingRoundView | null;
+  /** Fin du vote, comptée depuis la réception ; `null` sans chrono. */
+  deadline: Deadline | null;
   /** Thème secret, reçu par le Roi seul. */
   theme: string | null;
   /** Manche révélée (ou annulée). */
@@ -49,7 +54,7 @@ interface GameStore {
     phase: RankKingPhase;
     ranking: IRankKingRankedPlayer[] | null;
     options: string[] | null;
-    voteEndsAt: string | null;
+    voteRemainingMs: number | null;
   }) => void;
   setHasVoted: (hasVoted: string[]) => void;
   setMyVote: (optionIndex: number) => void;
@@ -62,10 +67,14 @@ interface GameStore {
   reset: () => void;
 }
 
-const DEFAULT_CONFIG: RankKingConfig = { roundsSetting: null };
+const DEFAULT_CONFIG: RankKingConfig = { roundsSetting: null, voteSeconds: null };
+
+const toDeadline = (ms: number | null): Deadline | null =>
+  ms === null ? null : deadlineIn(ms);
 
 const initialRoundState = {
   round: null,
+  deadline: null,
   theme: null,
   roundEnded: null,
 };
@@ -86,15 +95,21 @@ export const useGameStore = create<GameStore>((set, get) => ({
   setIsHost: (isHost) => set({ isHost }),
   setConfig: (config) => set({ config }),
   startRound: (round, players) =>
-    set({ ...initialRoundState, round, players }),
+    set({
+      ...initialRoundState,
+      round,
+      players,
+      deadline: toDeadline(round.voteRemainingMs),
+    }),
   setTheme: (roundId, theme) => {
     if (get().round?.id === roundId) set({ theme });
   },
-  changePhase: ({ phase, ranking, options, voteEndsAt }) => {
+  changePhase: ({ phase, ranking, options, voteRemainingMs }) => {
     const round = get().round;
     if (!round) return;
     set({
-      round: { ...round, phase, ranking, options, voteEndsAt, hasVoted: [], myVote: null },
+      round: { ...round, phase, ranking, options, voteRemainingMs, hasVoted: [], myVote: null },
+      deadline: toDeadline(voteRemainingMs),
     });
   },
   setHasVoted: (hasVoted) => {

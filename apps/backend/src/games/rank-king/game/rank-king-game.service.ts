@@ -6,6 +6,7 @@ import {
   IRankKingRankedPlayer,
   IRankKingRoundView,
   IRankKingScore,
+  RANK_KING_CHRONO_SECONDS,
   RankKingPhase,
 } from '@rank-king/shared';
 import { PlayerService } from '../../../auth/player/player.service';
@@ -17,7 +18,7 @@ import {
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
-  VOTE_DURATION_MS,
+  VOTE_OVERRIDE_MS,
 } from './rank-king.constants';
 import {
   addGains,
@@ -65,6 +66,7 @@ export class RankKingGameService {
         id: uuidv4(),
         sessionId,
         roundsSetting: null,
+        voteSeconds: null,
         totalRounds: 0,
         completedRounds: 0,
         usedThemeIds: [],
@@ -106,6 +108,25 @@ export class RankKingGameService {
       );
     }
     game.roundsSetting = roundsSetting;
+    return this.gameRepository.save(game);
+  }
+
+  /** Chrono du vote choisi par l'hôte (`null` = sans), avant le lancement. */
+  async updateVoteSeconds(
+    sessionId: string,
+    voteSeconds: unknown,
+  ): Promise<RankKingGame> {
+    const game = await this.getOrCreateGame(sessionId);
+    if (RankKingGameService.isStarted(game)) {
+      throw new BadRequestException('La partie est déjà lancée');
+    }
+    const choices: readonly unknown[] = RANK_KING_CHRONO_SECONDS;
+    if (voteSeconds !== null && !choices.includes(voteSeconds)) {
+      throw new BadRequestException(
+        `Le chrono du vote doit être de ${RANK_KING_CHRONO_SECONDS.join(', ')} secondes`,
+      );
+    }
+    game.voteSeconds = voteSeconds as number | null;
     return this.gameRepository.save(game);
   }
 
@@ -221,7 +242,9 @@ export class RankKingGameService {
       return { playerId: id, pseudo: player.pseudo, avatar: player.avatar };
     });
     round.phase = RankKingPhase.VOTE;
-    round.voteEndsAt = Date.now() + VOTE_DURATION_MS;
+    round.voteEndsAt = game.voteSeconds
+      ? Date.now() + (VOTE_OVERRIDE_MS ?? game.voteSeconds * 1000)
+      : null;
     game.round = round;
     await this.gameRepository.save(game);
     return round;
@@ -354,6 +377,13 @@ export class RankKingGameService {
       .sort((a, b) => b.points - a.points);
   }
 
+  /** Temps restant du vote : le client compte à partir de la réception. */
+  static voteRemainingMs(round: RankKingRoundState): number | null {
+    return round.voteEndsAt === null
+      ? null
+      : Math.max(0, round.voteEndsAt - Date.now());
+  }
+
   /**
    * Projection d'une manche pour un joueur. Ne porte jamais le thème ni la
    * bonne proposition : avant la révélation, un non-Roi n'apprend que les 4
@@ -373,10 +403,7 @@ export class RankKingGameService {
       ranking: round.ranking,
       options:
         round.phase === RankKingPhase.RANKING ? null : this.optionsOf(round),
-      voteEndsAt:
-        round.voteEndsAt === null
-          ? null
-          : new Date(round.voteEndsAt).toISOString(),
+      voteRemainingMs: RankKingGameService.voteRemainingMs(round),
       hasVoted: Object.keys(round.votes),
       myVote: round.votes[playerId] ?? null,
     };

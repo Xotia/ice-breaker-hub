@@ -85,6 +85,13 @@ export function useRoom() {
     socket.on(SOCKET_EVENTS.SESSION_SUPERSEDED, handleSessionSuperseded);
     socket.on("connect", handleConnect);
 
+    // Messages held while the screen was locked would be counted from their late reception:
+    // ask for a fresh state, with fresh remaining times.
+    function handleVisible(): void {
+      if (document.visibilityState === "visible" && socket.connected) handleConnect();
+    }
+    document.addEventListener("visibilitychange", handleVisible);
+
     if (socket.connected) {
       handleConnect();
     }
@@ -94,6 +101,7 @@ export function useRoom() {
       socket.off(SOCKET_EVENTS.ROLE_ASSIGNED, handleRoleAssigned);
       socket.off(SOCKET_EVENTS.SESSION_SUPERSEDED, handleSessionSuperseded);
       socket.off("connect", handleConnect);
+      document.removeEventListener("visibilitychange", handleVisible);
     };
   }, []);
 

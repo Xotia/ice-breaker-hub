@@ -14,9 +14,14 @@ des choix de conception, à confirmer ou changer.
    boutons ▲ et ▼, puis valide.
 3. **Le vote.** Le classement est montré à tous **sans le thème**. Les autres
    joueurs choisissent le thème parmi 4 propositions : le vrai et 3 leurres
-   tirés des autres thèmes, dans un ordre mélangé. Le vote dure 45 secondes et
-   peut être changé jusqu'à la fin. Il se termine plus tôt quand tous les
-   joueurs connectés ont voté. Le Roi ne vote pas.
+   tirés des autres thèmes, dans un ordre mélangé. Le Roi ne vote pas. Chacun
+   peut changer son choix tant que le vote est ouvert. Le vote se ferme dès que
+   tous les joueurs connectés ont voté, ou quand l'hôte appuie sur « Clore le
+   vote » (avec confirmation s'il manque des votes).
+   **Chrono** : sans chrono par défaut. L'hôte peut régler 30, 45, 60, 90 ou
+   120 secondes dans la salle d'attente ; le vote se ferme alors au plus tard à
+   la fin du temps, et le bouton « Clore le vote » n'apparaît pas. Le téléphone
+   de l'hôte joue les tics et le son de fin.
 4. **La révélation.** Le thème réel est affiché, avec les joueurs qui l'ont
    trouvé et les points gagnés.
 
@@ -70,5 +75,5 @@ téléphones, y compris après rechargement.
   `apps/backend/src/games/rank-king/game/rank-king-game.logic.ts`
 - Les 80 thèmes : `apps/backend/src/games/rank-king/data/rank-king-themes.ts`
 - Écrans : `apps/frontend/src/games/rank-king/`
-- Variable d'environnement : `RANK_KING_VOTE_MS` (durée du vote, 45 000 par
-  défaut, 10 000 en e2e)
+- Variable d'environnement, pour les tests : `RANK_KING_VOTE_MS` remplace la
+  durée d'un chrono réglé (10 000 en e2e) ; sans effet sans chrono

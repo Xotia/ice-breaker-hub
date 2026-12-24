@@ -31,6 +31,11 @@ import { SpyfallRole } from '../entities/spyfall-role.entity';
 import { SpyfallGameService } from './spyfall-game.service';
 import { MIN_PLAYERS } from './spyfall.constants';
 
+/** Temps restant avant l'échéance : le client compte à partir de la réception. */
+function remainingMs(endsAt: Date | null): number | null {
+  return endsAt ? Math.max(0, endsAt.getTime() - Date.now()) : null;
+}
+
 /** Contexte associé à un socket connecté (résolu au `join-session`). */
 interface SocketContext {
   playerId: string;
@@ -312,7 +317,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       const started = await this.gameService.startDiscussion(round.id);
       this.server.to(ctx.sessionId).emit(SpyfallEvents.PHASE_CHANGED, {
         phase: started.phase,
-        phaseEndsAt: started.phaseEndsAt?.toISOString() ?? null,
+        phaseRemainingMs: remainingMs(started.phaseEndsAt),
       });
       this.scheduleDiscussionTimer(
         started.id,
@@ -549,7 +554,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
     if (resumed) {
       this.server.to(sessionId).emit(SpyfallEvents.PHASE_CHANGED, {
         phase: resumed.phase,
-        phaseEndsAt: resumed.phaseEndsAt?.toISOString() ?? null,
+        phaseRemainingMs: remainingMs(resumed.phaseEndsAt),
         notice: resumed.notice,
         eliminatedIds: resumed.eliminatedIds ?? [],
       });
@@ -855,12 +860,18 @@ export class SpyfallGateway implements OnGatewayDisconnect {
   }
 
   /** Arrête le chrono, ouvre le vote et notifie les clients. */
-  private async openVote(roundId: string, sessionId: string): Promise<void> {
+  private async openVote(
+    roundId: string,
+    sessionId: string,
+    timeUp = false,
+  ): Promise<void> {
     const round = await this.gameService.startVote(roundId);
     this.clearDiscussionTimer(roundId);
     this.server.to(sessionId).emit(SpyfallEvents.PHASE_CHANGED, {
       phase: round.phase,
-      phaseEndsAt: null,
+      phaseRemainingMs: null,
+      // Vrai seulement quand le chrono s'est écoulé : le son de fin en dépend.
+      timeUp,
     });
   }
 
@@ -873,7 +884,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       return;
     }
     try {
-      await this.openVote(roundId, sessionId);
+      await this.openVote(roundId, sessionId, true);
       this.server.to(sessionId).emit(SpyfallEvents.TIMER_ENDED, { roundId });
     } catch {
       // Manche déjà au vote, annulée ou supprimée : rien à faire.
@@ -934,7 +945,7 @@ export class SpyfallGateway implements OnGatewayDisconnect {
       roundNumber: round.roundNumber,
       phase: round.phase,
       location: revealLocation ? round.location : null,
-      phaseEndsAt: round.phaseEndsAt?.toISOString() ?? null,
+      phaseRemainingMs: remainingMs(round.phaseEndsAt),
       guessedLocation: round.guessedLocation,
       accusedPlayerId: round.accusedPlayerId,
       cancelled: round.cancelled,

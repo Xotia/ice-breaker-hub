@@ -757,3 +757,18 @@ visibles et dans les salles d'attente, ouvre une fenêtre avec les règles. Text
 dans `apps/frontend/src/hub/gameRules.ts` et, pour When I Dream, dans son
 `components/GameRules.tsx` ; à relire quand une règle change. Faux-Culte non
 touché. Tests : `e2e/regles.spec.ts` ; manuel : E5.
+
+## Note du 2026-12-24 — chronos et sons
+
+- Bug vu en vrai (Rank King, 270 s au lieu de 45) : les chronos se calculaient
+  avec l'heure du téléphone. Le serveur envoie désormais le temps restant et le
+  client compte à partir de la réception (`apps/frontend/src/lib/deadline.ts`,
+  partagé avec When I Dream). Rank King, Spyfall, When I Dream.
+- Demandé par Kévin : chrono du vote de Rank King réglable par l'hôte (sans
+  chrono par défaut, sinon 30 à 120 s), « Clore le vote » sans chrono. Colonne
+  `voteSeconds`, facultative : la base existante est gardée.
+- Demandé par Kévin : sons du chrono de Qui suis-je ? sur le téléphone de
+  l'hôte (Rank King, Spyfall) et de l'arbitre (When I Dream).
+- Tests : `e2e/chronos-decales.spec.ts`, `e2e/chronos-sons.spec.ts`,
+  `e2e/chrono-logique.spec.ts` ; manuel : B16, C6, C7, C15, D17.
+

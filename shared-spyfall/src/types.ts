@@ -76,7 +76,8 @@ export interface ISpyfallRound {
   roundNumber: number;
   phase: SpyfallPhase;
   location: string | null; // null tant que masqué au client
-  phaseEndsAt: string | null; // ISO string (autorité serveur) ou null
+  /** Temps restant du chrono à l'envoi (ms), `null` sans chrono. */
+  phaseRemainingMs: number | null;
   guessedLocation: string | null;
   accusedPlayerId: string | null;
   /**

@@ -734,3 +734,20 @@ describe("end-of-game tie handling (computeGameRanking, shared with GameOverScre
     expect(winners.sort()).toEqual(["p1", "p2", "p3", "p4"]);
   });
 });
+
+describe("temps restant joint à la vue", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("la nuit et le délai de reconnexion sont envoyés en durées", () => {
+    vi.useFakeTimers();
+    const room = nightRoom();
+    room.players[1]!.graceEndsAt = Date.now() + 60_000;
+    vi.advanceTimersByTime(5_000);
+
+    const view = viewFor(room, "p3");
+    expect(view.night!.remainingMs).toBe(config.nightDurationMs - 5_000);
+    expect(view.players[1]!.graceRemainingMs).toBe(55_000);
+    expect(view.players[0]!.graceRemainingMs).toBeUndefined();
+    expect(room.night).not.toHaveProperty("remainingMs");
+  });
+});

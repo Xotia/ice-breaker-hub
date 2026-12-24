@@ -4,6 +4,5 @@
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 10;
 
-// Durée du vote sur le thème. `RANK_KING_VOTE_MS` la raccourcit pour les tests.
-export const VOTE_DURATION_MS =
-  Number(process.env.RANK_KING_VOTE_MS) || 45 * 1000;
+// Tests : quand l'hôte a réglé un chrono de vote, il dure ce nombre de ms.
+export const VOTE_OVERRIDE_MS = Number(process.env.RANK_KING_VOTE_MS) || null;

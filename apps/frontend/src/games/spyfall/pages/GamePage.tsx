@@ -11,7 +11,7 @@
 // non fermée). On les rétablit défensivement au cas où la page serait chargée
 // directement (deep-link / rechargement).
 
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { SpyfallEvents, SpyfallPhase } from '@spyfall/shared';
 import { useAuth } from '../../../hub/AuthContext';
@@ -33,6 +33,7 @@ import VoteResult from '../components/VoteResult';
 import BonusGuessPanel from '../components/BonusGuessPanel';
 import RoundReveal from '../components/RoundReveal';
 import Scoreboard from '../components/Scoreboard';
+import { useUnlockAudio } from '../../../lib/useCountdown';
 import ErrorBanner from '../components/ErrorBanner';
 import GameEndedScreen from '../components/GameEndedScreen';
 
@@ -42,6 +43,9 @@ export default function GamePage() {
   const { playerId } = useAuth();
 
   const round = useGameStore((s) => s.round);
+  const deadline = useGameStore((s) => s.deadline);
+  // Aucun tic une fois la connexion coupée.
+  const connected = useSyncExternalStore(connection.subscribe, connection.isReady);
   const myRole = useGameStore((s) => s.myRole);
   const players = useGameStore((s) => s.players);
   const isHost = useGameStore((s) => s.isHost);
@@ -61,6 +65,7 @@ export default function GamePage() {
 
   // Branche tous les listeners WebSocket (met à jour le store).
   useSocketEvents();
+  useUnlockAudio();
 
   const phase = round?.phase;
   const isImposter = myRole?.isImposter ?? false;
@@ -136,8 +141,8 @@ export default function GamePage() {
       />
       <div className="game-header">
         <h1>Manche {round.roundNumber}</h1>
-        {phase === SpyfallPhase.DISCUSSION && round.phaseEndsAt && (
-          <Timer phaseEndsAt={round.phaseEndsAt} />
+        {phase === SpyfallPhase.DISCUSSION && deadline && (
+          <Timer deadline={deadline} sound={isHost && connected} />
         )}
       </div>
 
@@ -179,7 +184,7 @@ export default function GamePage() {
           <p className="hint">Touchez un joueur pour le marquer suspect. Visible de vous seul.</p>
           <p className="hint">
             Discutez pour démasquer l'imposteur.{' '}
-            {round.phaseEndsAt
+            {deadline
               ? "Le vote démarre à la fin du chrono, ou quand l'hôte le décide."
               : "L'hôte ouvre le vote quand la discussion est finie."}
           </p>

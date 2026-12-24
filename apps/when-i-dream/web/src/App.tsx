@@ -8,6 +8,8 @@ import { LobbyScreen } from "./components/LobbyScreen";
 import { NightScreen } from "./components/NightScreen";
 import { RoleScreen } from "./components/RoleScreen";
 import { useRoom } from "./hooks/useRoom";
+import { useNightSounds } from "./hooks/useNightSounds";
+import { unlockAudio } from "../../../frontend/src/lib/chrono";
 
 export default function App() {
   const {
@@ -32,6 +34,8 @@ export default function App() {
   } = useRoom();
 
   const isHost = room?.players.some((p) => p.id === playerId && p.isHost) ?? false;
+
+  useNightSounds(room, playerId);
 
   const screenKey = getScreenKey(room);
 
@@ -95,7 +99,8 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    // Any tap unlocks sound (required by iOS), well before the night starts.
+    <div className="app" onClickCapture={unlockAudio}>
       <div className="app__container">
         {!room && !resuming && (
           <button
