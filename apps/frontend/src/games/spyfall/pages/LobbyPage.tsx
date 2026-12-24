@@ -21,6 +21,7 @@ import TimerSetting from '../components/TimerSetting';
 import RuleSetting from '../components/RuleSetting';
 import ErrorBanner from '../components/ErrorBanner';
 import GameEndedScreen from '../components/GameEndedScreen';
+import GameTitle from '../../../hub/GameTitle';
 
 const MIN_PLAYERS = 3;
 
@@ -87,7 +88,7 @@ export default function LobbyPage() {
         visible={hostNotice}
         onDismiss={() => useGameStore.getState().setHostNotice(false)}
       />
-      <h1>🕵️ Spyfall</h1>
+      <GameTitle game="spyfall">🕵️ Spyfall</GameTitle>
       <p className="tagline">Salle d'attente</p>
 
       {sessionId && <InvitePanel gamePath="/spyfall" code={sessionId} />}

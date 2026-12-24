@@ -18,6 +18,7 @@ import ConfigForm from '../components/ConfigForm';
 import ErrorBanner from '../components/ErrorBanner';
 import GameEndedScreen from '../components/GameEndedScreen';
 import { MAX_PLAYERS, MIN_PLAYERS, canStart, defaultRoundCount } from '../lib/config';
+import GameTitle from '../../../hub/GameTitle';
 
 export default function LobbyPage() {
   const { id: sessionId } = useParams<{ id: string }>();
@@ -77,7 +78,7 @@ export default function LobbyPage() {
         visible={hostNotice}
         onDismiss={() => useGameStore.getState().setHostNotice(false)}
       />
-      <h1>👑 Rank King</h1>
+      <GameTitle game="rank-king">👑 Rank King</GameTitle>
       <p className="tagline">Salle d'attente</p>
 
       {sessionId && <InvitePanel gamePath="/rank-king" code={sessionId} />}

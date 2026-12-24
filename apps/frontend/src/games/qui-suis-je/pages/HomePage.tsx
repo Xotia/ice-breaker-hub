@@ -11,6 +11,7 @@ import {
   deckFor,
   useGameStore,
 } from "../store/gameStore";
+import GameTitle from "../../../hub/GameTitle";
 
 function Choice({
   label,
@@ -76,7 +77,7 @@ export default function HomePage() {
     <main className="page qsj">
       <BackToHubButton />
 
-      <h1>Qui suis-je ?</h1>
+      <GameTitle game="qui-suis-je">Qui suis-je ?</GameTitle>
       <p className="subtitle">
         Pose le téléphone devant toi, écran vers les autres : ils te font deviner le personnage.
       </p>

@@ -12,6 +12,7 @@ import BackToHubButton from '../../../hub/BackToHubButton';
 import AvatarPicker from '../components/AvatarPicker';
 import { AVATARS } from '../lib/avatars';
 import { useLobbyEntry } from '../../../hub/useLobbyEntry';
+import GameTitle from '../../../hub/GameTitle';
 
 const PSEUDO_MIN = 2;
 const PSEUDO_MAX = 20;
@@ -82,7 +83,7 @@ export default function HomePage() {
     <main className="page">
       <BackToHubButton />
 
-      <h1>👑 Rank King</h1>
+      <GameTitle game="rank-king">👑 Rank King</GameTitle>
       <p className="tagline">Le Roi classe les joueurs selon un thème secret : devinez-le.</p>
 
       <section className="card">

@@ -262,6 +262,10 @@ Une famille en or, **recharger la page perd la partie**.
 - [ ] E2 🟠 Un bouton désactivé se distingue d'un bouton actif.
 - [ ] E3 🟠 Quelqu'un qui ne connaît pas l'appli rejoint et joue sans aide.
 - [ ] E4 ⚪ Taille de police du téléphone réglée au maximum : rien d'inutilisable.
+- [ ] E5 🟠 Le « i » à côté du titre (accueil et salle d'attente) : les règles
+      s'ouvrent, le texte défile, « Fermer » ou un appui à côté ferment, le pseudo
+      en cours de saisie reste. Lancer la partie pendant qu'un joueur lit : il
+      suit et la fenêtre disparaît.
 
 ## F. Répétition et gel
 

@@ -12,6 +12,7 @@ import BackToHubButton from '../../../hub/BackToHubButton';
 import AvatarPicker from '../components/AvatarPicker';
 import { AVATARS } from '../lib/avatars';
 import { useLobbyEntry } from '../../../hub/useLobbyEntry';
+import GameTitle from '../../../hub/GameTitle';
 
 const PSEUDO_MIN = 2;
 const PSEUDO_MAX = 20;
@@ -82,7 +83,7 @@ export default function HomePage() {
     <main className="page bt-page">
       <BackToHubButton />
 
-      <h1>Blind Test</h1>
+      <GameTitle game="blind-test">Blind Test</GameTitle>
       <p className="tagline">Un animateur lance les extraits depuis son lecteur de musique ; le premier à buzzer répond.</p>
 
       <section className="card">

@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import BackToHubButton from "../../../hub/BackToHubButton";
 import { MAX_TEAMS, MIN_TEAMS } from "../lib/logic";
 import { TURN_SECONDS_OPTIONS, useGameStore } from "../store/gameStore";
+import GameTitle from "../../../hub/GameTitle";
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -22,7 +23,7 @@ export default function HomePage() {
     <main className="page">
       <BackToHubButton />
 
-      <h1>⏱️ Time's Up</h1>
+      <GameTitle game="times-up">⏱️ Time's Up</GameTitle>
       <p className="subtitle">
         Trois manches : description libre, un seul mot, puis mime. Les cartes trouvées à la
         première reviennent aux deux suivantes. Un seul téléphone, passé de main en main.

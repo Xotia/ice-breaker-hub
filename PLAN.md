@@ -743,3 +743,11 @@ maj: 2026-12-17
 - **Tests** : logique pure des deux règles ; e2e d'une manche en alternance.
 - **Fichiers** : `apps/frontend/src/games/famille-en-or/`,
   `e2e/famille-en-or*.spec.ts`
+
+## Note du 2026-12-24 — règles dans chaque jeu
+
+Demandé par Kévin : un bouton « i » à côté du titre, à l'accueil des neuf jeux
+visibles et dans les salles d'attente, ouvre une fenêtre avec les règles. Textes
+dans `apps/frontend/src/hub/gameRules.ts` et, pour When I Dream, dans son
+`components/GameRules.tsx` ; à relire quand une règle change. Faux-Culte non
+touché. Tests : `e2e/regles.spec.ts` ; manuel : E5.

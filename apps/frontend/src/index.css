@@ -1123,6 +1123,95 @@ input[type="range"] {
   color: var(--text-muted);
 }
 
+/* Titre d'un jeu et bouton « i » des règles. */
+.game-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.game-title h1 {
+  min-width: 0;
+}
+/* Sur les petits écrans, « Une famille en or » tient sur une ligne avec le bouton. */
+@media (max-width: 359px) {
+  .game-title h1 {
+    font-size: 1.6rem;
+  }
+}
+.rules-button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #64748b;
+  border-radius: 50%;
+  background: var(--bg2);
+  color: var(--text);
+  font: italic 700 1.4rem/1 Georgia, serif;
+  cursor: pointer;
+}
+.rules-button:focus-visible,
+.rules-dialog :focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+.rules-dialog {
+  /* Voir .confirm-dialog : recentrer malgré le `margin: 0` global. */
+  margin: auto;
+  width: min(92vw, 460px);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid #64748b;
+  border-radius: var(--radius);
+  background: var(--bg2);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: 1rem;
+  text-align: left;
+  overflow: hidden;
+}
+/* Seulement ouverte : un `display` sans condition la montrerait fermée. */
+.rules-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.rules-dialog::backdrop {
+  background: rgba(15, 17, 23, 0.8);
+}
+.rules-dialog .rules-title {
+  padding: 16px 20px 8px;
+  color: var(--text);
+  font-size: 1.3rem;
+}
+.rules-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px 12px;
+}
+.rules-body h3 {
+  margin: 12px 0 4px;
+  color: var(--gold);
+  font-size: 1rem;
+}
+.rules-body p {
+  color: var(--text);
+}
+.rules-body ol,
+.rules-body ul {
+  padding-left: 20px;
+}
+.rules-body li + li {
+  margin-top: 6px;
+}
+.rules-footer {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 20px;
+  border-top: 1px solid var(--bg3);
+}
+
 .confirm-dialog {
   /* Le `margin: 0` global annulerait le centrage natif de <dialog>. */
   margin: auto;

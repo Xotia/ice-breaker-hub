@@ -6,6 +6,7 @@ import PlayerAvatar from "../../../components/shared/PlayerAvatar";
 import BackToHubButton from "../../../hub/BackToHubButton";
 import { APPROX_PERCENT } from "../config/scoring";
 import { useGameStore, type TeamId } from "../store/gameStore";
+import GameTitle from "../../../hub/GameTitle";
 
 const COLORS = [
   { value: "#e74c3c", name: "Rouge" },
@@ -76,7 +77,7 @@ export default function HomePage() {
     <main className="page">
       <BackToHubButton />
 
-      <h1>🎯 Tout Pile</h1>
+      <GameTitle game="tout-pile">🎯 Tout Pile</GameTitle>
       <p className="subtitle">
         Une équipe donne un nombre, l'autre devine si la vraie réponse est plus, moins, ou pile —
         sur un seul écran, passé de main en main.

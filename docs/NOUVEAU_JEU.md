@@ -379,6 +379,7 @@ export class AppModule {}
 | Carte sur le hub               | `hub/HubPage.tsx`                                   | Ajouter une entrée dans `GAMES`               |
 | Routes                         | `App.tsx`                                           | Ajouter les routes préfixées `/mon-jeu`       |
 | Retour au choix des jeux       | page d'entrée du jeu                                | `<BackToHubButton />` au-dessus du titre      |
+| Règles (bouton « i »)          | `hub/gameRules.ts`, `hub/GameTitle.tsx`             | Fournir le texte des règles ; titre en `<GameTitle>` (accueil et salle d'attente) |
 | Câblage backend                | `app.module.ts`                                     | Ajouter entités + `MonJeuModule`              |
 
 Aucun fichier de Faux-Culte ni du socle partagé (`auth/`, `AuthContext`,

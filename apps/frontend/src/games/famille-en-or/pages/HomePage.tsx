@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import BackToHubButton from "../../../hub/BackToHubButton";
 import { MAX_ROUNDS, type Rule } from "../lib/logic";
 import { useGameStore } from "../store/gameStore";
+import GameTitle from "../../../hub/GameTitle";
 
 const RULES: { id: Rule; label: string; text: string }[] = [
   {
@@ -32,7 +33,7 @@ export default function HomePage() {
     <main className="page feo">
       <BackToHubButton />
 
-      <h1>Une famille en or</h1>
+      <GameTitle game="famille-en-or">Une famille en or</GameTitle>
       <p className="subtitle">
         Deux équipes, un animateur qui garde cet appareil et révèle les réponses.
       </p>

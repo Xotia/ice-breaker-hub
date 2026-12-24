@@ -40,10 +40,18 @@ body {
   max-width: 480px;
 }
 
+.app__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
 .app__title {
   font-size: 1.5rem;
   text-align: center;
-  margin: 1.5rem 0 0.5rem;
+  margin: 0;
 }
 
 .connection-status {
@@ -627,7 +635,7 @@ body {
   stroke-linejoin: round;
 }
 
-.exit-door + .app__title {
+.exit-door + .app__title-row {
   margin-top: 0;
 }
 
@@ -649,6 +657,83 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
+}
+
+.rules-button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #64748b;
+  border-radius: 50%;
+  background-color: #1e293b;
+  color: #f8fafc;
+  font: italic 700 1.4rem/1 Georgia, serif;
+  cursor: pointer;
+}
+
+.rules-dialog {
+  margin: auto;
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #64748b;
+  border-radius: 0.75rem;
+  background-color: #1e293b;
+  color: #f8fafc;
+}
+
+/* Seulement ouverte : un `display` sans condition la montrerait fermée. */
+.rules-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.rules-dialog::backdrop {
+  background: rgb(2 6 23 / 75%);
+}
+
+.rules-dialog__title {
+  margin: 0;
+  padding: 1rem 1.25rem 0.5rem;
+  font-size: 1.3rem;
+}
+
+.rules-dialog__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 1.25rem 0.75rem;
+  line-height: 1.5;
+}
+
+.rules-dialog__body h3 {
+  margin: 0.75rem 0 0.25rem;
+  color: #a5b4fc;
+  font-size: 1rem;
+}
+
+.rules-dialog__body p {
+  margin: 0;
+}
+
+.rules-dialog__body ol,
+.rules-dialog__body ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.rules-dialog__body li + li {
+  margin-top: 0.4rem;
+}
+
+.rules-dialog__footer {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid #334155;
 }
 
 .night__actions {

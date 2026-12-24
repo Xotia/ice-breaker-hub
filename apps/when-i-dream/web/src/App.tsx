@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { DayScreen } from "./components/DayScreen";
 import { ExitDoor } from "./components/ExitDoor";
 import { GameOverScreen } from "./components/GameOverScreen";
+import { GameRules } from "./components/GameRules";
 import { HomeScreen } from "./components/HomeScreen";
 import { LobbyScreen } from "./components/LobbyScreen";
 import { NightScreen } from "./components/NightScreen";
@@ -106,7 +107,11 @@ export default function App() {
           </button>
         )}
         {room && <ExitDoor onQuit={leaveRoom} />}
-        <h1 className="app__title">When I Dream</h1>
+        {/* Règles sur l'accueil et en salle d'attente : la fenêtre disparaît au lancement. */}
+        <div className="app__title-row">
+          <h1 className="app__title">When I Dream</h1>
+          {(room ? room.status === "lobby" : !resuming) && <GameRules />}
+        </div>
 
         {/* Keying on the screen identity remounts this wrapper on every screen switch, which
             re-triggers the `.screen-transition` entrance animation defined in index.css. */}

@@ -18,6 +18,7 @@ import PlayerList from '../components/PlayerList';
 import ErrorBanner from '../components/ErrorBanner';
 import GameEndedScreen from '../components/GameEndedScreen';
 import { MAX_PEOPLE, MIN_PEOPLE, canStart } from '../lib/config';
+import GameTitle from '../../../hub/GameTitle';
 
 export default function LobbyPage() {
   const { id: sessionId } = useParams<{ id: string }>();
@@ -89,7 +90,7 @@ export default function LobbyPage() {
         visible={animatorNotice}
         onDismiss={() => useGameStore.getState().setAnimatorNotice(false)}
       />
-      <h1>Blind Test</h1>
+      <GameTitle game="blind-test">Blind Test</GameTitle>
       <p className="tagline">Salle d'attente</p>
 
       {sessionId && <InvitePanel gamePath="/blind-test" code={sessionId} />}

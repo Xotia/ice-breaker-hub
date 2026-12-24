@@ -12,6 +12,7 @@ import BackToHubButton from '../../../hub/BackToHubButton';
 import AvatarPicker from '../components/AvatarPicker';
 import { AVATARS } from '../lib/avatars';
 import { useLobbyEntry } from '../../../hub/useLobbyEntry';
+import GameTitle from '../../../hub/GameTitle';
 
 const PSEUDO_MIN = 2;
 const PSEUDO_MAX = 20;
@@ -82,7 +83,7 @@ export default function HomePage() {
     <main className="page">
       <BackToHubButton />
 
-      <h1>🕵️ Spyfall</h1>
+      <GameTitle game="spyfall">🕵️ Spyfall</GameTitle>
       <p className="tagline">Démasquez l'imposteur… ou passez inaperçu.</p>
 
       <section className="card">

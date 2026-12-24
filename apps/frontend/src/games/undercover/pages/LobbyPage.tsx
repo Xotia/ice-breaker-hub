@@ -22,6 +22,7 @@ import ConfigForm from '../components/ConfigForm';
 import { isConfigValid } from '../lib/config';
 import ErrorBanner from '../components/ErrorBanner';
 import GameEndedScreen from '../components/GameEndedScreen';
+import GameTitle from '../../../hub/GameTitle';
 
 export default function LobbyPage() {
   const { id: sessionId } = useParams<{ id: string }>();
@@ -85,7 +86,7 @@ export default function LobbyPage() {
         visible={hostNotice}
         onDismiss={() => useGameStore.getState().setHostNotice(false)}
       />
-      <h1>🕵️ Undercover</h1>
+      <GameTitle game="undercover">🕵️ Undercover</GameTitle>
       <p className="tagline">Salle d'attente</p>
 
       {sessionId && <InvitePanel gamePath="/undercover" code={sessionId} />}
