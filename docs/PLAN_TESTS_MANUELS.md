@@ -109,6 +109,15 @@ distance ». Tout le monde passe par le lien public.
 - [ ] A23 🟠 Les 20 questions d'Une famille en or, leurs réponses et l'ordre des
       points (`apps/frontend/src/games/famille-en-or/data/questions.ts`).
 
+### Devine tête, seul
+
+- [ ] A27 🔴 Sur le Wi-Fi (`http`), iPhone et Android : la salle d'attente prévient
+      que le téléphone peut se mettre en veille. Par le lien public (`https`),
+      aucun avertissement et l'écran reste allumé 3 minutes sans y toucher.
+- [ ] A28 🟠 Relire les noms de
+      `apps/backend/src/games/devine-tete/data/devine-tete-names.ts` : connus de
+      vos invités, aucun déplacé.
+
 ## B. À deux ou trois personnes
 
 ### Qui suis-je ?
@@ -241,6 +250,17 @@ distance ». Tout le monde passe par le lien public.
 - [ ] C17 🟠 When I Dream, fin de manche : sans défiler, la barre du bas montre
       « Manche suivante » chez l'hôte et « En attente de … » chez les autres ; sur
       iPhone, elle reste au-dessus de la barre d'accueil.
+
+### Devine tête (3 joueurs ou plus, de préférence 8)
+
+- [ ] C17 🔴 Une manche entière : le décompte de 5 s laisse le temps de poser le
+      téléphone ; chaque nom se lit d'en face ; « J'ai trouvé » demande une
+      confirmation ; le classement suit l'ordre d'arrivée, et les points (autant
+      que de joueurs pour le premier) s'additionnent à la manche suivante.
+- [ ] C18 🔴 En pleine manche, verrouiller un téléphone 30 s puis le rallumer, en
+      recharger un autre : même nom. Un joueur quitte : la manche se finit sans lui.
+- [ ] C19 🟠 L'hôte coche « On rejoue après un oui » : les autres le lisent en salle
+      d'attente. « Terminer la manche » : qui n'a pas trouvé marque 0.
 
 ## D. Incidents, pendant les parties B et C
 

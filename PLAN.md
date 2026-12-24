@@ -750,6 +750,40 @@ maj: 2026-12-17
 - **Fichiers** : `apps/frontend/src/games/famille-en-or/`,
   `e2e/famille-en-or*.spec.ts`
 
+## Étape 23 — Devine tête
+
+- **Statut** : en cours (24/12) : code et tests écrits ; reste la partie manuelle
+  de Kévin (A27 et A28, C17 à C19). Compte rendu :
+  `docs/rapports/2026-12-24-etape-23.md`
+- **Échéance** : 27 décembre (plus aucun nouveau jeu après)
+- **Exigences** : E1, E2, E3, E17, E28, E32
+- **Prérequis** : étape 20 terminée
+- **Livrable** : carte « Devine tête » à l'accueil ; salle d'attente avec code et QR
+  code ; réglages de l'hôte (catégories, « On rejoue après un oui ») visibles de
+  tous ; manche (décompte de 5 s pour poser le téléphone, nom en grand, « J'ai
+  trouvé » avec confirmation) ; classement de la manche et cumul ; porte, « i »,
+  « Fin de la partie ».
+  - Le serveur fait autorité et garde la manche en base : rechargement et
+    verrouillage rendent le même nom. Chaque téléphone ne reçoit que le sien avant
+    le classement.
+  - Au moins 2 joueurs pour lancer. Un joueur arrivé en cours de manche joue à la
+    suivante. Un joueur coupé (non parti) bloque la manche : l'hôte la termine.
+  - Un nom ne revient pas dans la partie avant que les catégories cochées soient
+    épuisées.
+  - Veille de l'écran : `navigator.wakeLock` n'existe qu'en `https` (ou
+    `localhost`) ; sur le Wi-Fi en `http`, les joueurs sont prévenus (voir E18).
+- **Tests** : logique de la manche (distribution, ordre d'arrivée, points, départs,
+  fin par l'hôte) ; e2e d'une partie à 3 (réglages, rechargement, deux manches,
+  départ) ; porte, règles, retour à l'accueil, code d'un autre jeu, accessibilité.
+  Manuel (Kévin) : une partie avec de vrais téléphones.
+- **Fichiers** : `docs/NOUVEAU_JEU.md`, `apps/backend/src/games/devine-tete/`,
+  `apps/frontend/src/games/devine-tete/`, `e2e/devine-tete.spec.ts`
+
+## Plus tard — Devine tête à distance
+
+Non planifié, hors de l'étape 23 (noté le 2026-12-24) : un mode à distance où
+chacun voit sur son écran les noms des autres, mais pas le sien.
+
 ## Note du 2026-12-24 — règles dans chaque jeu
 
 Demandé par Kévin : un bouton « i » à côté du titre, à l'accueil des neuf jeux

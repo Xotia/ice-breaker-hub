@@ -55,7 +55,7 @@ async function ouvrirEtAuditer(page: Page, message: string): Promise<void> {
   expect(violations.map((v) => v.id)).toEqual([]);
 }
 
-for (const jeu of ["spyfall", "undercover", "rank-king", "blind-test"] as const) {
+for (const jeu of ["spyfall", "undercover", "rank-king", "blind-test", "devine-tete"] as const) {
   test(`${jeu} : la porte en salle d'attente, au chargement et en partie`, async ({ browser }) => {
     const compteur = jeu === "blind-test" ? "Présents" : "Joueurs";
     const pseudos = ["Ana", "Ben", "Chloe", "Dan", "Eli"];

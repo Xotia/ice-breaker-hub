@@ -149,6 +149,24 @@ export const GAME_RULES = {
       "Après la dernière manche (5 par défaut, de 1 à 20), le plus de points gagne, égalité possible.",
     ],
   },
+  "devine-tete": {
+    title: "Devine tête",
+    goal: "Devinez le nom affiché sur votre propre téléphone, que les autres voient et pas vous.",
+    setup: "Au moins 2 joueurs dans la même pièce, un téléphone chacun.",
+    steps: [
+      "L'hôte choisit les catégories : personnes célèbres, personnages de fiction, objets, animaux.",
+      "Au lancement, posez votre téléphone devant vous, écran vers les autres, sans le regarder : votre nom s'affiche après 5 secondes.",
+      "Chacun son tour, posez une question à voix haute. Les autres répondent seulement par oui ou non. L'appli n'indique pas à qui c'est.",
+      "Si l'hôte a activé « On rejoue après un oui », un « oui » vous laisse poser une autre question ; sinon la main passe.",
+      "Quand les autres confirment que vous avez trouvé, retournez votre téléphone et touchez « J'ai trouvé ».",
+      "La manche finit quand tout le monde a trouvé, ou quand l'hôte la termine.",
+    ],
+    scoring: [
+      "Le premier à trouver marque autant de points qu'il y avait de joueurs au début de la manche, le suivant un de moins, et ainsi de suite.",
+      "Qui n'a pas trouvé quand l'hôte termine la manche ne marque rien.",
+      "Les points s'additionnent d'une manche à l'autre.",
+    ],
+  },
 } satisfies Record<string, GameRulesText>;
 
 export type RulesGameId = keyof typeof GAME_RULES;

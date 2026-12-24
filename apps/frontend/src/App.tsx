@@ -32,6 +32,9 @@ import QuiSuisJeResultsPage from "./games/qui-suis-je/pages/ResultsPage";
 import FamilleEnOrHomePage from "./games/famille-en-or/pages/HomePage";
 import FamilleEnOrGamePage from "./games/famille-en-or/pages/GamePage";
 import FamilleEnOrResultsPage from "./games/famille-en-or/pages/ResultsPage";
+import DevineTeteHomePage from "./games/devine-tete/pages/HomePage";
+import DevineTeteLobbyPage from "./games/devine-tete/pages/LobbyPage";
+import DevineTeteGamePage from "./games/devine-tete/pages/GamePage";
 import "./index.css";
 
 export default function App() {
@@ -106,6 +109,15 @@ export default function App() {
         <Route
           path="/famille-en-or/results"
           element={<FamilleEnOrResultsPage />}
+        />
+        <Route path="/devine-tete" element={<DevineTeteHomePage />} />
+        <Route
+          path="/devine-tete/session/:id/lobby"
+          element={<DevineTeteLobbyPage />}
+        />
+        <Route
+          path="/devine-tete/session/:id/game"
+          element={<DevineTeteGamePage />}
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

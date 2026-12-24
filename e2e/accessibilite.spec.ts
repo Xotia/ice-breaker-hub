@@ -69,7 +69,7 @@ function contraste(locator: Locator): Promise<number> {
   });
 }
 
-test("Accueil : neuf jeux avec leur règle, Faux-Culte masqué", async ({ page }) => {
+test("Accueil : dix jeux avec leur règle, Faux-Culte masqué", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".game-card:not(.disabled) .game-card-title")).toHaveText([
     "Spyfall",
@@ -79,6 +79,7 @@ test("Accueil : neuf jeux avec leur règle, Faux-Culte masqué", async ({ page }
     "Tout Pile",
     "Time's Up",
     "Qui suis-je ?",
+    "Devine tête",
     "Une famille en or",
     "When I Dream",
   ]);

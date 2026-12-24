@@ -10,6 +10,7 @@ const TITRES = {
   undercover: "🕵️ Undercover",
   "rank-king": "👑 Rank King",
   "blind-test": "Blind Test",
+  "devine-tete": "Devine tête",
 } as const;
 
 const titre = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
@@ -27,6 +28,7 @@ const COUPLES = [
   { jeu: "spyfall", depuis: "undercover", lancer: "Lancer la partie" },
   { jeu: "undercover", depuis: "spyfall", lancer: "Lancer la partie" },
   { jeu: "rank-king", depuis: "blind-test", lancer: "Lancer la partie" },
+  { jeu: "devine-tete", depuis: "spyfall", lancer: "Lancer la partie" },
 ] as const;
 
 for (const { jeu, depuis, lancer } of COUPLES) {
@@ -48,7 +50,7 @@ for (const { jeu, depuis, lancer } of COUPLES) {
 }
 
 test("chaque salle d'attente porte le nom de son jeu", async ({ browser }) => {
-  for (const jeu of ["spyfall", "undercover", "rank-king", "blind-test"] as const) {
+  for (const jeu of ["spyfall", "undercover", "rank-king", "blind-test", "devine-tete"] as const) {
     const [hote] = await openLobby(browser, jeu, ["Ana"], jeu === "blind-test" ? "Présents" : "Joueurs");
     await expect(titre(hote, TITRES[jeu])).toBeVisible();
     await expect(hote.getByText("Salle d'attente", { exact: true })).toBeVisible();
