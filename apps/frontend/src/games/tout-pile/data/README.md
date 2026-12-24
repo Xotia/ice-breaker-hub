@@ -80,12 +80,8 @@ Exemples réels (repris de `questions.json`), avec le texte généré résultant
 ```
 → *"Quelle est l'année de début de construction du château de Versailles sous Louis XIV ?"*
 
-Note : l'idée initiale d'une question "record d'alcoolémie" a volontairement été remplacée par la
-question q15 sur le record d'adjudication d'un tableau aux enchères. Les "records" d'alcoolémie qui
-circulent en ligne sont très souvent invérifiables ou relèvent de la légende urbaine médicale — et
-tout l'intérêt du champ `source` est justement de garder des faits vérifiables. Si vous tenez à
-cette question précise, ajoutez-la vous-même une fois que vous avez une source médicale fiable et
-citable pour l'appuyer.
+Note : la question q76 (alcoolémie d'un Polonais en 2013) porte sur un cas rapporté par la presse,
+pas sur un record homologué : ne la reformulez pas en « record du monde ».
 
 ## Exacte ou à 5 % près
 

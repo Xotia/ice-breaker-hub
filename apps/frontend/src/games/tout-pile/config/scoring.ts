@@ -59,8 +59,15 @@ export function precisionLabel(question: Pick<Question, "exact">): string {
   return question.exact ? "Réponse exacte" : `À ${APPROX_PERCENT} % près`;
 }
 
-/** Bornes du « pile », arrondies pour l'affichage à la révélation. */
+/**
+ * Bornes du « pile », arrondies vers l'intérieur pour l'affichage à la
+ * révélation : à l'unité, ou au centième si la réponse a des décimales.
+ */
 export function pileRange(question: Pick<Question, "answer" | "exact">): [number, number] {
   const tolerance = toleranceFor(question);
-  return [Math.ceil(question.answer - tolerance), Math.floor(question.answer + tolerance)];
+  const scale = Number.isInteger(question.answer) ? 1 : 100;
+  return [
+    Math.ceil((question.answer - tolerance) * scale) / scale,
+    Math.floor((question.answer + tolerance) * scale) / scale,
+  ];
 }

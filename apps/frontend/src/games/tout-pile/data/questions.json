@@ -99,7 +99,7 @@
     "id": "q13",
     "type": "Taille",
     "sujet": "de la Dune du Pilat, en mètres",
-    "answer": 110,
+    "answer": 102,
     "exact": false,
     "category": "geographie",
     "source": "https://fr.wikipedia.org/wiki/Dune_du_Pilat"
@@ -500,5 +500,149 @@
     "exact": true,
     "category": "politique",
     "source": "https://fr.wikipedia.org/wiki/Assembl%C3%A9e_nationale_(France)"
+  },
+  {
+    "id": "q63",
+    "text": "Selon l'estimation haute souvent citée, combien de millions de rats vivraient à Paris ?",
+    "answer": 6,
+    "exact": false,
+    "category": "animaux",
+    "source": "https://www.pariszigzag.fr/insolite/histoire-insolite-paris/nombre-rats-paris/"
+  },
+  {
+    "id": "q64",
+    "text": "Aux Jeux olympiques, à combien de mètres se trouve la cible au tir à l'arc ?",
+    "answer": 70,
+    "exact": true,
+    "category": "sport",
+    "source": "https://olympics.com/en/news/archery-olympics-rules-disciplines-equipment-categories-bow-arrow"
+  },
+  {
+    "id": "q65",
+    "text": "À quelle vitesse, en km/h, a été flashée la Bentley qui détient le record d'excès de vitesse en Suisse (2011) ?",
+    "answer": 324,
+    "exact": false,
+    "category": "records",
+    "source": "https://www.20min.ch/story/mit-324-km-h-auf-der-a1-nun-vor-gericht-132376104148"
+  },
+  {
+    "id": "q66",
+    "text": "À son record de 2008, combien d'habitants comptait le Japon ?",
+    "answer": 128100000,
+    "exact": false,
+    "category": "geographie",
+    "source": "https://www.nippon.com/fr/japan-data/h01664/"
+  },
+  {
+    "id": "q67",
+    "text": "Combien d'étoiles forment la « Grande Casserole », dans la constellation de la Grande Ourse ?",
+    "answer": 7,
+    "exact": true,
+    "category": "sciences",
+    "source": "https://fr.vikidia.org/wiki/Grande_Ourse"
+  },
+  {
+    "id": "q68",
+    "text": "Au recensement de 2020, combien de personnes aux États-Unis se sont déclarées amérindiennes ou autochtones d'Alaska, seules ou avec une autre origine ?",
+    "answer": 9700000,
+    "exact": false,
+    "category": "geographie",
+    "source": "https://www.census.gov/library/stories/2023/10/2020-census-dhc-a-aian-population.html"
+  },
+  {
+    "id": "q69",
+    "text": "Quelle est la surface, en m², du plus grand magasin IKEA du monde, ouvert à Manille en 2021 ?",
+    "answer": 65000,
+    "exact": false,
+    "category": "records",
+    "source": "https://en.wikipedia.org/wiki/IKEA"
+  },
+  {
+    "id": "q70",
+    "text": "En France continentale, combien de kilomètres à vol d'oiseau séparent la commune la plus au nord (Bray-Dunes) de la plus au sud (Lamanère) ?",
+    "answer": 970,
+    "exact": false,
+    "category": "geographie",
+    "source": "https://www.techno-science.net/fr/definitions/liste-de-points-extremes-de-la-france"
+  },
+  {
+    "id": "q71",
+    "text": "Combien de litres de bière un Français boit-il en moyenne par an ?",
+    "answer": 33,
+    "exact": false,
+    "category": "gastronomie",
+    "source": "https://www.xerfi.com/blog/Fermetures-en-cascade-dans-l-industrie-de-la-biere-en-France_1843"
+  },
+  {
+    "id": "q72",
+    "text": "Quel est le record de la course « La Verticale de la tour Eiffel », du sol au sommet par les escaliers, en secondes ?",
+    "answer": 468,
+    "exact": false,
+    "category": "sport",
+    "source": "https://towerrunninguk.com/2019/03/18/la-verticale-de-la-tour-eiffel-2019-results/"
+  },
+  {
+    "id": "q73",
+    "text": "Quelle est la profondeur maximale du lac Léman, en mètres ?",
+    "answer": 310,
+    "exact": false,
+    "category": "geographie",
+    "source": "https://www.larousse.fr/encyclopedie/riviere-lac/wd/129386"
+  },
+  {
+    "id": "q74",
+    "text": "Combien de minutes durait habituellement un vol Paris–New York en Concorde ?",
+    "answer": 210,
+    "exact": false,
+    "category": "technologie",
+    "source": "https://corporate.airfrance.com/fr/actualites/concorde-se-pose-new-york"
+  },
+  {
+    "id": "q75",
+    "text": "En 2020, combien de litres de vin ont été consommés en France par habitant de 15 ans et plus ?",
+    "answer": 46,
+    "exact": false,
+    "category": "gastronomie",
+    "source": "https://www.forbes.com/sites/karlsson/2021/12/31/wine-consumption-in-the-world-2020-in-decline-a-detailed-look/"
+  },
+  {
+    "id": "q76",
+    "text": "En 2013, un Polonais a survécu à une alcoolémie exceptionnelle. Combien de grammes d'alcool par litre de sang avait-il ?",
+    "answer": 13.74,
+    "exact": false,
+    "category": "records",
+    "source": "https://www.20min.ch/fr/story/ivre-il-survit-a-un-taux-de-13-74-d-alcool-516363774343"
+  },
+  {
+    "id": "q77",
+    "text": "Quelle est la longueur de l'Amazone, en kilomètres, selon la mesure la plus longue (source de l'Apurímac) ?",
+    "answer": 7025,
+    "exact": false,
+    "category": "geographie",
+    "source": "https://areq.net/lang/fr/Amazone_(fleuve).html"
+  },
+  {
+    "id": "q78",
+    "text": "En 2020, combien de lettres le Père Noël a-t-il reçues via La Poste ?",
+    "answer": 1250000,
+    "exact": false,
+    "category": "divers",
+    "source": "https://www.jechange.fr/telecom/internet/news/lettres-pere-noel-1-million-enfants-la-poste-repond-gratuitement-1962-sans-timbre"
+  },
+  {
+    "id": "q79",
+    "text": "Combien de bébés sont nés en France en 2021 ?",
+    "answer": 742000,
+    "exact": false,
+    "category": "geographie",
+    "source": "https://www.insee.fr/fr/statistiques/6524912"
+  },
+  {
+    "id": "q80",
+    "text": "Combien de ponts traversent la Seine à Paris ?",
+    "answer": 37,
+    "exact": true,
+    "category": "monuments",
+    "source": "https://www.paris.fr/pages/paris-et-ses-ponts-toute-une-histoire-7466"
   }
 ]
