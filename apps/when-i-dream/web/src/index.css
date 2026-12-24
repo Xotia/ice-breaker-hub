@@ -918,3 +918,50 @@ body {
   outline: 3px solid #818cf8;
   outline-offset: 2px;
 }
+
+/* Fin de manche : la barre du bas, toujours à l'écran. `sticky` en fin de page : elle
+   couvre le contenu en défilant, jamais la dernière ligne une fois en bas. La page est
+   étirée pour qu'elle reste en bas même quand le contenu est court. */
+.app:has(.day-bar) {
+  padding-bottom: 0;
+}
+
+.app:has(.day-bar) .app__container,
+.app:has(.day-bar) .screen-transition,
+.app:has(.day-bar) .day {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+
+.app:has(.day-bar) .day {
+  padding-bottom: 0;
+}
+
+.day-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: auto -1rem 0;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  border-top: 1px solid #64748b;
+  background-color: #1e293b;
+  text-align: center;
+}
+
+.day-bar__text {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.day-bar__text:empty {
+  display: none;
+}
+
+/* Un élément atteint au clavier ne se cache pas derrière la barre. */
+html:has(.day-bar) {
+  scroll-padding-bottom: 9rem;
+}

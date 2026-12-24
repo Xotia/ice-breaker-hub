@@ -238,6 +238,9 @@ distance ». Tout le monde passe par le lien public.
 - [ ] C16 🟠 When I Dream, salle d'attente : l'hôte choisit 1 min 30, les autres
       lisent « Durée de la nuit : 1 min 30 » ; le sablier démarre à 1:30, et
       « Rejouer » garde ce réglage.
+- [ ] C17 🟠 When I Dream, fin de manche : sans défiler, la barre du bas montre
+      « Manche suivante » chez l'hôte et « En attente de … » chez les autres ; sur
+      iPhone, elle reste au-dessus de la barre d'accueil.
 
 ## D. Incidents, pendant les parties B et C
 

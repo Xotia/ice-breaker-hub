@@ -13,19 +13,23 @@ function surveillerErreurs(pages: Page[], erreurs: string[]): void {
 }
 
 /** Le premier joueur crée depuis la carte du hub, les autres rejoignent par le code. */
-async function ouvrirSalon(browser: Browser, erreurs: string[]): Promise<Page[]> {
+async function ouvrirSalon(
+  browser: Browser,
+  erreurs: string[],
+  pseudos: string[] = PSEUDOS,
+): Promise<Page[]> {
   const host = await openPhone(browser, "/");
   surveillerErreurs([host], erreurs);
   await host.getByRole("button", { name: /When I Dream/ }).click();
   await expect(host).toHaveURL(/\/when-i-dream\/$/);
-  await host.getByTestId("home-name-input").fill(PSEUDOS[0]);
+  await host.getByTestId("home-name-input").fill(pseudos[0]!);
   await host.getByTestId("home-create-button").click();
   await expect(host.getByTestId("lobby-code")).toBeVisible();
   const code = (await host.getByTestId("lobby-code").textContent())?.trim() ?? "";
   expect(code).toMatch(/^[A-Z0-9]{5}$/);
 
   const pages = [host];
-  for (const [rang, pseudo] of PSEUDOS.slice(1).entries()) {
+  for (const [rang, pseudo] of pseudos.slice(1).entries()) {
     // Le premier invité tape le code, les suivants arrivent par le lien d'invitation.
     const parLien = rang > 0;
     const page = await openPhone(browser, parLien ? `/when-i-dream/?code=${code}` : "/when-i-dream/");
@@ -42,7 +46,7 @@ async function ouvrirSalon(browser: Browser, erreurs: string[]): Promise<Page[]>
     pages.push(page);
   }
   for (const page of pages) {
-    await expect(page.getByTestId("lobby-player")).toHaveCount(PSEUDOS.length);
+    await expect(page.getByTestId("lobby-player")).toHaveCount(pseudos.length);
   }
   return pages;
 }
@@ -61,7 +65,7 @@ interface Table {
 }
 
 /** L'hôte lance, tout le monde est prêt. */
-async function lancerJusqueALaNuit(pages: Page[]): Promise<Table> {
+async function lancerJusqueALaNuit(pages: Page[], pseudos: string[] = PSEUDOS): Promise<Table> {
   await pages[0].getByTestId("lobby-start-button").click();
   for (const page of pages) {
     await expect(page.getByTestId("role-badge")).toBeVisible();
@@ -72,7 +76,7 @@ async function lancerJusqueALaNuit(pages: Page[]): Promise<Table> {
   const rang = roles.indexOf("dreamer");
   if (rang < 0) throw new Error("Aucun rêveur parmi les joueurs.");
   const [reveur, suivant, troisieme, quatrieme] = pages.map((_, i) => pages[(rang + i) % pages.length]!);
-  const nom = (page: Page) => PSEUDOS[pages.indexOf(page)]!;
+  const nom = (page: Page) => pseudos[pages.indexOf(page)]!;
   await expect(suivant!.getByTestId("role-arbiter")).toContainText("Tu es l'arbitre pour toute la nuit");
   await expect(troisieme!.getByTestId("role-arbiter")).toContainText(`Arbitre de la nuit : ${nom(suivant!)}`);
   for (const page of pages) {
@@ -448,5 +452,86 @@ test("When I Dream : « Rejouer » à trois après un départ explique pourquoi,
   await host.getByRole("button", { name: "Rejouer" }).click();
   await expect(host.getByRole("alert")).toContainText("Il faut entre 4 et 10 joueurs pour rejouer (actuellement 3)");
   await quitter(host);
+  expect(erreurs, erreurs.join("\n")).toEqual([]);
+});
+
+// Fin de manche : la barre du bas, sans défiler.
+const PETIT = { width: 320, height: 568 };
+const NOMS_LONGS = ["Maximilienne-Aurelie", "Barthelemy-Alexandre", "Chloe", "Dan"];
+
+test("When I Dream : « Valider le récit » est à l'écran de l'arbitre sans défiler", async ({
+  browser,
+}) => {
+  const erreurs: string[] = [];
+  const pages = await ouvrirSalon(browser, erreurs);
+  for (const page of pages) await page.setViewportSize(PETIT);
+  const { suivant } = await lancerJusqueALaNuit(pages);
+  // Trois mots trouvés : la liste à cocher pousse le bas de page hors de l'écran.
+  for (let i = 0; i < 3; i++) await suivant.getByTestId("night-mark-found-button").click();
+  const valider = suivant.getByTestId("day-submit-recount-button");
+  await expect(valider).toBeVisible({ timeout: 30_000 });
+  await suivant.evaluate(() => window.scrollTo(0, 0));
+  await expect(valider).toBeInViewport({ ratio: 1 });
+  await valider.click();
+  await expect(suivant.getByTestId("day-scores-section")).toBeVisible();
+  expect(erreurs, erreurs.join("\n")).toEqual([]);
+});
+
+test("When I Dream : aux scores, chacun sait qui lance la manche suivante, même après un changement d'hôte", async ({
+  browser,
+}) => {
+  const erreurs: string[] = [];
+  const pages = await ouvrirSalon(browser, erreurs, NOMS_LONGS);
+  const [hote, ...autres] = pages as [Page, Page, Page, Page];
+  await hote.setViewportSize(PETIT);
+  await autres[0].setViewportSize(PETIT);
+  const { suivant } = await lancerJusqueALaNuit(pages, NOMS_LONGS);
+  await expect(suivant.getByTestId("day-submit-recount-button")).toBeVisible({ timeout: 30_000 });
+  // Le bouton arrive inactif : pas d'appui involontaire.
+  await hote.evaluate(() => {
+    new MutationObserver((_, observateur) => {
+      const bouton = document.querySelector<HTMLButtonElement>('[data-testid="day-next-round-button"]');
+      if (!bouton) return;
+      document.body.dataset.inactifAuDepart = String(bouton.disabled);
+      observateur.disconnect();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await suivant.getByTestId("day-submit-recount-button").click();
+
+  const bouton = hote.getByTestId("day-next-round-button");
+  for (const taille of [PETIT, { width: 375, height: 812 }]) {
+    await hote.setViewportSize(taille);
+    await hote.evaluate(() => window.scrollTo(0, 0));
+    await expect(bouton).toBeInViewport({ ratio: 1 });
+  }
+  await expect(hote.locator("body")).toHaveAttribute("data-inactif-au-depart", "true");
+  await expect(bouton).toBeEnabled();
+  await expect(bouton).toHaveCount(1);
+  await expect(hote.getByRole("status").filter({ hasText: "À toi de lancer la suite" })).toBeInViewport();
+  for (const page of autres) {
+    await expect(page.getByTestId("day-next-round-button")).toHaveCount(0);
+    await expect(
+      page.getByRole("status").filter({ hasText: `En attente de ${NOMS_LONGS[0]} pour la manche suivante.` }),
+    ).toBeInViewport({ ratio: 1 });
+  }
+
+  // À 320 px, rien ne déborde, et le bas de page reste lisible au-dessus de la barre.
+  for (const page of [hote, autres[0]]) {
+    await page.setViewportSize(PETIT);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PETIT.width);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const historique = (await page.getByTestId("history").boundingBox())!;
+    const barre = (await page.getByTestId("day-next-bar").boundingBox())!;
+    expect(historique.y + historique.height).toBeLessThanOrEqual(barre.y);
+  }
+
+  await quitter(hote);
+  const [nouveau, ...restants] = autres;
+  await expect(nouveau.getByTestId("day-next-round-button")).toBeInViewport({ ratio: 1 });
+  for (const page of restants) {
+    await expect(page.getByTestId("day-next-bar")).toContainText(
+      `En attente de ${NOMS_LONGS[1]} pour la manche suivante.`,
+    );
+  }
   expect(erreurs, erreurs.join("\n")).toEqual([]);
 });

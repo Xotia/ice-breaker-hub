@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Room, RoundScoreBreakdown } from "@when-i-dream/shared";
+import { BarButton } from "./BarButton";
 import { JudgedHistory } from "./JudgedHistory";
 import { PlayerConnectionBadge } from "./PlayerConnectionBadge";
 import { ROLE_LABELS } from "../roleInfo";
@@ -65,6 +66,9 @@ export function DayScreen({
   const isArbiter = myId === room.arbiterId;
   const arbiterName = room.players.find((p) => p.id === room.arbiterId)?.name ?? "...";
   const foundCount = room.night?.resolvedCards.filter((card) => card.side === "fairy").length ?? 0;
+  const hostName = room.players.find((p) => p.isHost)?.name ?? "...";
+  const showScores = day.scored && Boolean(day.roundScores);
+  const showRecountButton = !day.scored && isArbiter;
 
   return (
     <div className="day" data-testid="day-screen">
@@ -128,16 +132,7 @@ export function DayScreen({
             </>
           )}
 
-          {isArbiter ? (
-            <button
-              type="button"
-              className="button button--primary"
-              onClick={onSubmitRecount}
-              data-testid="day-submit-recount-button"
-            >
-              {foundCount > 0 ? "Valider le récit" : "Continuer"}
-            </button>
-          ) : (
+          {!isArbiter && (
             <p className="day__notice">En attente de la validation de {arbiterName}.</p>
           )}
         </section>
@@ -184,22 +179,40 @@ export function DayScreen({
               </li>
             ))}
           </ul>
-
-          {isHost && (
-            <button
-              type="button"
-              className="button button--primary"
-              onClick={onNextRound}
-              data-testid="day-next-round-button"
-            >
-              Manche suivante
-            </button>
-          )}
         </section>
       )}
 
       {/* Absent from the Dreamer's state until the round is scored. */}
       {room.history && <JudgedHistory history={room.history} />}
+
+      {/* Always rendered, so that screen readers announce the text when it arrives. */}
+      <div
+        className={showScores || showRecountButton ? "day-bar" : undefined}
+        data-testid="day-next-bar"
+      >
+        <p className="day-bar__text" role="status">
+          {showScores &&
+            (isHost
+              ? "À toi de lancer la suite"
+              : `En attente de ${hostName} pour la manche suivante.`)}
+        </p>
+        {showRecountButton && (
+          <BarButton
+            key="recount"
+            label={foundCount > 0 ? "Valider le récit" : "Continuer"}
+            onClick={onSubmitRecount}
+            testId="day-submit-recount-button"
+          />
+        )}
+        {showScores && isHost && (
+          <BarButton
+            key="next"
+            label="Manche suivante"
+            onClick={onNextRound}
+            testId="day-next-round-button"
+          />
+        )}
+      </div>
     </div>
   );
 }
