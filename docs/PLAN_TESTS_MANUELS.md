@@ -163,6 +163,8 @@ distance ». Tout le monde passe par le lien public.
 
 - [x] C1 🔴 Une manche à l'oral, du premier indice aux résultats, avec au moins
       deux éliminations : après la première, mêmes mots et mêmes rôles.
+      (24/12, à revoir) La carte avec le rôle et le mot est grande, centrée, identique
+      de loin pour les trois rôles ; elle reste en haut pendant les indices et le vote.
 - [ ] C2 🟠 Vote à égalité : personne n'est éliminé, un nouveau tour commence.
 - [x] C3 🟠 Mr. White éliminé propose un mot. Tous voient « Mr. White a proposé
       « MOT » » avec le verdict, au tour suivant et dans les résultats, même
@@ -192,7 +194,8 @@ distance ». Tout le monde passe par le lien public.
 ### When I Dream (4 joueurs ou plus)
 
 - [ ] C9 🔴 Une partie à 4 ou plus, depuis l'accueil jusqu'aux scores, nuit de
-      2 minutes complète. Un seul téléphone a les trois boutons, celui du joueur
+      2 minutes complète. Le premier Rêveur est tiré au sort : en relançant ou avec
+      « Rejouer », ce n'est pas toujours l'hôte. Un seul téléphone a les trois boutons, celui du joueur
       qui suit le Rêveur, et il les garde sur tous les mots ; les autres voient son
       nom. À la manche suivante, c'est un autre. « Passer le mot » change bien de
       mot. Un double appui nerveux ne juge qu'un mot, sans gêner le rythme.

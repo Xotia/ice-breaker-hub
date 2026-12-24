@@ -127,11 +127,9 @@ export function NightScreen({
         </p>
       )}
 
-      {!night.ended && (
+      {!isArbiter && !night.ended && (
         <p className="night__turn" data-testid="night-arbiter">
-          {isArbiter
-            ? "Tu es l'arbitre pour toute la nuit : tu gardes les boutons."
-            : `Arbitre de la nuit : ${arbiter?.name ?? "..."}.`}
+          Arbitre de la nuit : {arbiter?.name ?? "..."}.
         </p>
       )}
 

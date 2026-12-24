@@ -82,14 +82,17 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 /**
- * Starts tracking a new game for this room. The Dreamer order is fixed as
- * the room's player join order — the first player to join becomes the
- * first Dreamer. This is a free choice (RULES.md leaves the first Dreamer
- * "désigné arbitrairement"); using join order avoids an extra UI step.
+ * Starts tracking a new game for this room. The Dreamer order is the room's
+ * player join order, looping, from a first Dreamer drawn at random among the
+ * players still there (`random` is only overridden by tests).
  */
-export function initGame(room: Room): void {
+export function initGame(room: Room, random: () => number = Math.random): void {
+  const ids = room.players.map((p) => p.id);
+  const present = ids.filter((id) => connectionOf(room, id) !== "left");
+  const first = present[Math.floor(random() * present.length)];
+  const start = first === undefined ? 0 : ids.indexOf(first);
   games.set(room.code, {
-    dreamerOrder: room.players.map((p) => p.id),
+    dreamerOrder: [...ids.slice(start), ...ids.slice(0, start)],
     assignments: new Map(),
     usedDreamCardIds: new Set(),
     dreamedIds: new Set(),
@@ -443,11 +446,14 @@ export function advanceRound(room: Room): Map<string, RoleAssignment> | null {
  * Resets a finished room for a rematch with the same players: scores back to zero, fresh
  * Dreamer rotation from round 1. Room membership (players/host) is untouched.
  */
-export function rematchGame(room: Room): Map<string, RoleAssignment> {
+export function rematchGame(
+  room: Room,
+  random: () => number = Math.random,
+): Map<string, RoleAssignment> {
   room.scores = {};
   room.status = "in-progress";
   room.round = 1;
-  initGame(room);
+  initGame(room, random);
   return startRound(room);
 }
 

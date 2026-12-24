@@ -143,6 +143,54 @@ function deborde(page: Page): Promise<boolean> {
   );
 }
 
+/** Même carte pour les trois rôles, le mot en plus gros, sans débordement à 320 px. */
+async function verifierCartes(pages: Page[]): Promise<void> {
+  const aspects = await Promise.all(
+    pages.map((page) =>
+      page.locator(".uc-role-compact").evaluate((carte) => {
+        const role = getComputedStyle(carte.querySelector(".uc-role-name")!);
+        const mot = getComputedStyle(carte.querySelector(".sf-main")!);
+        return {
+          hauteur: carte.getBoundingClientRect().height,
+          role: `${role.color} ${role.fontSize}`,
+          mot: `${mot.color} ${mot.fontSize}`,
+          bordure: getComputedStyle(carte).borderTopColor,
+          tailleMot: parseFloat(mot.fontSize),
+          plusGrandAilleurs: Math.max(
+            ...[...document.querySelectorAll("main *:not(.sf-main)")].map((el) =>
+              parseFloat(getComputedStyle(el).fontSize),
+            ),
+          ),
+        };
+      }),
+    ),
+  );
+  expect(aspects[0].tailleMot).toBeGreaterThanOrEqual(28);
+  for (const aspect of aspects) {
+    expect(aspect).toEqual(aspects[0]);
+    // Le titre de la page, seul, peut rivaliser.
+    expect(aspect.tailleMot).toBeGreaterThanOrEqual(aspect.plusGrandAilleurs - 2);
+  }
+
+  // Les mots les plus longs du paquet, sur le plus petit écran.
+  const [page] = pages;
+  await page.setViewportSize({ width: 320, height: 640 });
+  const carte = page.locator(".uc-role-compact");
+  const origine = await carte.locator(".sf-main").textContent();
+  const hauteur = (await carte.boundingBox())!.height;
+  for (const mot of ["Boîte de nuit", "Bibliothèque", "Hélicoptère", "Imperméable", "Anniversaire"]) {
+    const tient = await carte.locator(".sf-main").evaluate((el, texte) => {
+      el.textContent = texte;
+      return el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight;
+    }, mot);
+    expect(tient, mot).toBe(true);
+    expect((await carte.boundingBox())!.height).toBe(hauteur);
+  }
+  expect(await deborde(page)).toBe(false);
+  await carte.locator(".sf-main").evaluate((el, texte) => (el.textContent = texte), origine!);
+  await page.setViewportSize({ width: 375, height: 812 });
+}
+
 test("Undercover à 5 : Mr. White se trompe, la manche continue et tous voient sa proposition", async ({
   browser,
 }) => {
@@ -155,14 +203,16 @@ test("Undercover à 5 : Mr. White se trompe, la manche continue et tous voient s
   await host.getByRole("button", { name: "Lancer la partie" }).click();
 
   const cartes = () =>
-    Promise.all(pages.map((page) => page.locator(".role-card-compact").innerText()));
+    Promise.all(pages.map((page) => page.locator(".uc-role-compact").textContent()));
   for (const page of pages) {
-    await expect(page.locator(".role-card-compact")).toBeVisible();
+    await expect(page.locator(".uc-role-compact")).toBeVisible();
   }
   const roles = await cartes();
-  const white = roles.findIndex((carte) => carte.includes("Mr. White"));
-  const under = roles.findIndex((carte) => carte.includes("Undercover"));
+  const white = roles.findIndex((carte) => carte!.includes("Mr. White"));
+  const under = roles.findIndex((carte) => carte!.includes("Undercover"));
   const civils = [0, 1, 2, 3, 4].filter((i) => i !== white && i !== under);
+
+  await verifierCartes(pages);
   await pages[1].setViewportSize({ width: 320, height: 640 });
 
   // Première élimination : Mr. White, qui propose un mot faux de 100 caractères.
@@ -180,7 +230,7 @@ test("Undercover à 5 : Mr. White se trompe, la manche continue et tous voient s
     await expect(page.locator(".vote-resolved-banner")).toBeVisible();
     await expect(page.getByText(annonce)).toBeInViewport();
     await expect(page.getByText(/Mot des civils/)).toHaveCount(0);
-    expect(await page.locator(".role-card-compact").innerText()).toBe(roles[i]);
+    expect(await page.locator(".uc-role-compact").textContent()).toBe(roles[i]);
   }
   expect(await deborde(pages[1])).toBe(false);
   await pages[1].reload();
@@ -192,7 +242,7 @@ test("Undercover à 5 : Mr. White se trompe, la manche continue et tous voient s
   for (const [i, page] of pages.entries()) {
     await expect(page.getByText(/Tour 3/)).toBeVisible();
     await expect(page.getByText(annonce)).toBeVisible();
-    expect(await page.locator(".role-card-compact").innerText()).toBe(roles[i]);
+    expect(await page.locator(".uc-role-compact").textContent()).toBe(roles[i]);
   }
 
   // L'Undercover éliminé : les civils gagnent, l'annonce est dans les résultats.

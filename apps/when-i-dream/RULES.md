@@ -41,8 +41,9 @@ phénomènes, actions) et 3 niveaux de difficulté, est disponible dans
 - De 4 à 10 joueurs.
 - Le nombre de manches est égal au nombre de joueurs : chaque joueur est Rêveur exactement une
   fois par partie.
-- Le premier Rêveur est désigné arbitrairement (dans le jeu physique : le joueur le plus âgé).
-  Ensuite, le rôle de Rêveur tourne (ordre de table) jusqu'à ce que tout le monde soit passé.
+- Le premier Rêveur est tiré au hasard à chaque partie, « Rejouer » compris (dans le jeu
+  physique : le joueur le plus âgé). Ensuite, le rôle de Rêveur tourne (ordre de table, en
+  boucle à partir de lui) jusqu'à ce que tout le monde soit passé.
 
 ## Rôles
 
@@ -202,3 +203,5 @@ départagée — voir ci-dessus).
 - 2026-12-23 — Décision de Kévin : quand le temps de la nuit est écoulé, le mot encore affiché
   et non jugé ne compte plus pour personne (il allait côté Croquemitaine). Un appui de l'arbitre
   arrivé après la fin est ignoré.
+- 2026-12-24 — Demandes de Kévin : le premier Rêveur est tiré au hasard à chaque partie (c'était
+  toujours l'hôte) ; l'écran de nuit de l'arbitre ne répète plus qu'il garde les boutons.

@@ -373,23 +373,26 @@ test("Accessibilité : When I Dream", async ({ browser }) => {
   for (const page of pages) await page.getByTestId("role-ready-button").click();
   for (const page of pages) await expect(page.getByTestId("night-screen")).toBeVisible();
   await auditer(reveur, "nuit, Rêveur");
-  // Rêveur = l'hôte : Ben arbitre toute la nuit.
-  await expect(pages[1].getByTestId("night-mark-found-button")).toBeEnabled();
-  await auditer(pages[1], "nuit, arbitre");
-  await auditer(pages[2], "nuit, autre esprit");
-  await pages[1].getByTestId("night-mark-found-button").click();
-  await auditer(pages[2], "nuit, après un mot trouvé");
-  await pages[2].getByRole("button", { name: "Quitter la partie" }).click();
-  await auditer(pages[2], "confirmation de départ");
-  await pages[2].getByRole("button", { name: "Non" }).click();
+  // Le Rêveur est tiré au sort : le joueur qui le suit arbitre toute la nuit.
+  const rang = roles.indexOf("dreamer");
+  const juge = pages[(rang + 1) % pages.length];
+  const autre = pages[(rang + 2) % pages.length];
+  await expect(juge.getByTestId("night-mark-found-button")).toBeEnabled();
+  await auditer(juge, "nuit, arbitre");
+  await auditer(autre, "nuit, autre esprit");
+  await juge.getByTestId("night-mark-found-button").click();
+  await auditer(autre, "nuit, après un mot trouvé");
+  await autre.getByRole("button", { name: "Quitter la partie" }).click();
+  await auditer(autre, "confirmation de départ");
+  await autre.getByRole("button", { name: "Non" }).click();
   for (const page of pages) {
     await expect(page.getByTestId("day-screen")).toBeVisible({ timeout: 30_000 });
   }
   await auditer(reveur, "jour, récit du Rêveur");
-  await auditer(pages[1], "jour, arbitre qui coche");
-  await auditer(pages[2], "jour, attente");
-  await pages[1].getByRole("checkbox").click();
-  await pages[1].getByTestId("day-submit-recount-button").click();
+  await auditer(juge, "jour, arbitre qui coche");
+  await auditer(autre, "jour, attente");
+  await juge.getByRole("checkbox").click();
+  await juge.getByTestId("day-submit-recount-button").click();
   await expect(host.getByTestId("day-scores-section")).toBeVisible();
   await auditer(host, "jour, scores");
 });

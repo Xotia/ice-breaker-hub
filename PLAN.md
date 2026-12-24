@@ -638,6 +638,9 @@ maj: 2026-12-17
   `server/src/server.ts`, `web/src/components/NightScreen.tsx`, `DayScreen.tsx`,
   `RULES.md`), `e2e/when-i-dream.spec.ts`, `e2e/robustesse.spec.ts`
 
+- **2026-12-24** (Kévin) : premier Rêveur tiré au hasard à chaque partie, puis
+  ordre des joueurs en boucle ; phrase de l'arbitre retirée de l'écran de nuit.
+
 ## Étape 19 — Time's Up : sons et nombre de cartes
 
 - **Statut** : en cours (23/12) : code et tests écrits ; reste la partie manuelle
@@ -722,6 +725,9 @@ maj: 2026-12-17
   `apps/frontend/src/games/undercover/components/` (`DescriptionPanel.tsx`,
   `MrWhiteGuessPanel.tsx`, `RoundReveal.tsx`), `shared-undercover/src/`,
   `docs/UNDERCOVER_RULES.md`, `e2e/undercover.spec.ts`
+
+- **2026-12-24** (Kévin) : rôle et mot dans une grande carte, la même pour les
+  trois rôles (sans les pastilles de couleur).
 
 ## Étape 22 — Une famille en or : alternance en option
 

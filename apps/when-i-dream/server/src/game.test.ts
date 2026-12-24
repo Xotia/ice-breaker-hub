@@ -60,9 +60,12 @@ function makeRoom(playerCount: number): Room {
   };
 }
 
+/** Draws the first player of the room as first Dreamer. */
+const premier = () => 0;
+
 /** Replicates the ROOM_START flow in index.ts: initGame, round = 1, startRound. */
-function startGame(room: Room): void {
-  initGame(room);
+function startGame(room: Room, random = premier): void {
+  initGame(room, random);
   room.round = 1;
   startRound(room);
 }
@@ -150,7 +153,7 @@ describe("rematchGame", () => {
     room.status = "finished";
     room.dreamerId = null;
 
-    const assignments = rematchGame(room);
+    const assignments = rematchGame(room, premier);
 
     expect(room.scores).toEqual({});
     expect(room.round).toBe(1);
@@ -169,7 +172,7 @@ describe("rematchGame", () => {
     advanceRound(room); // game over from the first playthrough
     expect(room.status).toBe("finished");
 
-    rematchGame(room);
+    rematchGame(room, premier);
     expect(room.status).toBe("in-progress");
     expect(room.round).toBe(1);
 
@@ -182,6 +185,62 @@ describe("rematchGame", () => {
 
     expect(room.status).toBe("finished");
     expect(new Set(dreamersSeen)).toEqual(new Set(room.players.map((p) => p.id)));
+  });
+});
+
+describe("premier Rêveur tiré au hasard", () => {
+  /** Draws the player at `rank` out of `count` present players. */
+  const tirage = (rank: number, count: number) => () => (rank + 0.5) / count;
+
+  /** Dreamer and arbiter of every round, until the game ends. */
+  function partie(room: Room) {
+    const manches = [[room.dreamerId, room.arbiterId]];
+    while (advanceRound(room)) manches.push([room.dreamerId, room.arbiterId]);
+    return manches;
+  }
+
+  it.each([0, 1, 2, 3])("tirage %i : l'ordre continue en boucle, un tour chacun", (rank) => {
+    const room = makeRoom(4);
+    startGame(room, tirage(rank, 4));
+    const ids = ["p1", "p2", "p3", "p4"];
+    const at = (i: number) => ids[(rank + i) % 4];
+    expect(partie(room)).toEqual([0, 1, 2, 3].map((i) => [at(i), at(i + 1)]));
+    expect(room.round).toBe(4);
+  });
+
+  it("par défaut, le tirage vient de Math.random", () => {
+    const spy = vi.spyOn(Math, "random").mockReturnValue(0.99);
+    const room = makeRoom(5);
+    initGame(room);
+    spy.mockRestore();
+    room.round = 1;
+    startRound(room);
+    expect(room.dreamerId).toBe("p5");
+  });
+
+  it("un joueur parti n'est pas tiré, et l'ordre passe la fin de liste sans lui", () => {
+    const room = makeRoom(6);
+    player(room, "p1").connection = "left";
+    // Cinq présents : le dernier tirage possible est p6, pas un siège vide.
+    startGame(room, tirage(4, 5));
+    expect(partie(room).map(([dreamer]) => dreamer)).toEqual(["p6", "p2", "p3", "p4", "p5"]);
+  });
+
+  it("un joueur qui part avant son tour est sauté, au passage de la fin de liste aussi", () => {
+    const room = makeRoom(6);
+    startGame(room, tirage(4, 6));
+    player(room, "p6").connection = "left";
+    player(room, "p1").connection = "left";
+    expect(partie(room).map(([dreamer]) => dreamer)).toEqual(["p5", "p2", "p3", "p4"]);
+  });
+
+  it("« Rejouer » tire de nouveau", () => {
+    const room = makeRoom(4);
+    startGame(room, tirage(1, 4));
+    partie(room);
+    rematchGame(room, tirage(3, 4));
+    expect([room.dreamerId, room.arbiterId]).toEqual(["p4", "p1"]);
+    expect(partie(room).map(([dreamer]) => dreamer)).toEqual(["p4", "p1", "p2", "p3"]);
   });
 });
 

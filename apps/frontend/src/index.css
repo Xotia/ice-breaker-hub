@@ -59,17 +59,6 @@ body {
   text-align: center;
 }
 
-.role-card-compact {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 20px;
-  gap: 12px;
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-
 /* ===== TYPOGRAPHY ===== */
 h1 {
   font-size: 2rem;
@@ -1956,6 +1945,28 @@ input[type="range"] {
   color: var(--text);
   font-size: 0.9rem;
   line-height: 1.35;
+}
+/* Undercover réutilise la carte ci-dessus : rôle, puis mot. */
+.uc-role {
+  gap: 4px;
+}
+.uc-role-compact {
+  padding-block: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.uc-role-name {
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.uc-role-hint {
+  height: 4.8em;
+  font-size: 0.9rem;
+  line-height: 1.55;
 }
 .sf-notice {
   color: var(--text);
