@@ -81,6 +81,15 @@ const GAMES: GameEntry[] = [
     available: true,
   },
   {
+    id: "devine-tete",
+    title: "Devine tête",
+    description:
+      "Un nom s'affiche sur votre téléphone, tourné vers les autres : devinez-le par des questions à oui ou non.",
+    emoji: "🙃",
+    path: "/devine-tete",
+    available: true,
+  },
+  {
     id: "famille-en-or",
     title: "Une famille en or",
     description:

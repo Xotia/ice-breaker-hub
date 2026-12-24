@@ -1,0 +1,138 @@
+// Page d'accueil Devine tête : créer ou rejoindre une partie.
+//
+// - « Créer » : POST /sessions puis POST /sessions/:id/players → identité → lobby.
+// - « Rejoindre » : vérifie le code puis POST players → lobby du jeu de la partie.
+// L'identité (playerId, sessionId, pseudo, avatar) est persistée via AuthContext.
+
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../../hub/AuthContext';
+import { codeInputProps, normalizeCode } from '../../../hub/sessionCode';
+import BackToHubButton from '../../../hub/BackToHubButton';
+import AvatarPicker from '../components/AvatarPicker';
+import { AVATARS } from '../lib/avatars';
+import { useLobbyEntry } from '../../../hub/useLobbyEntry';
+import GameTitle from '../../../hub/GameTitle';
+
+const PSEUDO_MIN = 2;
+const PSEUDO_MAX = 20;
+const CODE_LENGTH = 5;
+
+export default function HomePage() {
+  const { createGame, joinByCode } = useLobbyEntry('devine-tete');
+  const { pseudo: savedPseudo, avatar: savedAvatar } = useAuth();
+
+  const [pseudo, setPseudo] = useState(savedPseudo);
+  const [avatar, setAvatar] = useState(savedAvatar || AVATARS[0]);
+  // Code présent dans l'adresse : le joueur arrive par le QR code d'une partie.
+  const [searchParams] = useSearchParams();
+  const invitedCode = searchParams.get('code')?.toUpperCase() ?? '';
+  const [joinCode, setJoinCode] = useState(invitedCode);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  /** Valide le pseudo saisi ; renvoie la version nettoyée ou `null` si invalide. */
+  function validatePseudo(): string | null {
+    const trimmed = pseudo.trim();
+    if (trimmed.length < PSEUDO_MIN || trimmed.length > PSEUDO_MAX) {
+      setError(`Le pseudo doit faire entre ${PSEUDO_MIN} et ${PSEUDO_MAX} caractères.`);
+      return null;
+    }
+    return trimmed;
+  }
+
+  async function handleCreate() {
+    const cleanPseudo = validatePseudo();
+    if (!cleanPseudo) return;
+
+    setBusy(true);
+    setError(null);
+    try {
+      await createGame(cleanPseudo, avatar);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur inattendue.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleJoin() {
+    const cleanPseudo = validatePseudo();
+    if (!cleanPseudo) return;
+
+    const code = normalizeCode(joinCode);
+    if (code.length !== CODE_LENGTH) {
+      setError(`Le code de la partie doit faire ${CODE_LENGTH} caractères.`);
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    try {
+      if (!(await joinByCode(code, cleanPseudo, avatar))) {
+        setError("Cette partie n'existe pas. Vérifiez le code.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur inattendue.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="page">
+      <BackToHubButton />
+
+      <GameTitle game="devine-tete">Devine tête</GameTitle>
+      <p className="tagline">Votre nom s'affiche pour les autres : devinez-le par des questions à oui ou non.</p>
+
+      <section className="card">
+        <label className="field">
+          <span>Votre pseudo</span>
+          <input
+            type="text"
+            value={pseudo}
+            maxLength={PSEUDO_MAX}
+            placeholder="Ex : Sherlock"
+            onChange={(e) => setPseudo(e.target.value)}
+            disabled={busy}
+          />
+        </label>
+
+        <div className="field">
+          <span>Votre avatar</span>
+          <AvatarPicker value={avatar} onChange={setAvatar} />
+        </div>
+      </section>
+
+      {error && <p className="error" role="alert">{error}</p>}
+
+      <section className="card">
+        {!invitedCode && (
+          <>
+            <button className="btn btn-primary" onClick={handleCreate} disabled={busy}>
+              Créer une partie
+            </button>
+
+            <div className="divider">ou</div>
+          </>
+        )}
+
+        <label className="field">
+          <span>Rejoindre avec un code</span>
+          <input
+            type="text"
+            value={joinCode}
+            {...codeInputProps}
+            placeholder="Code à 5 caractères"
+            onChange={(e) => setJoinCode(e.target.value)}
+            disabled={busy}
+          />
+        </label>
+        <button className={invitedCode ? 'btn btn-primary' : 'btn'} onClick={handleJoin} disabled={busy}>
+          Rejoindre
+        </button>
+      </section>
+    </main>
+  );
+}

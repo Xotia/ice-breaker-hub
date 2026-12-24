@@ -82,6 +82,7 @@ const ACCUEILS = [
   { jeu: "undercover", titre: "Undercover", champ: "Rejoindre avec un code" },
   { jeu: "rank-king", titre: "Rank King", champ: "Votre pseudo" },
   { jeu: "blind-test", titre: "Blind Test", champ: "Rejoindre avec un code" },
+  { jeu: "devine-tete", titre: "Devine tête", champ: "Rejoindre avec un code" },
   { jeu: "tout-pile", titre: "Tout Pile", champ: "Nom de l'équipe A" },
   { jeu: "times-up", titre: "Time's Up", champ: "Nom de l'équipe 1" },
   { jeu: "qui-suis-je", titre: "Qui suis-je ?", champ: "Nom du joueur 1" },
@@ -103,6 +104,7 @@ for (const [jeu, titre] of [
   ["undercover", "Undercover"],
   ["rank-king", "Rank King"],
   ["blind-test", "Blind Test"],
+  ["devine-tete", "Devine tête"],
 ] as const) {
   test(`${jeu} : les règles en salle d'attente, et le lancement pendant la lecture`, async ({
     browser,

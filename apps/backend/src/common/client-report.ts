@@ -26,6 +26,7 @@ const GAMES = [
   'qui-suis-je',
   'famille-en-or',
   'fauxculte',
+  'devine-tete',
 ];
 const TYPES = ['error', 'rejet', 'rendu'];
 

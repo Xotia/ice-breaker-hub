@@ -4,7 +4,7 @@ titre: Ice-Breaker — jeux de soirée
 phase: controle
 valide: oui
 cree: 2026-12-07
-maj: 2026-12-23
+maj: 2026-12-24
 ---
 
 # Ice-Breaker — besoin
@@ -49,6 +49,24 @@ Kévin, sur son Wi-Fi.
 - **E17** — Dans Undercover et Spyfall, puis Faux-Culte à sa reprise, l'hôte
   peut mettre « Fin de la partie » et chaque joueur peut « Quitter la partie ». Si l'hôte quitte, le
   joueur suivant devient hôte et la partie continue.
+
+- **E32** — Devine tête, jeu en réseau, un téléphone par joueur, tous dans la même
+  pièce (demandé par Kévin le 2026-12-24, étape 23) :
+  - chacun reçoit un nom différent (personne célèbre, personnage de fiction, objet,
+    animal) dans les catégories choisies par l'hôte ; le nom reste affiché en grand,
+    sans chrono, le téléphone posé écran vers les autres ;
+  - questions à voix haute, réponses par oui ou non ; le tour de parole se gère à
+    l'oral, l'appli ne l'indique pas ; l'hôte peut annoncer « On rejoue après un
+    oui » (désactivé par défaut), simple rappel de la règle ;
+  - le joueur touche lui-même « J'ai trouvé », avec confirmation ; son personnage ne
+    change pas avant la manche suivante ;
+  - la manche dure jusqu'à ce que tous les joueurs présents aient trouvé, ou que
+    l'hôte la termine, puis montre le classement par ordre d'arrivée ;
+  - le premier marque autant de points qu'il y avait de joueurs au début de la
+    manche, chaque suivant un de moins, les autres zéro ; les points s'additionnent ;
+  - un joueur parti ne bloque pas la manche ; recharger ou déverrouiller son
+    téléphone rend le même personnage ; l'écran reste allumé si le téléphone le
+    permet, sinon les joueurs sont prévenus.
 
 ## Hors périmètre
 

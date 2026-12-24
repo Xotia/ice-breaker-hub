@@ -4,7 +4,8 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { NextFunction, Request, Response } from 'express';
 
 const FRONTEND_DIR = join(__dirname, '..', '..', '..', 'frontend', 'dist');
-const SERVER_PATHS = /^\/(api|sessions|cards|health|socket\.io|when-i-dream)(\/|$)/;
+const SERVER_PATHS =
+  /^\/(api|sessions|cards|health|socket\.io|when-i-dream)(\/|$)/;
 
 /**
  * Sert le front compilé sur le même port que l'API. Les adresses de pages
@@ -29,6 +30,6 @@ export function serveFrontend(app: NestExpressApplication): void {
     }
     // Jamais en cache : un téléphone doit voir la dernière version déployée.
     res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(indexFile);
+    res.sendFile('index.html', { root: FRONTEND_DIR });
   });
 }

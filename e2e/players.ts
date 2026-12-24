@@ -39,10 +39,10 @@ export async function openPhone(
   return page;
 }
 
-/** Lobby d'Undercover, de Spyfall, de Rank King ou de Blind Test : le premier joueur crée, les autres rejoignent. */
+/** Lobby d'Undercover, de Spyfall, de Rank King, de Blind Test ou de Devine tête : le premier joueur crée, les autres rejoignent. */
 export async function openLobby(
   browser: Browser,
-  game: "undercover" | "spyfall" | "rank-king" | "blind-test",
+  game: "undercover" | "spyfall" | "rank-king" | "blind-test" | "devine-tete",
   pseudos: string[],
   /** Intitulé du compteur de la salle d'attente (Blind Test compte aussi l'animateur). */
   compteur = "Joueurs",

@@ -7,6 +7,7 @@ export const GAME_NAMES = {
   'rank-king': 'Rank King',
   'blind-test': 'Blind Test',
   fauxculte: 'Faux-Culte',
+  'devine-tete': 'Devine tête',
 } as const;
 
 export type GameId = keyof typeof GAME_NAMES;

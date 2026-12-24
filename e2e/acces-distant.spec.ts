@@ -195,6 +195,7 @@ for (const [nom, jeu, compteur] of [
   ["Undercover", "undercover", "Joueurs"],
   ["Rank King", "rank-king", "Joueurs"],
   ["Blind Test", "blind-test", "Présents"],
+  ["Devine tête", "devine-tete", "Joueurs"],
 ]) {
   test(`Invitation de ${nom} : un téléphone neuf entre et rejoint par le seul lien`, async ({
     browser,

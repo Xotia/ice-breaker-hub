@@ -18,12 +18,14 @@ import { UndercoverVote } from './games/undercover/entities/undercover-vote.enti
 import { UndercoverScore } from './games/undercover/entities/undercover-score.entity';
 import { RankKingGame } from './games/rank-king/entities/rank-king-game.entity';
 import { BlindTestGame } from './games/blind-test/entities/blind-test-game.entity';
+import { DevineTeteGame } from './games/devine-tete/entities/devine-tete-game.entity';
 import { AuthModule } from './auth/auth.module';
 import { FauxculteModule } from './games/fauxculte/fauxculte.module';
 import { SpyfallModule } from './games/spyfall/spyfall.module';
 import { UndercoverModule } from './games/undercover/undercover.module';
 import { RankKingModule } from './games/rank-king/rank-king.module';
 import { BlindTestModule } from './games/blind-test/blind-test.module';
+import { DevineTeteModule } from './games/devine-tete/devine-tete.module';
 import { AppController } from './app.controller';
 
 @Module({
@@ -50,6 +52,7 @@ import { AppController } from './app.controller';
         UndercoverScore,
         RankKingGame,
         BlindTestGame,
+        DevineTeteGame,
       ],
       synchronize: true,
     }),
@@ -59,6 +62,7 @@ import { AppController } from './app.controller';
     UndercoverModule,
     RankKingModule,
     BlindTestModule,
+    DevineTeteModule,
   ],
   controllers: [AppController],
 })

@@ -57,6 +57,6 @@ export async function serveWhenIDream(
     }
     // Jamais en cache : un téléphone doit voir la dernière version déployée.
     res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(indexFile);
+    res.sendFile('index.html', { root: WEB_DIR });
   });
 }

@@ -3,6 +3,8 @@
 
 import { AVATARS as BLIND_TEST_AVATARS } from '../games/blind-test/lib/avatars';
 import { useGameStore as useBlindTestStore } from '../games/blind-test/store/gameStore';
+import { useGameStore as useDevineTeteStore } from '../games/devine-tete/store/gameStore';
+import { AVATARS as DEVINE_TETE_AVATARS } from '../games/devine-tete/lib/avatars';
 import { useGameStore as useFauxculteStore } from '../games/fauxculte/store/gameStore';
 import { AVATARS as RANK_KING_AVATARS } from '../games/rank-king/lib/avatars';
 import { useGameStore as useRankKingStore } from '../games/rank-king/store/gameStore';
@@ -24,6 +26,7 @@ export const GAMES = {
   'rank-king': { avatars: RANK_KING_AVATARS, reset: () => useRankKingStore.getState().reset() },
   'blind-test': { avatars: BLIND_TEST_AVATARS, reset: () => useBlindTestStore.getState().reset() },
   fauxculte: { reset: () => useFauxculteStore.getState().reset() },
+  'devine-tete': { avatars: DEVINE_TETE_AVATARS, reset: () => useDevineTeteStore.getState().reset() },
 } satisfies Record<string, Game>;
 
 export type GameId = keyof typeof GAMES;

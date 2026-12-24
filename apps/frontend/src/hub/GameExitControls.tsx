@@ -75,9 +75,11 @@ export function LeaveGameDoor({ connection, sessionId, onLeft }: LeaveGameDoorPr
 export function EndGameControl({
   connection,
   sessionId,
+  message = "Tous les joueurs verront le classement final. La manche en cours est annulée, sans points.",
 }: {
   connection: GameConnection;
   sessionId: string;
+  message?: string;
 }) {
   const [asking, setAsking] = useState(false);
 
@@ -89,7 +91,7 @@ export function EndGameControl({
       {asking && (
         <ConfirmDialog
           title="Terminer la partie pour tout le monde ?"
-          message="Tous les joueurs verront le classement final. La manche en cours est annulée, sans points."
+          message={message}
           confirmLabel="Oui, terminer"
           onConfirm={() => {
             setAsking(false);

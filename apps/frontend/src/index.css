@@ -2055,3 +2055,72 @@ input[type="range"] {
     animation: none;
   }
 }
+
+/* ===== DEVINE TÊTE ===== */
+/* `label.` : plus précis que le style commun des intitulés de champ. */
+label.dt-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 1rem;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text);
+}
+.dt-check input {
+  width: 24px;
+  height: 24px;
+}
+.dt-players {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dt-players li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dt-name,
+.dt-countdown {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: center;
+}
+.dt-name .qsj-word-box {
+  flex: none;
+  height: 50vh;
+  height: 50dvh;
+}
+.dt-name .qsj-word {
+  width: 100%;
+  color: var(--text);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.dt-name .btn {
+  touch-action: manipulation;
+}
+.dt-countdown {
+  min-height: 50vh;
+  justify-content: center;
+  font-size: 1.3rem;
+}
+.dt-countdown strong {
+  font-size: 7rem;
+  line-height: 1.1;
+  color: var(--gold);
+}
+.dt-found {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+.dt-was {
+  display: block;
+  color: var(--text-muted);
+}
