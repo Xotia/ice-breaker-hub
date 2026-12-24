@@ -46,8 +46,9 @@ passe d'une vue à l'autre : le tourner vers les joueurs seulement en vue tablea
 
 ## Questions
 
-Écrites pour ce jeu. Les points sont inventés, ce n'est pas un sondage. 5 à 8
-réponses par question, points strictement décroissants, 100 au plus au total.
+Deux origines : des questions écrites pour ce jeu (points inventés) et des
+sujets issus d'un sondage de Kévin (points relevés tels quels). 5 à 8 réponses
+par question, points décroissants ou égaux, 100 au plus au total.
 
 ## Limite
 

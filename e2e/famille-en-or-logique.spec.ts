@@ -177,18 +177,18 @@ test("tirage : aucune répétition, au plus 20 manches", () => {
   expect(currentQuestion(cinq)).toBe(cinq.questions[0]);
 });
 
-test("données : 20 questions uniques, réponses uniques et points décroissants", () => {
+test("données : au moins 36 questions uniques, réponses uniques et points jamais croissants", () => {
   const unique = (values: string[]) => new Set(values.map((v) => v.toLowerCase())).size;
-  expect(QUESTIONS).toHaveLength(20);
-  expect(unique(QUESTIONS.map((question) => question.id))).toBe(20);
-  expect(unique(QUESTIONS.map((question) => question.text))).toBe(20);
+  expect(QUESTIONS.length).toBeGreaterThanOrEqual(36);
+  expect(unique(QUESTIONS.map((question) => question.id))).toBe(QUESTIONS.length);
+  expect(unique(QUESTIONS.map((question) => question.text))).toBe(QUESTIONS.length);
   for (const { id, answers } of QUESTIONS) {
     expect(answers.length, id).toBeGreaterThanOrEqual(5);
     expect(answers.length, id).toBeLessThanOrEqual(8);
     expect(unique(answers.map((a) => a.text)), id).toBe(answers.length);
     answers.forEach((answer, i) => {
       expect(answer.points, id).toBeGreaterThan(0);
-      if (i > 0) expect(answer.points, id).toBeLessThan(answers[i - 1].points);
+      if (i > 0) expect(answer.points, id).toBeLessThanOrEqual(answers[i - 1].points);
     });
     expect(answers.reduce((sum, a) => sum + a.points, 0), id).toBeLessThanOrEqual(100);
   }
