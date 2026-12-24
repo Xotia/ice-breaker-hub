@@ -64,7 +64,9 @@ test("la salle d'un autre jeu dit à qui est le code, et laisse sortir", async (
   const [hote] = await openLobby(browser, "spyfall", ["Ana"]);
   const code = await hote.locator(".session-code").innerText();
   const invite = await rejoindre(browser, "spyfall", code, "Ben");
-  await expect(titre(invite, TITRES.spyfall)).toBeVisible();
+  // L'adresse, pas le titre : l'accueil porte le même. Partir avant la fin de
+  // la jointure, c'est partir sans identité, et être renvoyé à l'accueil.
+  await expect(invite).toHaveURL(new RegExp(`/spyfall/session/${code}/lobby`));
 
   for (const adresse of ["undercover/session/CODE/lobby", "rank-king/session/CODE/game", "blind-test/session/CODE/lobby"]) {
     await invite.goto(`/${adresse.replace("CODE", code)}`);

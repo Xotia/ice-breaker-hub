@@ -74,7 +74,9 @@ test("Blind Test : du lobby au classement, deux buzz simultanés, un refus, une 
   await expect(ana.getByRole("button", FIN)).toHaveCount(0);
 
   // Deux buzz presque simultanés : un seul gagnant, le même pour tout le monde.
-  await Promise.all([buzzer(ana).click(), buzzer(ben).click()]);
+  // `force` : le second appui part même si le buzzer vient d'être pris, comme un
+  // vrai doigt ; sinon Playwright attendrait qu'il se réactive.
+  await Promise.all([buzzer(ana).click({ force: true }), buzzer(ben).click({ force: true })]);
   await expect(chloe.getByTestId("buzzer")).toHaveText(/^Pris par (Ana|Ben)$/);
   const gagnant = (await chloe.getByTestId("buzzer").innerText()).replace("Pris par ", "");
   const [pageGagnante, pagePerdante, pseudoPerdant] =

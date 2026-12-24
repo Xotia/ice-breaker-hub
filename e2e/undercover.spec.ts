@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { debords } from "./debords";
 import { openLobby, test, verifierRangs } from "./players";
 
 const PASSER = { name: "Passer au vote" };
@@ -179,11 +180,8 @@ async function verifierCartes(pages: Page[]): Promise<void> {
   const origine = await carte.locator(".sf-main").textContent();
   const hauteur = (await carte.boundingBox())!.height;
   for (const mot of ["Boîte de nuit", "Bibliothèque", "Hélicoptère", "Imperméable", "Anniversaire"]) {
-    const tient = await carte.locator(".sf-main").evaluate((el, texte) => {
-      el.textContent = texte;
-      return el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight;
-    }, mot);
-    expect(tient, mot).toBe(true);
+    await carte.locator(".sf-main").evaluate((el, texte) => (el.textContent = texte), mot);
+    expect(await debords(carte.locator(".sf-main")), mot).toEqual([]);
     expect((await carte.boundingBox())!.height).toBe(hauteur);
   }
   expect(await deborde(page)).toBe(false);
