@@ -33,7 +33,7 @@ horloge), cartes dans `data/cards.ts`.
 
 ## Tests
 
-- `e2e/times-up-logique.spec.ts` : logique pure et paquet (200 cartes uniques,
+- `e2e/times-up-logique.spec.ts` : logique pure et paquet (au moins 241 cartes uniques,
   non vides). Le frontend n'a pas de lanceur unitaire : Playwright, sans navigateur.
 - `e2e/times-up.spec.ts` : partie courte, horloge pilotée par `page.clock`, sons
   vérifiés avec un faux `AudioContext` (`e2e/sons.ts`).
@@ -41,4 +41,4 @@ horloge), cartes dans `data/cards.ts`.
 ## Cartes
 
 Partagées avec Qui suis-je ?, qui utilise les catégories. À relire par Kévin (étape 5 de `PLAN.md`). Une carte est une simple chaîne dans
-`data/cards.ts` ; garder 200 cartes sans doublon (le test le vérifie).
+`data/cards.ts` ; pas de doublon (le test le vérifie).

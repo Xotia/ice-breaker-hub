@@ -102,7 +102,7 @@ distance ». Tout le monde passe par le lien public.
 
 ### Contenu à relire
 
-- [ ] A21 🟠 Les 200 cartes de Time's Up, qui servent aussi à Qui suis-je ?
+- [ ] A21 🟠 Les 241 cartes de Time's Up, qui servent aussi à Qui suis-je ?
       (`apps/frontend/src/games/times-up/data/cards.ts`).
 - [ ] A22 🟠 Les 80 thèmes de Rank King : drôles, et sans risque de blesser
       quelqu'un (`apps/backend/src/games/rank-king/data/rank-king-themes.ts`).

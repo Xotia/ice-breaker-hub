@@ -36,7 +36,7 @@ test("Qui suis-je ? : partie à 2 en paysage jusqu'à l'égalité", async ({ pag
   await expect(page.getByLabel(/Personnes célèbres/)).toBeChecked();
   await expect(page.getByLabel(/Personnages/)).toBeChecked();
   await expect(page.getByLabel(/Lieux/)).not.toBeChecked();
-  await expect(page.getByText(/^56 cartes/)).toBeVisible();
+  await expect(page.getByText(/^97 cartes/)).toBeVisible();
   await page.getByLabel("Nom du joueur 1").fill("Ana");
   await page.getByLabel("Nom du joueur 2").fill("Bob");
   await bouton(page, "30 s").click();

@@ -1,4 +1,4 @@
-// Paquet de Time's Up : 200 cartes, éditées à la main. Une carte = une chaîne
+// Paquet de Time's Up : 241 cartes, éditées à la main. Une carte = une chaîne
 // (un nom, un titre, une expression). Pas de doublon, pas de carte vide :
 // e2e/times-up-logique.spec.ts le vérifie.
 //
@@ -34,6 +34,31 @@ const PERSONNES = [
   "Charles de Gaulle",
   "Mozart",
   "Pablo Picasso",
+  "Shakira",
+  "Elvis Presley",
+  "Michelle Obama",
+  "Didier Deschamps",
+  "Michel Drucker",
+  "Katy Perry",
+  "Céline Dion",
+  "Lady Diana",
+  "Stéphane Bern",
+  "Angèle",
+  "Elton John",
+  "Julien Doré",
+  "Philippe Etchebest",
+  "Magali Berdah",
+  "Che Guevara",
+  "Valérie Damidot",
+  "Chuck Norris",
+  "Kyan Khojandi",
+  "Billie Eilish",
+  "La reine d'Angleterre",
+  "Donald Trump",
+  "Joe Biden",
+  "Maradona",
+  "Le dalaï-lama",
+  "Jimi Hendrix",
 ] as const;
 
 /** Personnages de fiction, de dessins animés, de jeux et de romans. */
@@ -66,6 +91,22 @@ const PERSONNAGES = [
   "Winnie l'ourson",
   "Arsène Lupin",
   "Gaston Lagaffe",
+  "Le Joker",
+  "Groot",
+  "Hitman",
+  "Scooby-Doo",
+  "Dumbo",
+  "L'inspecteur Gadget",
+  "Sasuke",
+  "Sonic",
+  "Hermione Granger",
+  "Le roi Arthur",
+  "Homer Simpson",
+  "Donald Duck",
+  "Zeus",
+  "Luigi",
+  "Jack Sparrow",
+  "Sacha (Pokémon)",
 ] as const;
 
 /** Lieux, monuments, villes, pays. */

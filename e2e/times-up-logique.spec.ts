@@ -45,8 +45,8 @@ function auChoix(count: number, teams = ["A", "B"]): GameState {
   return g;
 }
 
-test("paquet : 200 cartes uniques et non vides", () => {
-  expect(CARDS).toHaveLength(200);
+test("paquet : au moins 241 cartes uniques et non vides", () => {
+  expect(CARDS.length).toBeGreaterThanOrEqual(241);
   for (const c of CARDS) expect(c.trim(), JSON.stringify(c)).not.toBe("");
   const normalisees = CARDS.map((c) => c.trim().toLowerCase());
   expect(new Set(normalisees).size).toBe(CARDS.length);

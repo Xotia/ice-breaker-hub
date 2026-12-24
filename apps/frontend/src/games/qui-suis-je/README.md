@@ -11,7 +11,7 @@ Time's Up (`src/lib/chrono.ts`).
 - 2 à 8 joueurs, 1 à 3 tours chacun (1 par défaut), tour de 30, 60 ou 90 s
   (60 par défaut). Le joueur qui devine marque 1 point par mot trouvé.
 - Catégories cochées par l'hôte ; par défaut « personnes » et « personnages »
-  (56 cartes).
+  (97 cartes).
 - « Je suis prêt », puis décompte de 3 s, puis le tour. Les autres joueurs
   appuient sur « Trouvé » ou « Passé ».
 - Une carte affichée ne revient jamais dans la partie, même passée.
